@@ -15,6 +15,7 @@ const pages = [
   '/blog',
   '/mentions-legales',
   '/confidentialite',
+  '/politique-email',
   ...PILLARS.map(p => `/${p.slug}`),
   ...SOLUTIONS.map(s => `/solutions/${s.slug}`),
   ...SECTORS.map(s => `/secteurs/${s.slug}`),
@@ -202,6 +203,21 @@ test.describe('Formulaire de rappel dans la page', () => {
     await expect(form.getByRole('status')).toContainText("Merci, c'est noté.")
     await expect(page).toHaveURL(new RegExp(`${path}#rappel$`))
     expect(payload).toMatchObject({ entreprise: 'Société de test E2E', telephone: '0612345678', origine: `Page solution · ${SOLUTIONS[0].name}` })
+  })
+})
+
+test.describe('Politique email', () => {
+  test('publique, indexable, en français puis en anglais, liée depuis le pied de page', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Politique email' }).click()
+    await expect(page).toHaveURL(/\/politique-email$/)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('everlease – Politique de communication par email')
+    await expect(page.getByRole('heading', { level: 2, name: 'everlease – Email Communication Policy' })).toBeVisible()
+    await expect(page.locator('main [lang="en"]')).toContainText('bulk unsolicited commercial email')
+    // Indexable : aucune balise noindex.
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
+    // L'adresse de signalement est cliquable, en français comme en anglais.
+    await expect(page.locator('main a[href="mailto:contact@everlease.fr"]')).toHaveCount(2)
   })
 })
 

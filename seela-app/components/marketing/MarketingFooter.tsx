@@ -66,7 +66,7 @@ export default function MarketingFooter() {
         </div>
         <div className="foot__bottom legal">
           <span>© 2026 everlease</span>
-          <span><Link href="/mentions-legales">Mentions légales</Link> · <Link href="/confidentialite">Confidentialité</Link></span>
+          <span><Link href="/mentions-legales">Mentions légales</Link> · <Link href="/confidentialite">Confidentialité</Link> · <Link href="/politique-email">Politique email</Link></span>
         </div>
       </div>
     </footer>
