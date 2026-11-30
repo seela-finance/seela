@@ -207,7 +207,7 @@ test.describe('Formulaire de rappel dans la page', () => {
 })
 
 test.describe('Politique email', () => {
-  test('publique, indexable, en français puis en anglais, liée depuis le pied de page', async ({ page }) => {
+  test('publique, indexable, en français puis en anglais, liée depuis le pied de page et la confidentialité', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('contentinfo').getByRole('link', { name: 'Politique email' }).click()
     await expect(page).toHaveURL(/\/politique-email$/)
@@ -218,6 +218,11 @@ test.describe('Politique email', () => {
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0)
     // L'adresse de signalement est cliquable, en français comme en anglais.
     await expect(page.locator('main a[href="mailto:contact@everlease.fr"]')).toHaveCount(2)
+
+    // La politique de confidentialité y renvoie.
+    await page.goto('/confidentialite')
+    await page.locator('main').getByRole('link', { name: 'politique email' }).click()
+    await expect(page).toHaveURL(/\/politique-email$/)
   })
 })
 

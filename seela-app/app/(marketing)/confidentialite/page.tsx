@@ -71,6 +71,13 @@ export default function Confidentialite() {
               introduire une réclamation auprès de la CNIL.
             </p>
 
+            <h2 className="mk-article__h2">Communication par email</h2>
+            <p className="mk-article__p">
+              Les règles que nous appliquons à nos emails professionnels (pas d&apos;envoi en masse non sollicité,
+              désinscription simple, signalement d&apos;un abus) sont décrites dans notre{' '}
+              <a className="mk-article__link" href="/politique-email">politique email</a>.
+            </p>
+
             <h2 className="mk-article__h2">Sécurité</h2>
             <p className="mk-article__p">
               Nous mettons en œuvre des mesures techniques et organisationnelles pour protéger vos données. Aucune carte
