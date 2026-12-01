@@ -1,0 +1,32 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-11-17T10:00:00Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "everlease · Deck distributeurs par verticale",
+  "cover": "gen-cover",
+  "order": [
+    "gen-cover", "gen-enjeux", "gen-exemple", "gen-etapes", "gen-contact",
+    "chr-cover", "chr-enjeux", "chr-exemple", "chr-etapes", "chr-contact",
+    "boul-cover", "boul-enjeux", "boul-exemple", "boul-etapes", "boul-contact",
+    "sport-cover", "sport-enjeux", "sport-exemple", "sport-etapes", "sport-contact",
+    "ind-cover", "ind-enjeux", "ind-exemple", "ind-etapes", "ind-contact",
+    "it-cover", "it-enjeux", "it-exemple", "it-etapes", "it-contact"
+  ],
+  "sections": {
+    "gen": { "description": "Présentation généraliste : tout distributeur ou fabricant, quel que soit le secteur.", "start": "gen-cover" },
+    "chr": { "description": "CHR et cuisine professionnelle : cuisinistes et distributeurs d’équipement de restauration.", "start": "chr-cover" },
+    "boul": { "description": "Boulangerie et commerces de bouche : fournisseurs de fournil et de laboratoire.", "start": "boul-cover" },
+    "sport": { "description": "Sport, bien-être et esthétique : distributeurs de matériel pour studios, salles et instituts.", "start": "sport-cover" },
+    "ind": { "description": "Industrie et atelier : distributeurs et importateurs de machines.", "start": "ind-cover" },
+    "it": { "description": "IT, bureautique et téléphonie : revendeurs, intégrateurs et infogéreurs.", "start": "it-cover" }
+  },
+  "faces": {
+    "bricolage-grotesque": { "family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&display=swap" },
+    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" },
+    "jetbrains-mono": { "family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap" }
+  },
+  "designSystems": [
+    { "title": "everlease", "namespace": "everlease", "artifact": "https://claude.ai/artifact/CkUMXuWmPNWd2GGzo8FefH", "version": "1794826061-c340", "copiedAt": "2026-11-17T10:00:00Z" }
+  ]
+}
