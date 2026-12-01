@@ -6,7 +6,7 @@ description: "Toute UI everlease suit le design system v2 dans sa version « Aur
 La direction artistique everlease est la **v2 « Aurore »**, validée par Louis le 24/11/2026 et en production le même jour (home, `/qui-sommes-nous`, `/distributeurs`, Solutions, Secteurs, Métiers, blog). Elle remplace la v2 stricte du 04/11/2026 sur trois points : les dégradés, les photos et les ombres sont maintenant permis, dans un cadre précis.
 
 Où lire les règles :
-- Design system publié : https://claude.ai/artifact/CkUMXuWmPNWd2GGzo8FefH (`project/README.md`, `project/tokens.json`, carte `components/Stage/README.md` pour les dégradés).
+- Design system publié : https://claude.ai/artifact/BX7SB7wifkP34DFQkXzgnv (`project/README.md`, `project/tokens.json`, carte `components/Stage/README.md` pour les dégradés).
 - `CLAUDE.md` du dépôt, section « Design system (v2 « Aurore » — obligatoire) » : committée le 24/11/2026 (avant cette date, la version suivie par git décrivait encore la charte v1 ; seule la copie locale du dossier principal portait la v2).
 - Code de référence : `seela-app/components/landing/LandingPage.tsx` et le bloc « Design « Aurore » » de `seela-app/app/landing.css` (tokens `--g-hero`, `--g-soft`, `--g-dark`, `--g-vivid`, `--shadow-float` ; classes `.stage`, `.float`).
 

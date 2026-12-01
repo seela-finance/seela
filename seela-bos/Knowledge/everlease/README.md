@@ -29,7 +29,7 @@ Règles :
 
 - [brand-rebrand-everlease](brand-rebrand-everlease.md) : Seela is being rebranded to \"everlease\" — domain, brand mark, and where the icon asset lives
 - [everlease-design-system-v2](everlease-design-system-v2.md) : Toute UI everlease suit le design system v2 dans sa version « Aurore » (24/11/2026) : scènes en dégradé, cartes produit flottantes, photos noir et blanc, financeurs par type ; où sont les règles et le code de référence
-- [everlease-design-system-artifact](everlease-design-system-artifact.md) : Where the everlease Design System artifact lives (claude.ai), built 2026-11-04 from the zip (v1) then rewritten to v2 the same day
+- [everlease-design-system-artifact](everlease-design-system-artifact.md) : Where the everlease Design System artifact lives (claude.ai, organisation Team everlease depuis le 01/12/2026), built 2026-11-04 from the zip (v1) then rewritten to v2
 - [everlease-home-exploration-aurore](everlease-home-exploration-aurore.md) : Exploration design de la home everlease du 24/11/2026 (canvas Design à part) : ambiance « Aurore » validée par Louis, ce qu'il a tranché sur le contenu, et sa règle sur les faux témoignages et faux logos
 - [everlease-seo-marketing-pages](everlease-seo-marketing-pages.md) : Where the everlease.fr SEO/GEO marketing pages live and how they're built; the planned next steps (secteurs, blog)
 - [everlease-mesure-acquisition](everlease-mesure-acquisition.md) : Mesure d'everlease en prod depuis le 18/11/2026 : attribution des leads (cookie ev_src → companies.attribution), PostHog UE sans cookie (projet 356594, /ingest), onglets admin Acquisition et Partenaires ; pas de Google Analytics
