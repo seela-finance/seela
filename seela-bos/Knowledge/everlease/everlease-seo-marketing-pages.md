@@ -44,3 +44,5 @@ Everlease ran a SEO/GEO session (started 2026-06-30) to rank everlease.fr on int
 - **Legal pages now real + indexable** (noindex removed): éditeur = SARL capital 1 000 €, RCS Paris 944 710 367, siège 78 av. des Champs-Élysées 75008 Paris, contact@everlease.fr — NO personal name / "Mojave" per Louis. Footer "© 2026 everlease".
 
 **SEARCH CONSOLE: connected** (Domain property `everlease.fr`, Louis's account) — sitemap `www.everlease.fr/sitemap.xml` submitted (33 public URLs after this sprint). No GSC MCP available → to prioritise next content from real queries, Louis shares Performances→Requêtes. Bing Webmaster still to connect (import from GSC). Next waves (not built): équipement axis, solution×métier matrix, GEO blog articles, more métiers, the 4 missing sector photos.
+
+Backlog des contenus (pages et articles à produire) : artefact https://claude.ai/artifact/ML5CE3pXYoyryTCqTvMUZt.

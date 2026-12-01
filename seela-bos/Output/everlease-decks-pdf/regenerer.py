@@ -15,16 +15,16 @@ IMAGES = HERE.parent / "everlease-deck-distributeurs" / "images"
 
 BLOBS = {
     # deck distributeurs
-    "13713c5257fc19a231b67b3d0e26f72c": "chr.jpg",
-    "96a678255b38309dc0ccfa54bdd4f54c": "boulangerie.jpg",
-    "42ec14becc277f877a00a32a3ddd7439": "sport.jpg",
-    "9607dcb4ee639027fe501d6376858c20": "industrie.jpg",
-    "aab292255ec45429e4c5e874980bea51": "it.jpg",
+    "0b5d6a5cc2a0bc7c8e617cd38c3408d6": "chr.jpg",
+    "c420cf9409025a8b2d21ef1b95feab12": "boulangerie.jpg",
+    "d7639d6cdfb9f4ae748d8d4076c858fb": "sport.jpg",
+    "582947f745ece137fb02b43b1e96e8cb": "industrie.jpg",
+    "7c52622d685b4a0e9569c5344ae021f4": "it.jpg",
     # deck clients
-    "24df87ad2ae1f5390b335afa40939577": "chr.jpg",
-    "4c5406f2191b52c031effbb16de608d1": "boulangerie.jpg",
-    "ff028d2e3c09fef2165fc074a61a5d51": "sport.jpg",
-    "84bdfb6dff24da41b4d76dac63e196b7": "industrie.jpg",
+    "64f4a931acc9effad13fdf077d8dea5c": "chr.jpg",
+    "f27bcc4d96702dc6f336aa4ac3aa6bf1": "boulangerie.jpg",
+    "fb2f00cf1bf2b5c888427d36ab1051a9": "sport.jpg",
+    "d7d648a2fbf001bf7c12d91fac197fc3": "industrie.jpg",
 }
 NAMES = {"gen": "generaliste", "chr": "chr", "boul": "boulangerie",
          "sport": "sport-bien-etre-esthetique", "ind": "industrie-atelier", "it": "it-bureautique"}
