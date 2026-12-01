@@ -56,6 +56,12 @@ Les routes authentifiées sont donc préfixées par `/app` : `/app/dashboard`, `
 
 ---
 
+## Connaissances partagées de l'équipe
+
+Avant de travailler sur l'offre, les leasers, la prospection, le site ou l'app, lire **`seela-bos/Knowledge/everlease/README.md`** : l'index des fiches partagées par l'équipe (stratégie, panel, sales materials, design, tech, façons de travailler). Y mettre à jour la fiche concernée quand une décision change. Ne jamais y écrire d'élément personnel (cadre individuel, rémunération, situation perso) ni de données de prospects ou de clients : ces éléments restent dans la mémoire privée de chacun, le CRM ou le Drive partagé.
+
+---
+
 ## Agent de développement autonome
 
 Tout agent qui développe `seela-app/` en autonomie (routine planifiée, session cloud) suit **`seela-app/AGENT.md`** : choix des issues `ready`, branches, tests, niveaux de risque, merge. Vérifications locales : `npm run check` puis `npm run test:e2e` (dans `seela-app/`).
