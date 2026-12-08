@@ -129,7 +129,7 @@ export function companyProperties(data: SubmissionData): Props {
  * Valeurs posées seulement à la création de l'entreprise : une société déjà dans HubSpot (outbound, recommandation)
  * garde sa source et le statut que l'équipe lui a donné.
  */
-export const COMPANY_CREATE_ONLY: Props = { source_prospection: 'inbound', statut: 'À traiter' }
+export const COMPANY_CREATE_ONLY: Props = { source_prospection: 'inbound', statut: 'À contacter' }
 
 export function contactProperties(data: SubmissionData): Props {
   const p = data.contact
@@ -227,4 +227,21 @@ export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, or
     { id: dealId, typeId: NOTE_TO_DEAL },
   ])
   return { companyId, contactId, dealId }
+}
+
+/**
+ * Propriétés refusées par HubSpot pour une valeur hors liste (INVALID_OPTION), lues dans le corps d'une erreur 400.
+ * Le portail évolue (options renommées) : on retire ces champs et on renvoie plutôt que de perdre tout le dossier.
+ */
+export function invalidOptionProperties(status: number, body: string): string[] {
+  if (status !== 400) return []
+  try {
+    const parsed = JSON.parse(body) as { message?: string }
+    const start = parsed.message?.indexOf('[') ?? -1
+    if (!parsed.message || start < 0) return []
+    const errors = JSON.parse(parsed.message.slice(start)) as { error?: string; name?: string }[]
+    return [...new Set(errors.filter(e => e.error === 'INVALID_OPTION' && e.name).map(e => e.name as string))]
+  } catch {
+    return []
+  }
 }

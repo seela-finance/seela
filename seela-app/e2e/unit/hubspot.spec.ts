@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { compact, companyDomain, companyProperties, contactProperties, dealProperties, noteBody, syncSubmission, type HubSpotClient, type SubmissionData } from '../../lib/hubspot'
+import { compact, companyDomain, companyProperties, contactProperties, dealProperties, invalidOptionProperties, noteBody, syncSubmission, type HubSpotClient, type SubmissionData } from '../../lib/hubspot'
 import { HUBSPOT_CUSTOM_PROPERTIES } from '../../lib/hubspot-properties'
 
 const ORIGIN = 'https://everlease.fr'
@@ -130,7 +130,7 @@ test('nouvelle entreprise : source inbound, statut à traiter ; dossier partenai
   const { client, calls } = fakeHubspot()
   await syncSubmission(client, data({ partnerName: 'Fours Pro' }), ORIGIN)
   const created = calls.find(c => c[0] === 'create' && c[1] === 'companies')![2] as Record<string, string>
-  expect(created).toMatchObject({ source_prospection: 'inbound', statut: 'À traiter', type: 'Client final', type__client_final: 'Indirect', partenaire_rattache: 'Fours Pro' })
+  expect(created).toMatchObject({ source_prospection: 'inbound', statut: 'À contacter', type: 'Client final', type__client_final: 'Indirect', partenaire_rattache: 'Fours Pro' })
 })
 
 test('entreprise sans nom : le domaine sert de nom', async () => {
@@ -138,4 +138,18 @@ test('entreprise sans nom : le domaine sert de nom', async () => {
   await syncSubmission(client, data({ company: { ...data().company, name: null, siren: null } }), ORIGIN)
   const created = calls.find(c => c[0] === 'create' && c[1] === 'companies')!
   expect((created[2] as Record<string, string>).name).toBe('boulangerie-dupont.fr')
+})
+
+test('invalidOptionProperties lit les champs refusés pour une option hors liste', () => {
+  const body = JSON.stringify({
+    status: 'error',
+    message: 'Property values were not valid: ' + JSON.stringify([
+      { isValid: false, message: 'À traiter was not one of the allowed options', error: 'INVALID_OPTION', name: 'statut' },
+      { isValid: false, message: 'x', error: 'INVALID_INTEGER', name: 'founded_year' },
+    ]),
+  })
+  expect(invalidOptionProperties(400, body)).toEqual(['statut'])
+  expect(invalidOptionProperties(401, body)).toEqual([])
+  expect(invalidOptionProperties(400, 'pas du json')).toEqual([])
+  expect(invalidOptionProperties(400, JSON.stringify({ message: 'autre erreur' }))).toEqual([])
 })
