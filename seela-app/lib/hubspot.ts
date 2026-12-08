@@ -3,7 +3,7 @@
 // Logique sans dépendance serveur : le client HTTP est injecté (lib/hubspot-sync.ts), ce qui la rend testable.
 import { isWebmailDomain, normalizeDomain } from '@/lib/crm-companies'
 import { requestLabel } from '@/lib/request-label'
-export { HUBSPOT_GROUP, HUBSPOT_CUSTOM_PROPERTIES } from '@/lib/hubspot-properties'
+export { HUBSPOT_GROUPS, HUBSPOT_CUSTOM_PROPERTIES } from '@/lib/hubspot-properties'
 
 // Associations par défaut définies par HubSpot (note → contact, note → entreprise)
 const NOTE_TO_CONTACT = 202
@@ -100,7 +100,9 @@ export function companyProperties(data: SubmissionData, origin: string): Props {
     founded_year: c.creation_year,
     numberofemployees: c.headcount,
     annualrevenue: num(c.revenue_declared),
-    everlease_siren: c.siren,
+    siren: c.siren,
+    type: 'Client final',
+    type__client_final: data.partnerName ? 'Indirect' : 'Direct',
     everlease_forme_juridique: c.legal_form,
     everlease_code_naf: c.naf_code,
     everlease_secteur: c.sector,
@@ -117,6 +119,12 @@ export function companyProperties(data: SubmissionData, origin: string): Props {
     everlease_partenaire: data.partnerName,
   })
 }
+
+/**
+ * Valeurs posées seulement à la création de l'entreprise : une société déjà dans HubSpot (outbound, recommandation)
+ * garde sa source et le statut que l'équipe lui a donné.
+ */
+export const COMPANY_CREATE_ONLY: Props = { source_prospection: 'inbound', statut: 'À traiter' }
 
 export function contactProperties(data: SubmissionData, origin: string): Props {
   const p = data.contact
@@ -168,10 +176,10 @@ export function noteBody(data: SubmissionData, origin: string): string {
 export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, origin: string, now = new Date()) {
   const companyProps = companyProperties(data, origin)
   let companyId: string | null = null
-  if (companyProps.everlease_siren) companyId = await hs.findOne('companies', 'everlease_siren', companyProps.everlease_siren)
+  if (companyProps.siren) companyId = await hs.findOne('companies', 'siren', companyProps.siren)
   if (!companyId && companyProps.domain) companyId = await hs.findOne('companies', 'domain', companyProps.domain)
   if (companyId) await hs.update('companies', companyId, companyProps)
-  else companyId = await hs.create('companies', companyProps.name ? companyProps : { ...companyProps, name: companyProps.domain ?? data.contact.email })
+  else companyId = await hs.create('companies', { ...COMPANY_CREATE_ONLY, ...companyProps, name: companyProps.name ?? companyProps.domain ?? data.contact.email })
 
   const contactProps = contactProperties(data, origin)
   let contactId = await hs.findOne('contacts', 'email', contactProps.email)

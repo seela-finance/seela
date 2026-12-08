@@ -56,7 +56,7 @@ test('propriétés de l’entreprise et du contact', () => {
   const c = companyProperties(data(), ORIGIN)
   expect(c).toMatchObject({
     name: 'Boulangerie Dupont', domain: 'boulangerie-dupont.fr', country: 'France', founded_year: '2015', annualrevenue: '900000',
-    everlease_siren: '123456789', everlease_score: '72', everlease_dernier_dossier: 'C-ABCD-1234', everlease_dernier_dossier_montant: '12500.5',
+    siren: '123456789', type: 'Client final', type__client_final: 'Direct', everlease_score: '72', everlease_dernier_dossier: 'C-ABCD-1234', everlease_dernier_dossier_montant: '12500.5',
     everlease_dernier_dossier_url: 'https://everlease.fr/admin/dossiers/abcd1234-0000-0000-0000-000000000000',
   })
   expect(c).not.toHaveProperty('everlease_resultat')
@@ -93,13 +93,24 @@ test('syncSubmission crée entreprise, contact, association et note la première
 
 test('syncSubmission met à jour l’existant (SIREN, email) sans doublon', async () => {
   const { client, calls } = fakeHubspot([
-    { type: 'companies', property: 'everlease_siren', value: '123456789', id: 'co-9' },
+    { type: 'companies', property: 'siren', value: '123456789', id: 'co-9' },
     { type: 'contacts', property: 'email', value: 'jean@boulangerie-dupont.fr', id: 'ct-9' },
   ])
   await syncSubmission(client, data(), ORIGIN)
   expect(calls.filter(c => c[0] === 'create').map(c => c[1])).toEqual(['notes'])
   expect(calls.filter(c => c[0] === 'update').map(c => c[2])).toEqual(['co-9', 'ct-9'])
   expect(calls).toContainEqual(['associate', 'ct-9', 'co-9'])
+  // Source et statut de l'équipe préservés sur une société existante
+  const updated = calls.find(c => c[0] === 'update' && c[1] === 'companies')![3] as Record<string, string>
+  expect(updated).not.toHaveProperty('source_prospection')
+  expect(updated).not.toHaveProperty('statut')
+})
+
+test('nouvelle entreprise : source inbound, statut à traiter ; dossier partenaire = client indirect', async () => {
+  const { client, calls } = fakeHubspot()
+  await syncSubmission(client, data({ partnerName: 'Fours Pro' }), ORIGIN)
+  const created = calls.find(c => c[0] === 'create' && c[1] === 'companies')![2] as Record<string, string>
+  expect(created).toMatchObject({ source_prospection: 'inbound', statut: 'À traiter', type: 'Client final', type__client_final: 'Indirect', everlease_partenaire: 'Fours Pro' })
 })
 
 test('entreprise sans nom : le domaine sert de nom', async () => {

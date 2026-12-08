@@ -1,9 +1,12 @@
 // Propriétés HubSpot propres à everlease (sans import : lues aussi par scripts/hubspot-setup.mts).
-/** Groupe et propriétés propres à everlease, créés par `scripts/hubspot-setup.mts`. */
-export const HUBSPOT_GROUP = { name: 'everlease', label: 'everlease' }
+/**
+ * Propriétés propres à everlease, créées par `scripts/hubspot-setup.mts` dans les groupes par défaut.
+ * Le portail a déjà ses propriétés maison, réutilisées telles quelles (voir lib/hubspot.ts) :
+ * `siren`, `type`, `type__client_final`, `source_prospection`, `statut`.
+ */
+export const HUBSPOT_GROUPS = { companies: 'companyinformation', contacts: 'contactinformation' } as const
 export const HUBSPOT_CUSTOM_PROPERTIES: Record<'companies' | 'contacts', { name: string; label: string; type?: 'string' | 'number' }[]> = {
   companies: [
-    { name: 'everlease_siren', label: 'SIREN' },
     { name: 'everlease_forme_juridique', label: 'Forme juridique' },
     { name: 'everlease_code_naf', label: 'Code NAF' },
     { name: 'everlease_secteur', label: 'Secteur (everlease)' },
