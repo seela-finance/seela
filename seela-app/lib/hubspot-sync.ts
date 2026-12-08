@@ -49,13 +49,13 @@ export async function loadSubmissionData(
   db: SupabaseClient,
   requestId: string,
   partnerClient: { email: string; firstName: string | null; lastName: string | null; partnerName: string } | null,
-): Promise<SubmissionData | null> {
-  const { data: request } = await db
+): Promise<SubmissionData> {
+  const { data: request, error: requestError } = await db
     .from('financing_requests')
     .select('id, user_id, company_id, total_amount, duration_months, periodicite, document_type, supplier_name, document_number, document_date, notes')
     .eq('id', requestId)
     .maybeSingle()
-  if (!request) return null
+  if (!request) throw new Error(`dossier introuvable${requestError ? ` : ${requestError.message}` : ''}`)
 
   const [{ data: lines }, { count: offerCount }, { data: profile }, { data: company }, { data: contact }] = await Promise.all([
     db.from('line_items').select('description, quantity, total_price').eq('request_id', requestId).eq('selected', true),
@@ -74,8 +74,13 @@ export async function loadSubmissionData(
   const k = (contact ?? {}) as Record<string, unknown>
   const pick = <T,>(...vals: unknown[]) => (vals.find(v => v !== null && v !== undefined && v !== '') ?? null) as T | null
 
-  const email = partnerClient?.email ?? pick<string>(k.email, p.email)
-  if (!email) return null
+  // Comptes antérieurs au CRM : ni contact ni email au profil, l'adresse de connexion fait foi
+  let email = partnerClient?.email ?? pick<string>(k.email, p.email)
+  if (!email && request.user_id) {
+    const { data: auth } = await db.auth.admin.getUserById(request.user_id)
+    email = auth?.user?.email ?? null
+  }
+  if (!email) throw new Error('aucun email pour le contact (contact, profil et compte vides)')
 
   return {
     request: {
@@ -134,7 +139,6 @@ export async function pushSubmissionToHubspot(
   if (!isHubspotConfigured()) return
   try {
     const data = await loadSubmissionData(db, requestId, partnerClient)
-    if (!data) return console.error('[hubspot] dossier ou email introuvable', requestId)
     await syncSubmission(hubspotHttpClient, data, origin)
   } catch (err) {
     console.error('[hubspot] synchronisation du dossier', requestId, err)
