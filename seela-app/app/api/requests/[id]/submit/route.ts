@@ -7,6 +7,7 @@ import { loadPartnerContext, supabasePartnerStore } from '@/lib/partner-store'
 import { parseClientInput, submitAsPartner } from '@/lib/partner-workflow'
 import { emailClientPartnerInvitation, sendEmail } from '@/lib/email'
 import { requestLabel } from '@/lib/request-label'
+import { pushSubmissionToHubspot } from '@/lib/hubspot-sync'
 import { OS } from '@/lib/status'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -21,10 +22,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const partnerCtx = await loadPartnerContext(db, userId)
 
     let invitation: { token: string; clientEmail: string; clientCompanyName: string; partnerName: string } | null = null
+    let partnerClient: { firstName: string | null; lastName: string | null } | null = null
     if (partnerCtx?.partnerEnabled) {
       const client = parseClientInput((body as Record<string, unknown> | null)?.client)
       const result = await submitAsPartner({ partner: supabasePartnerStore(db), client: store }, userId, id, payload, client)
       if (result.status === 'already') return { status: result.status, offers: 0, partner: true }
+      partnerClient = client
       invitation = { token: result.token, clientEmail: client.email, clientCompanyName: result.clientCompanyName, partnerName: result.partner.companyName }
     } else {
       const result = await submitRequest(store, userId, id, payload)
@@ -34,6 +37,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // L'analyse crédit (agent analyste) part après la réponse au client : elle ne le fait pas attendre,
     // et son échec ne bloque rien (reprise depuis la fiche admin ou au récapitulatif).
     after(() => analyzeSubmission(db, id))
+    // Contact et entreprise créés ou mis à jour dans HubSpot, avec le dossier en note (après le matching, hors réponse)
+    after(() => pushSubmissionToHubspot(db, id, origin, invitation && {
+      email: invitation.clientEmail, firstName: partnerClient?.firstName ?? null, lastName: partnerClient?.lastName ?? null, partnerName: invitation.partnerName,
+    }))
 
     // Le dossier est transmis même si le matching échoue : il reste « submitted »,
     // visible dans l'onglet « À traiter » du back-office.
