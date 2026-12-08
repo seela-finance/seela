@@ -1,11 +1,17 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { syncSubmission, type HubSpotClient, type Props, type SubmissionData } from '@/lib/hubspot'
+import { invalidOptionProperties, syncSubmission, type HubSpotClient, type Props, type SubmissionData } from '@/lib/hubspot'
 
 const API = 'https://api.hubapi.com'
 
 /** Jeton d'une app privée HubSpot (scopes : crm.objects.contacts/companies read+write, crm.schemas.* pour le setup). */
 export const isHubspotConfigured = () => !!process.env.HUBSPOT_ACCESS_TOKEN
+
+class HubSpotError extends Error {
+  constructor(readonly method: string, readonly path: string, readonly status: number, readonly body: string) {
+    super(`HubSpot ${method} ${path} → ${status} ${body.slice(0, 500)}`)
+  }
+}
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${API}${path}`, {
@@ -13,8 +19,21 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     headers: { Authorization: `Bearer ${process.env.HUBSPOT_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
-  if (!res.ok) throw new Error(`HubSpot ${method} ${path} → ${res.status} ${(await res.text()).slice(0, 500)}`)
+  if (!res.ok) throw new HubSpotError(method, path, res.status, await res.text())
   return (res.status === 204 ? null : await res.json()) as T
+}
+
+/** Écriture tolérante : une valeur de liste refusée (option renommée dans HubSpot) est retirée, le reste passe. */
+async function writeProps<T>(method: string, path: string, properties: Props, extra: Record<string, unknown> = {}): Promise<T> {
+  try {
+    return await call<T>(method, path, { properties, ...extra })
+  } catch (e) {
+    const rejected = e instanceof HubSpotError ? invalidOptionProperties(e.status, e.body) : []
+    if (!rejected.length) throw e
+    console.warn(`[hubspot] ${method} ${path} : valeurs refusées pour ${rejected.join(', ')}, champs ignorés`)
+    const kept = Object.fromEntries(Object.entries(properties).filter(([key]) => !rejected.includes(key)))
+    return call<T>(method, path, { properties: kept, ...extra })
+  }
 }
 
 export const hubspotHttpClient: HubSpotClient = {
@@ -27,14 +46,13 @@ export const hubspotHttpClient: HubSpotClient = {
     return r.results[0]?.id ?? null
   },
   async create(type, properties: Props, associations = []) {
-    const r = await call<{ id: string }>('POST', `/crm/v3/objects/${type}`, {
-      properties,
+    const r = await writeProps<{ id: string }>('POST', `/crm/v3/objects/${type}`, properties, {
       associations: associations.map(a => ({ to: { id: a.id }, types: [{ associationCategory: 'HUBSPOT_DEFINED', associationTypeId: a.typeId }] })),
     })
     return r.id
   },
   async update(type, id, properties) {
-    await call('PATCH', `/crm/v3/objects/${type}/${id}`, { properties })
+    await writeProps('PATCH', `/crm/v3/objects/${type}/${id}`, properties)
   },
   async associate(contactId, companyId) {
     await call('PUT', `/crm/v4/objects/contacts/${contactId}/associations/default/companies/${companyId}`)
