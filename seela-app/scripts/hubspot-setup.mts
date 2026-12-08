@@ -1,4 +1,4 @@
-// Crée dans HubSpot les propriétés everlease_* que la synchro des dossiers remplit (lib/hubspot.ts).
+// Crée dans HubSpot les propriétés que la synchro des dossiers remplit (lib/hubspot.ts).
 // Rejouable : ce qui existe déjà est ignoré. À lancer une fois par portail HubSpot (et après l'ajout d'une propriété).
 //
 // HUBSPOT_ACCESS_TOKEN=… node --experimental-strip-types scripts/hubspot-setup.mts
@@ -25,7 +25,9 @@ for (const [objectType, properties] of Object.entries(HUBSPOT_CUSTOM_PROPERTIES)
   for (const p of properties) {
     const type = p.type ?? 'string'
     const status = await post(`/crm/v3/properties/${objectType}`, {
-      name: p.name, label: p.label, groupName: HUBSPOT_GROUPS[objectType as keyof typeof HUBSPOT_GROUPS], type, fieldType: type === 'number' ? 'number' : 'text',
+      name: p.name, label: p.label, groupName: HUBSPOT_GROUPS[objectType as keyof typeof HUBSPOT_GROUPS], type,
+      fieldType: type === 'number' ? 'number' : type === 'enumeration' ? 'select' : 'text',
+      ...(p.options ? { options: p.options.map((v, i) => ({ label: v[0].toUpperCase() + v.slice(1), value: v, displayOrder: i })) } : {}),
     })
     console.log(`${objectType} / ${p.name} : ${status}`)
   }

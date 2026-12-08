@@ -1,31 +1,28 @@
-// Propriétés HubSpot propres à everlease (sans import : lues aussi par scripts/hubspot-setup.mts).
-/**
- * Propriétés propres à everlease, créées par `scripts/hubspot-setup.mts` dans les groupes par défaut.
- * Le portail a déjà ses propriétés maison, réutilisées telles quelles (voir lib/hubspot.ts) :
- * `siren`, `type`, `type__client_final`, `source_prospection`, `statut`.
- */
-export const HUBSPOT_GROUPS = { companies: 'companyinformation', contacts: 'contactinformation' } as const
-export const HUBSPOT_CUSTOM_PROPERTIES: Record<'companies' | 'contacts', { name: string; label: string; type?: 'string' | 'number' }[]> = {
+// Propriétés HubSpot créées pour la synchro des dossiers (sans import : lues aussi par scripts/hubspot-setup.mts).
+// Créées sur le portail Everlease le 08/12/2026 ; le script ne sert que pour un autre portail (bac à sable).
+// Les autres propriétés écrites (siren, type, type__client_final, source_prospection, statut, partenaire_rattache,
+// type_financement, duree_de_financement_souhaite) sont celles du portail, structuré par Sumer.
+
+export type HubSpotPropertyDef = { name: string; label: string; type?: 'string' | 'number' | 'enumeration'; options?: string[] }
+
+export const HUBSPOT_CUSTOM_PROPERTIES: Record<'companies' | 'deals', HubSpotPropertyDef[]> = {
   companies: [
-    { name: 'everlease_forme_juridique', label: 'Forme juridique' },
-    { name: 'everlease_code_naf', label: 'Code NAF' },
-    { name: 'everlease_secteur', label: 'Secteur (everlease)' },
-    { name: 'everlease_tranche_ca', label: 'Tranche de chiffre d’affaires' },
-    { name: 'everlease_anciennete', label: 'Ancienneté' },
-    { name: 'everlease_tranche_effectif', label: 'Tranche d’effectif' },
-    { name: 'everlease_resultat', label: 'Résultat déclaré (€)', type: 'number' },
-    { name: 'everlease_score', label: 'Score everlease', type: 'number' },
-    { name: 'everlease_score_grade', label: 'Note everlease' },
-    { name: 'everlease_canal', label: 'Canal d’acquisition' },
-    { name: 'everlease_dernier_dossier', label: 'Dernier dossier (référence)' },
-    { name: 'everlease_dernier_dossier_montant', label: 'Dernier dossier : montant HT (€)', type: 'number' },
-    { name: 'everlease_dernier_dossier_url', label: 'Dernier dossier : fiche admin' },
-    { name: 'everlease_partenaire', label: 'Apporté par (partenaire)' },
+    { name: 'forme_juridique', label: 'Forme juridique' },
+    { name: 'code_naf', label: 'Code NAF' },
+    { name: 'resultat_net_declare', label: 'Résultat net déclaré', type: 'number' },
+    { name: 'score_everlease', label: 'Score everlease', type: 'number' },
+    { name: 'note_everlease', label: 'Note everlease' },
+    { name: 'tranche_ca', label: 'Tranche de CA' },
+    { name: 'tranche_effectif', label: 'Tranche d’effectif' },
+    { name: 'canal_acquisition', label: 'Canal d’acquisition' },
   ],
-  contacts: [
-    { name: 'everlease_user_id', label: 'Identifiant compte everlease' },
-    { name: 'everlease_dernier_dossier', label: 'Dernier dossier (référence)' },
-    { name: 'everlease_dernier_dossier_url', label: 'Dernier dossier : fiche admin' },
-    { name: 'everlease_partenaire', label: 'Apporté par (partenaire)' },
+  deals: [
+    { name: 'reference_dossier_everlease', label: 'Référence dossier everlease' },
+    { name: 'lien_dossier_everlease', label: 'Lien dossier everlease' },
+    { name: 'periodicite', label: 'Périodicité', type: 'enumeration', options: ['mensuelle', 'trimestrielle', 'annuelle'] },
+    { name: 'fournisseur', label: 'Fournisseur' },
+    { name: 'document_devis_facture', label: 'Devis / facture' },
   ],
 }
+
+export const HUBSPOT_GROUPS = { companies: 'companyinformation', deals: 'dealinformation' } as const

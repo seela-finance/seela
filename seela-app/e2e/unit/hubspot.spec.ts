@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { compact, companyDomain, companyProperties, contactProperties, noteBody, syncSubmission, type HubSpotClient, type SubmissionData } from '../../lib/hubspot'
+import { compact, companyDomain, companyProperties, contactProperties, dealProperties, noteBody, syncSubmission, type HubSpotClient, type SubmissionData } from '../../lib/hubspot'
 import { HUBSPOT_CUSTOM_PROPERTIES } from '../../lib/hubspot-properties'
 
 const ORIGIN = 'https://everlease.fr'
@@ -53,20 +53,35 @@ test('companyDomain : site déclaré, sinon domaine de l’email, jamais une mes
 })
 
 test('propriétés de l’entreprise et du contact', () => {
-  const c = companyProperties(data(), ORIGIN)
-  expect(c).toMatchObject({
+  expect(companyProperties(data())).toMatchObject({
     name: 'Boulangerie Dupont', domain: 'boulangerie-dupont.fr', country: 'France', founded_year: '2015', annualrevenue: '900000',
-    siren: '123456789', type: 'Client final', type__client_final: 'Direct', everlease_score: '72', everlease_dernier_dossier: 'C-ABCD-1234', everlease_dernier_dossier_montant: '12500.5',
-    everlease_dernier_dossier_url: 'https://everlease.fr/admin/dossiers/abcd1234-0000-0000-0000-000000000000',
+    siren: '123456789', type: 'Client final', type__client_final: 'Direct', forme_juridique: 'SAS', code_naf: '10.71C',
+    tranche_ca: '500k – 2M€', score_everlease: '72', note_everlease: 'B', canal_acquisition: 'SEO',
   })
-  expect(c).not.toHaveProperty('everlease_resultat')
-  expect(contactProperties(data(), ORIGIN)).toMatchObject({ email: 'jean@boulangerie-dupont.fr', firstname: 'Jean', lastname: 'Dupont', jobtitle: 'Gérant', everlease_user_id: 'u1' })
+  expect(companyProperties(data())).not.toHaveProperty('resultat_net_declare')
+  expect(contactProperties(data())).toEqual({ email: 'jean@boulangerie-dupont.fr', firstname: 'Jean', lastname: 'Dupont', phone: '0600000000', jobtitle: 'Gérant', company: 'Boulangerie Dupont' })
+})
+
+test('propriétés de l’affaire : type, durée de la liste, document, référence', () => {
+  expect(dealProperties(data(), ORIGIN)).toEqual({
+    dealname: 'Boulangerie Dupont · C-ABCD-1234', amount: '12500.5', type_financement: 'leasing', duree_de_financement_souhaite: '48 mois',
+    periodicite: 'mensuelle', fournisseur: 'Fours Martin', document_devis_facture: 'Devis n° D-42 du 2026-12-01',
+    reference_dossier_everlease: 'C-ABCD-1234', lien_dossier_everlease: 'https://everlease.fr/admin/dossiers/abcd1234-0000-0000-0000-000000000000',
+  })
+  const r = data().request
+  const leaseBack = dealProperties(data({ request: { ...r, document_type: 'facture', duration_months: 63, document_number: null } }), ORIGIN)
+  expect(leaseBack).toMatchObject({ type_financement: 'lease_back', document_devis_facture: 'Facture du 2026-12-01' })
+  // 63 mois n'est pas dans la liste du portail : la durée reste dans la note
+  expect(leaseBack).not.toHaveProperty('duree_de_financement_souhaite')
+  expect(dealProperties(data({ request: { ...r, document_type: null } }), ORIGIN).type_financement).toBe('a_definir')
 })
 
 test('toutes les propriétés custom envoyées sont déclarées pour le setup', () => {
-  for (const [type, props] of [['companies', companyProperties(data({ partnerName: 'X' }), ORIGIN)], ['contacts', contactProperties(data({ partnerName: 'X' }), ORIGIN)]] as const) {
+  const portal = ['siren', 'type', 'type__client_final', 'partenaire_rattache', 'type_financement', 'duree_de_financement_souhaite']
+  const standard = /^(name|domain|address|country|founded_year|numberofemployees|annualrevenue|dealname|amount)$/
+  for (const [type, props] of [['companies', companyProperties(data({ partnerName: 'X' }))], ['deals', dealProperties(data(), ORIGIN)]] as const) {
     const declared = HUBSPOT_CUSTOM_PROPERTIES[type].map(p => p.name)
-    for (const key of Object.keys(props).filter(k => k.startsWith('everlease_'))) expect(declared).toContain(key)
+    for (const key of Object.keys(props).filter(k => !standard.test(k) && !portal.includes(k))) expect(declared).toContain(key)
   }
 })
 
@@ -80,37 +95,42 @@ test('la note résume le dossier et échappe le texte du client', () => {
   expect(noteBody(data({ request: { ...data().request, document_type: 'facture' } }), ORIGIN)).toContain('Lease-back (facture)')
 })
 
-test('syncSubmission crée entreprise, contact, association et note la première fois', async () => {
+test('syncSubmission crée entreprise, contact, affaire et note la première fois', async () => {
   const { client, calls } = fakeHubspot()
   const ids = await syncSubmission(client, data(), ORIGIN, new Date('2026-12-08T10:00:00Z'))
-  expect(ids).toEqual({ companyId: 'companies-1', contactId: 'contacts-2' })
+  expect(ids).toEqual({ companyId: 'companies-1', contactId: 'contacts-2', dealId: 'deals-3' })
   expect(calls.map(c => c.slice(0, 2).join(' '))).toEqual([
-    'find companies', 'find companies', 'create companies', 'find contacts', 'create contacts', 'associate contacts-2', 'create notes',
+    'find companies', 'find companies', 'create companies', 'find contacts', 'create contacts', 'associate contacts-2',
+    'find deals', 'create deals', 'create notes',
   ])
-  const note = calls.at(-1)!
-  expect(note[3]).toEqual([{ id: 'contacts-2', typeId: 202 }, { id: 'companies-1', typeId: 190 }])
+  const deal = calls.find(c => c[0] === 'create' && c[1] === 'deals')!
+  expect(deal[2]).toMatchObject({ pipeline: 'default', dealstage: '6599801060', reference_dossier_everlease: 'C-ABCD-1234' })
+  expect(deal[3]).toEqual([{ id: 'contacts-2', typeId: 3 }, { id: 'companies-1', typeId: 341 }])
+  expect(calls.at(-1)![3]).toEqual([{ id: 'contacts-2', typeId: 202 }, { id: 'companies-1', typeId: 190 }, { id: 'deals-3', typeId: 214 }])
 })
 
-test('syncSubmission met à jour l’existant (SIREN, email) sans doublon', async () => {
+test('syncSubmission met à jour l’existant (SIREN, email, référence) sans doublon ni recul d’étape', async () => {
   const { client, calls } = fakeHubspot([
     { type: 'companies', property: 'siren', value: '123456789', id: 'co-9' },
     { type: 'contacts', property: 'email', value: 'jean@boulangerie-dupont.fr', id: 'ct-9' },
+    { type: 'deals', property: 'reference_dossier_everlease', value: 'C-ABCD-1234', id: 'dl-9' },
   ])
   await syncSubmission(client, data(), ORIGIN)
   expect(calls.filter(c => c[0] === 'create').map(c => c[1])).toEqual(['notes'])
-  expect(calls.filter(c => c[0] === 'update').map(c => c[2])).toEqual(['co-9', 'ct-9'])
+  expect(calls.filter(c => c[0] === 'update').map(c => c[2])).toEqual(['co-9', 'ct-9', 'dl-9'])
   expect(calls).toContainEqual(['associate', 'ct-9', 'co-9'])
-  // Source et statut de l'équipe préservés sur une société existante
+  // Source et statut de l'équipe préservés, l'affaire garde son étape
   const updated = calls.find(c => c[0] === 'update' && c[1] === 'companies')![3] as Record<string, string>
   expect(updated).not.toHaveProperty('source_prospection')
   expect(updated).not.toHaveProperty('statut')
+  expect(calls.find(c => c[0] === 'update' && c[1] === 'deals')![3]).not.toHaveProperty('dealstage')
 })
 
 test('nouvelle entreprise : source inbound, statut à traiter ; dossier partenaire = client indirect', async () => {
   const { client, calls } = fakeHubspot()
   await syncSubmission(client, data({ partnerName: 'Fours Pro' }), ORIGIN)
   const created = calls.find(c => c[0] === 'create' && c[1] === 'companies')![2] as Record<string, string>
-  expect(created).toMatchObject({ source_prospection: 'inbound', statut: 'À traiter', type: 'Client final', type__client_final: 'Indirect', everlease_partenaire: 'Fours Pro' })
+  expect(created).toMatchObject({ source_prospection: 'inbound', statut: 'À traiter', type: 'Client final', type__client_final: 'Indirect', partenaire_rattache: 'Fours Pro' })
 })
 
 test('entreprise sans nom : le domaine sert de nom', async () => {

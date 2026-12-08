@@ -1,21 +1,31 @@
 // HubSpot : à chaque dossier soumis, le contact et l'entreprise sont créés (ou mis à jour) dans HubSpot,
-// associés l'un à l'autre, et le dossier est résumé dans une note sur les deux fiches.
+// associés l'un à l'autre, le dossier devient une affaire (deal) rattachée aux deux, et il est résumé dans une note.
+// Propriétés : celles du portail Everlease (structuré par Sumer, 12/2026) plus celles de lib/hubspot-properties.ts.
 // Logique sans dépendance serveur : le client HTTP est injecté (lib/hubspot-sync.ts), ce qui la rend testable.
 import { isWebmailDomain, normalizeDomain } from '@/lib/crm-companies'
 import { requestLabel } from '@/lib/request-label'
-export { HUBSPOT_GROUPS, HUBSPOT_CUSTOM_PROPERTIES } from '@/lib/hubspot-properties'
 
-// Associations par défaut définies par HubSpot (note → contact, note → entreprise)
+// Associations par défaut définies par HubSpot
 const NOTE_TO_CONTACT = 202
 const NOTE_TO_COMPANY = 190
+const NOTE_TO_DEAL = 214
+const DEAL_TO_CONTACT = 3
+const DEAL_TO_COMPANY = 341
+
+/** Pipeline « Pipeline de transactions » ; un dossier soumis entre en « Dossier à monter ». */
+export const DEAL_PIPELINE = 'default'
+export const DEAL_STAGE_SUBMITTED = '6599801060'
+/** Valeurs de la liste `duree_de_financement_souhaite` ; une autre durée reste dans la note. */
+export const DEAL_DURATIONS = [24, 36, 48, 60, 72]
 
 export type Props = Record<string, string>
+type Writable = 'companies' | 'contacts' | 'deals'
 
 export interface HubSpotClient {
   /** Premier objet dont la propriété vaut exactement `value`, ou null. */
-  findOne(type: 'companies' | 'contacts', property: string, value: string): Promise<string | null>
-  create(type: 'companies' | 'contacts' | 'notes', properties: Props, associations?: { id: string; typeId: number }[]): Promise<string>
-  update(type: 'companies' | 'contacts', id: string, properties: Props): Promise<void>
+  findOne(type: Writable, property: string, value: string): Promise<string | null>
+  create(type: Writable | 'notes', properties: Props, associations?: { id: string; typeId: number }[]): Promise<string>
+  update(type: Writable, id: string, properties: Props): Promise<void>
   associate(contactId: string, companyId: string): Promise<void>
 }
 
@@ -90,7 +100,7 @@ export function companyDomain(data: SubmissionData): string | null {
 
 export const adminUrl = (origin: string, requestId: string) => `${origin.replace(/\/$/, '')}/admin/dossiers/${requestId}`
 
-export function companyProperties(data: SubmissionData, origin: string): Props {
+export function companyProperties(data: SubmissionData): Props {
   const c = data.company
   return compact({
     name: c.name,
@@ -103,20 +113,15 @@ export function companyProperties(data: SubmissionData, origin: string): Props {
     siren: c.siren,
     type: 'Client final',
     type__client_final: data.partnerName ? 'Indirect' : 'Direct',
-    everlease_forme_juridique: c.legal_form,
-    everlease_code_naf: c.naf_code,
-    everlease_secteur: c.sector,
-    everlease_tranche_ca: c.revenue_bracket,
-    everlease_anciennete: c.age_bracket,
-    everlease_tranche_effectif: c.headcount_bracket,
-    everlease_resultat: num(c.result_declared),
-    everlease_score: num(c.seela_score),
-    everlease_score_grade: c.seela_score_grade,
-    everlease_canal: c.attribution_channel,
-    everlease_dernier_dossier: requestLabel(data.request),
-    everlease_dernier_dossier_montant: num(data.request.total_amount),
-    everlease_dernier_dossier_url: adminUrl(origin, data.request.id),
-    everlease_partenaire: data.partnerName,
+    partenaire_rattache: data.partnerName,
+    forme_juridique: c.legal_form,
+    code_naf: c.naf_code,
+    tranche_ca: c.revenue_bracket,
+    tranche_effectif: c.headcount_bracket,
+    resultat_net_declare: num(c.result_declared),
+    score_everlease: num(c.seela_score),
+    note_everlease: c.seela_score_grade,
+    canal_acquisition: c.attribution_channel,
   })
 }
 
@@ -126,7 +131,7 @@ export function companyProperties(data: SubmissionData, origin: string): Props {
  */
 export const COMPANY_CREATE_ONLY: Props = { source_prospection: 'inbound', statut: 'À traiter' }
 
-export function contactProperties(data: SubmissionData, origin: string): Props {
+export function contactProperties(data: SubmissionData): Props {
   const p = data.contact
   return compact({
     email: p.email.trim().toLowerCase(),
@@ -135,12 +140,30 @@ export function contactProperties(data: SubmissionData, origin: string): Props {
     phone: p.phone,
     jobtitle: p.job_title,
     company: data.company.name,
-    everlease_user_id: p.user_id,
-    everlease_dernier_dossier: requestLabel(data.request),
-    everlease_dernier_dossier_url: adminUrl(origin, data.request.id),
-    everlease_partenaire: data.partnerName,
   })
 }
+
+const FINANCING_TYPE: Record<string, string> = { devis: 'leasing', facture: 'lease_back' }
+
+/** L'affaire du dossier ; étape et pipeline ne sont posés qu'à la création (DEAL_CREATE_ONLY). */
+export function dealProperties(data: SubmissionData, origin: string): Props {
+  const r = data.request
+  const ref = requestLabel(r)
+  const doc = r.document_type ? [r.document_type === 'facture' ? 'Facture' : 'Devis', r.document_number && `n° ${r.document_number}`, r.document_date && `du ${r.document_date}`].filter(Boolean).join(' ') : null
+  return compact({
+    dealname: `${data.company.name ?? data.contact.email} · ${ref}`,
+    amount: num(r.total_amount),
+    type_financement: FINANCING_TYPE[r.document_type ?? ''] ?? 'a_definir',
+    duree_de_financement_souhaite: r.duration_months && DEAL_DURATIONS.includes(r.duration_months) ? `${r.duration_months} mois` : null,
+    periodicite: r.periodicite && ['mensuelle', 'trimestrielle', 'annuelle'].includes(r.periodicite) ? r.periodicite : null,
+    fournisseur: r.supplier_name,
+    document_devis_facture: doc,
+    reference_dossier_everlease: ref,
+    lien_dossier_everlease: adminUrl(origin, r.id),
+  })
+}
+
+export const DEAL_CREATE_ONLY: Props = { pipeline: DEAL_PIPELINE, dealstage: DEAL_STAGE_SUBMITTED }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
 const eur = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € HT`)
@@ -170,26 +193,38 @@ export function noteBody(data: SubmissionData, origin: string): string {
 }
 
 /**
- * Crée ou met à jour l'entreprise (par SIREN, puis domaine) et le contact (par email), les associe,
- * puis pose la note du dossier sur les deux fiches. Rejouable : une seconde passe met à jour sans doublon.
+ * Crée ou met à jour l'entreprise (par SIREN, puis domaine), le contact (par email) et l'affaire (par référence du dossier),
+ * les associe, puis pose la note du dossier sur les trois fiches. Rejouable : une seconde passe met à jour sans doublon
+ * et ne fait pas reculer une affaire déjà avancée dans le pipeline.
  */
 export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, origin: string, now = new Date()) {
-  const companyProps = companyProperties(data, origin)
+  const companyProps = companyProperties(data)
   let companyId: string | null = null
   if (companyProps.siren) companyId = await hs.findOne('companies', 'siren', companyProps.siren)
   if (!companyId && companyProps.domain) companyId = await hs.findOne('companies', 'domain', companyProps.domain)
   if (companyId) await hs.update('companies', companyId, companyProps)
   else companyId = await hs.create('companies', { ...COMPANY_CREATE_ONLY, ...companyProps, name: companyProps.name ?? companyProps.domain ?? data.contact.email })
 
-  const contactProps = contactProperties(data, origin)
+  const contactProps = contactProperties(data)
   let contactId = await hs.findOne('contacts', 'email', contactProps.email)
   if (contactId) await hs.update('contacts', contactId, contactProps)
   else contactId = await hs.create('contacts', contactProps)
-
   await hs.associate(contactId, companyId)
+
+  const dealProps = dealProperties(data, origin)
+  let dealId = await hs.findOne('deals', 'reference_dossier_everlease', dealProps.reference_dossier_everlease)
+  if (dealId) await hs.update('deals', dealId, dealProps)
+  else {
+    dealId = await hs.create('deals', { ...DEAL_CREATE_ONLY, ...dealProps }, [
+      { id: contactId, typeId: DEAL_TO_CONTACT },
+      { id: companyId, typeId: DEAL_TO_COMPANY },
+    ])
+  }
+
   await hs.create('notes', { hs_timestamp: now.toISOString(), hs_note_body: noteBody(data, origin) }, [
     { id: contactId, typeId: NOTE_TO_CONTACT },
     { id: companyId, typeId: NOTE_TO_COMPANY },
+    { id: dealId, typeId: NOTE_TO_DEAL },
   ])
-  return { companyId, contactId }
+  return { companyId, contactId, dealId }
 }
