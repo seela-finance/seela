@@ -1,0 +1,28 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-11-18T09:00:00Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "everlease · Deck clients par verticale",
+  "cover": "chr-cover",
+  "order": [
+    "chr-cover", "chr-pourquoi", "chr-exemple", "chr-etapes",
+    "boul-cover", "boul-pourquoi", "boul-exemple", "boul-etapes",
+    "sport-cover", "sport-pourquoi", "sport-exemple", "sport-etapes",
+    "ind-cover", "ind-pourquoi", "ind-exemple", "ind-etapes"
+  ],
+  "sections": {
+    "chr": { "description": "Restaurants, bars et hôtels : équiper ou rééquiper une cuisine professionnelle en loyers.", "start": "chr-cover" },
+    "boul": { "description": "Boulangerie, pâtisserie et commerces de bouche : financer le fournil et le laboratoire.", "start": "boul-cover" },
+    "sport": { "description": "Studios, salles et instituts : ouvrir avec tout le matériel, en loyers.", "start": "sport-cover" },
+    "ind": { "description": "Industrie et atelier : la machine se paie avec ce qu’elle produit.", "start": "ind-cover" }
+  },
+  "faces": {
+    "bricolage-grotesque": { "family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&display=swap" },
+    "inter": { "family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" },
+    "jetbrains-mono": { "family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&display=swap" }
+  },
+  "designSystems": [
+    { "title": "everlease", "namespace": "everlease", "artifact": "https://claude.ai/artifact/BX7SB7wifkP34DFQkXzgnv", "version": "1796136930-bd6d", "copiedAt": "2026-11-18T09:00:00Z" }
+  ]
+}

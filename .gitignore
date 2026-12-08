@@ -35,3 +35,18 @@ next-env.d.ts
 # misc
 *.pem
 coverage/
+
+# everlease : données à ne jamais mettre dans git
+# (dossiers clients, contacts de prospection, BP anciens, notes privées)
+seela-bos/Output/everlease-dossier-*/
+seela-bos/Output/everlease-rdv-*.md
+seela-bos/Output/everlease-preconditions-corhofi.xlsx
+seela-bos/Output/lemlist-*.csv
+seela-bos/Output/equiphotel-*.csv
+seela-bos/Output/everlease-bp-v0*
+seela-bos/Output/everlease-bp-v1*
+seela-bos/Output/migration-team-*.md
+Logos everlease/
+
+# tests locaux
+test-results/

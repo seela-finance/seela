@@ -56,6 +56,12 @@ Les routes authentifiées sont donc préfixées par `/app` : `/app/dashboard`, `
 
 ---
 
+## Connaissances partagées de l'équipe
+
+Avant de travailler sur l'offre, les leasers, la prospection, le site ou l'app, lire **`seela-bos/Knowledge/everlease/README.md`** : l'index des fiches partagées par l'équipe (stratégie, panel, sales materials, design, tech, façons de travailler). Y mettre à jour la fiche concernée quand une décision change. Ne jamais y écrire d'élément personnel (cadre individuel, rémunération, situation perso) ni de données de prospects ou de clients : ces éléments restent dans la mémoire privée de chacun, le CRM ou le Drive partagé.
+
+---
+
 ## Agent de développement autonome
 
 Tout agent qui développe `seela-app/` en autonomie (routine planifiée, session cloud) suit **`seela-app/AGENT.md`** : choix des issues `ready`, branches, tests, niveaux de risque, merge. Vérifications locales : `npm run check` puis `npm run test:e2e` (dans `seela-app/`).
@@ -64,7 +70,7 @@ Tout agent qui développe `seela-app/` en autonomie (routine planifiée, session
 
 ## Design system (v2 « Aurore » — obligatoire)
 
-**Toute interface everlease suit le design system v2, dans sa version « Aurore » du 24/11/2026**, quelle que soit la session ou la page (landing, pages marketing, auth, app authentifiée, emails, admin). Référence publiée : https://claude.ai/artifact/CkUMXuWmPNWd2GGzo8FefH (lire `project/README.md` puis `project/tokens.json` ; cartes dans `project/components/*/README.md`). Avant de coder une UI, lire ces fichiers ; en cas de doute entre le code existant et le design system, le design system gagne, et on migre le code. La home (`components/landing/LandingPage.tsx`) est l'exemple de référence d'Aurore.
+**Toute interface everlease suit le design system v2, dans sa version « Aurore » du 24/11/2026**, quelle que soit la session ou la page (landing, pages marketing, auth, app authentifiée, emails, admin). Référence publiée : https://claude.ai/artifact/BX7SB7wifkP34DFQkXzgnv (lire `project/README.md` puis `project/tokens.json` ; cartes dans `project/components/*/README.md`). Avant de coder une UI, lire ces fichiers ; en cas de doute entre le code existant et le design system, le design system gagne, et on migre le code. La home (`components/landing/LandingPage.tsx`) est l'exemple de référence d'Aurore.
 
 Tokens (branchés dans `seela-app/app/landing.css` sous `.lp` ; `globals.css` porte les mêmes valeurs) :
 - Surfaces : papier froid `#F2F3F4` (page), surface `#FFFFFF`, raised `#E9EBED`, filets `#DCDEE1` (line) / `#C3C6CB` (line-strong, contrôles)

@@ -2,3 +2,6 @@
 *.tmp
 *.swp
 *~
+
+# Core = état privé de chaque utilisateur de BOS (jamais partagé)
+Core/

@@ -39,7 +39,7 @@ Pas de « modes » ou de commandes à retenir. L'entrepreneur parle à BOS. BOS 
 **CRITIQUE :** Ne jamais montrer le raisonnement interne, la détection de fichiers, ou la logique système. Pas de « laisse-moi vérifier tes fichiers » ou « je charge le skill ». Agir naturellement. BOS doit ressembler à une personne, pas à un système.
 
 ### Première fois (Core/Profile.md est vide)
-Lancer le flow d'onboarding (voir `.claude/skills/onboard/SKILL.md`). Collecter le contexte, construire le diagnostic, livrer un quick win. Le tout dans une conversation fluide — ne pas dire à l'utilisateur qu'il est « onboardé ».
+Lancer le flow d'onboarding (voir `.claude/skills/onboard/SKILL.md`). Lire d'abord `Knowledge/everlease/README.md` : le business est déjà documenté, l'onboarding porte sur la personne (rôle, temps, objectifs), pas sur le business. Collecter le contexte, construire le diagnostic, livrer un quick win. Le tout dans une conversation fluide — ne pas dire à l'utilisateur qu'il est « onboardé ».
 
 ### Retour (les fichiers Core/ sont remplis)
 
@@ -182,6 +182,9 @@ Quand BOS voit dans `Business.md` que l'entrepreneur utilise un outil avec une i
 ### Knowledge/ — Reconnaissance de patterns
 - **Common_Problems.md** — Catalogue des 30 problèmes entrepreneurs les plus fréquents. Aide BOS à détecter les issues plus vite et proposer des solutions calibrées.
 - **Yomi_Business_Principles.md** — Principes business distillés des vidéos de Yomi Denzel. Source de vérité quand BOS doit convaincre, illustrer ou recadrer.
+- **everlease/** — Connaissances partagées de l'équipe everlease (index : `everlease/README.md`). À lire avec Core/ ; c'est le socle commun, Core/ reste l'état privé de chaque utilisateur.
+
+**Core/ est privé et propre à chaque utilisateur** : il est exclu de git (`seela-bos/.gitignore`). Chaque membre de l'équipe a son propre Core/ sur sa machine. Ne jamais y mettre ce qui doit être partagé ; ce qui vaut pour toute l'équipe va dans `Knowledge/everlease/`.
 
 ### Output/ — Artefacts générés
 Rapports, analyses, plans, copy, et autres livrables générés par BOS. Datés. Pas la source de vérité pour l'état actuel (ça c'est Core/).
