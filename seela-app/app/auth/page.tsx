@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Logo from '@/components/Logo'
 import { createClient } from '@/lib/supabase/client'
-import { authCallbackUrlWithNext, authErrorMessage, safeNext } from '@/lib/auth-redirect'
+import { authCallbackUrlWithNext, authErrorMessage, FORGOT_PASSWORD_PATH, safeNext } from '@/lib/auth-redirect'
 import { loadAccount, onboardingDone } from '@/lib/account'
 
 type Mode = 'login' | 'signup'
@@ -127,9 +127,20 @@ function AuthForm() {
           </div>
 
           <div>
-            <label className="ev-label">
-              Mot de passe
-            </label>
+            <div className="flex items-baseline justify-between gap-3">
+              <label className="ev-label">
+                Mot de passe
+              </label>
+              {mode === 'login' && (
+                <Link
+                  href={email ? `${FORGOT_PASSWORD_PATH}?email=${encodeURIComponent(email)}` : FORGOT_PASSWORD_PATH}
+                  className="text-xs font-medium underline"
+                  style={{ color: 'var(--ink-2)' }}
+                >
+                  Mot de passe oublié ?
+                </Link>
+              )}
+            </div>
             <input
               type="password"
               value={password}

@@ -1,13 +1,15 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
-import { afterConfirmPath, safeNext } from '@/lib/auth-redirect'
+import { afterConfirmPath, callbackErrorPath, safeNext } from '@/lib/auth-redirect'
 import { loadAccount, onboardingDone } from '@/lib/account'
 
 // Retour du lien de confirmation d'email : ouvre la session, puis onboarding ou tableau de bord.
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  // Inscription depuis le lien d'invitation d'un partenaire, ou lien de mot de passe oublié : retour au lien
+  const next = safeNext(searchParams.get('next'))
 
   if (code) {
     const cookieStore = await cookies()
@@ -27,13 +29,12 @@ export async function GET(request: Request) {
     )
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error && data.user) {
-      // Inscription depuis le lien d'invitation d'un partenaire : retour au lien
-      const next = safeNext(searchParams.get('next'))
       if (next) return NextResponse.redirect(`${origin}${next}`)
       return NextResponse.redirect(`${origin}${afterConfirmPath(onboardingDone(await loadAccount(supabase, data.user.id)))}`)
     }
   }
 
-  // Lien expiré ou ouvert dans un autre navigateur : l'email peut être confirmé quand même (message sur /auth)
-  return NextResponse.redirect(`${origin}/auth?error=auth_callback_error`)
+  // Lien expiré ou ouvert dans un autre navigateur : l'email peut être confirmé quand même (message sur /auth) ;
+  // pour un mot de passe oublié, retour à la demande d'un nouveau lien
+  return NextResponse.redirect(`${origin}${callbackErrorPath(next)}`)
 }

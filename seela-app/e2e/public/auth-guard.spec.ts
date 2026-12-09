@@ -35,3 +35,32 @@ test('inscription : mots de passe différents → erreur', async ({ page }) => {
   await page.locator('button[type="submit"]').click()
   await expect(page.getByText('Les mots de passe ne correspondent pas.')).toBeVisible()
 })
+
+test('mot de passe oublié : lien depuis /auth, email pré-rempli, confirmation sans envoi réel', async ({ page }) => {
+  // Aucun email pendant les tests : l'appel à Supabase est simulé
+  let recoverCalls = 0
+  await page.route('**/auth/v1/recover**', (route) => {
+    recoverCalls++
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+  })
+  await page.goto('/auth')
+  await page.locator('input[type="email"]').fill('e2e@example.com')
+  await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click()
+  await expect(page).toHaveURL(/\/auth\/mot-de-passe-oublie\?email=e2e%40example\.com$/)
+  await expect(page.locator('input[type="email"]')).toHaveValue('e2e@example.com')
+  await page.getByRole('button', { name: 'Recevoir le lien' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Si un compte existe pour e2e@example.com' })).toBeVisible()
+  expect(recoverCalls).toBe(1)
+})
+
+test('lien de mot de passe oublié expiré : retour à la demande avec un message clair', async ({ page }) => {
+  await page.goto('/auth/callback?code=lien-invalide&next=%2Fauth%2Fnouveau-mot-de-passe')
+  await expect(page).toHaveURL(/\/auth\/mot-de-passe-oublie\?error=reset_link_error$/)
+  await expect(page.getByRole('alert').filter({ hasText: 'Demandez un nouveau lien' })).toBeVisible()
+})
+
+test('nouveau mot de passe sans session : invite à redemander un lien', async ({ page }) => {
+  await page.goto('/auth/nouveau-mot-de-passe')
+  await expect(page.getByRole('alert').filter({ hasText: 'Ce lien n’est plus valable' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/auth/mot-de-passe-oublie')
+})
