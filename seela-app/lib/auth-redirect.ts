@@ -30,6 +30,7 @@ export function authErrorMessage(code: string | null | undefined): string | null
  * jamais une adresse externe (`//site`, `/\site`, `https://…`) qui ferait de /auth une redirection ouverte.
  */
 export function safeNext(next: string | null | undefined): string | null {
+  if (next === NEW_PASSWORD_PATH) return next
   if (!next || next.length > 300) return null
   if (!/^\/(invitation|app)\/[A-Za-z0-9_\-/]+$/.test(next) || next.includes('//')) return null
   return next
@@ -40,4 +41,25 @@ export function authCallbackUrlWithNext(origin: string, next: string | null): st
   const base = authCallbackUrl(origin)
   const safe = safeNext(next)
   return safe ? `${base}?next=${encodeURIComponent(safe)}` : base
+}
+
+// Mot de passe oublié : l'email de Supabase ouvre la session via /auth/callback, puis la page de nouveau mot de passe.
+export const FORGOT_PASSWORD_PATH = '/auth/mot-de-passe-oublie'
+export const NEW_PASSWORD_PATH = '/auth/nouveau-mot-de-passe'
+export const RESET_LINK_ERROR = 'reset_link_error'
+
+/** Lien de l'email de réinitialisation : session ouverte par /auth/callback, puis choix du nouveau mot de passe. */
+export function passwordResetRedirectUrl(origin: string): string {
+  return `${authCallbackUrl(origin)}?next=${encodeURIComponent(NEW_PASSWORD_PATH)}`
+}
+
+/** Lien de réinitialisation expiré, déjà utilisé ou ouvert dans un autre navigateur. */
+export const RESET_LINK_ERROR_MESSAGE =
+  'Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur que celui de la demande. Demandez un nouveau lien ci-dessous, puis ouvrez-le dans ce navigateur.'
+
+/** Où renvoyer un lien de callback qui n'a pas pu ouvrir de session. */
+export function callbackErrorPath(next: string | null): string {
+  return next === NEW_PASSWORD_PATH
+    ? `${FORGOT_PASSWORD_PATH}?error=${RESET_LINK_ERROR}`
+    : '/auth?error=auth_callback_error'
 }
