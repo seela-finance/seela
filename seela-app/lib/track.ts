@@ -19,6 +19,8 @@ export function startAnalytics(): boolean {
     capture_pageview: 'history_change',
     capture_pageleave: true,
     session_recording: { maskAllInputs: true },
+    // Core Web Vitals par page (LCP, INP, CLS, FCP), lus dans Web analytics > Web vitals
+    capture_performance: { web_vitals: true },
   })
   started = true
   return true

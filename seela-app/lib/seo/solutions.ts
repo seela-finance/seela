@@ -40,14 +40,13 @@ export const SOLUTIONS: Solution[] = [
     name: 'Location financière',
     h1: "La location financière d'équipement professionnel",
     metaTitle: "Location financière d'équipement professionnel",
-    metaDescription:
-      "La location financière permet de financer 100 % d'un équipement professionnel sans apport, en payant un loyer mensuel déductible. Définition, fonctionnement, avantages et estimation.",
+    metaDescription: "Location financière : financez 100 % d'un équipement professionnel sans apport, en loyers mensuels déductibles. Définition, fonctionnement et avantages.",
     tagline:
       "Financez 100 % de votre matériel sans toucher à votre trésorerie, avec des loyers déductibles et sans engagement de rachat.",
     definition:
       "La location financière est un contrat par lequel un organisme financeur achète l'équipement que vous avez choisi et vous le loue sur une durée déterminée (24 à 60 mois) contre un loyer mensuel. Contrairement au crédit-bail, elle ne comporte pas d'option d'achat réglementée : vous payez l'usage du matériel, pas sa propriété. C'est la formule la plus souple pour le matériel qui se renouvelle vite — informatique, parc IT, télécom.",
     howItWorks: [
-      { title: 'Vous choisissez votre matériel', body: "Vous sélectionnez librement l'équipement et le fournisseur de votre choix. Everlease n'impose ni catalogue, ni vendeur." },
+      { title: 'Vous choisissez votre matériel', body: "Vous sélectionnez librement l'équipement et le fournisseur de votre choix. everlease n'impose ni catalogue, ni vendeur." },
       { title: "L'organisme financeur l'achète", body: "Le loueur règle votre fournisseur directement et devient propriétaire du bien pour toute la durée du contrat." },
       { title: 'Vous payez un loyer mensuel', body: "Vous versez un loyer fixe, intégralement déductible de votre résultat imposable, sur la durée convenue. Aucun apport n'est exigé." },
       { title: 'Au terme, vous arbitrez', body: "À l'échéance, vous restituez le matériel, prolongez la location ou rachetez le bien à sa valeur de marché — sans engagement contractuel de rachat." },
@@ -89,10 +88,9 @@ export const SOLUTIONS: Solution[] = [
     slug: 'credit-bail',
     nav: 'Crédit-bail',
     name: 'Crédit-bail',
-    h1: "Le crédit-bail mobilier pour les professionnels",
-    metaTitle: "Crédit-bail mobilier : définition, fonctionnement, avantages",
-    metaDescription:
-      "Le crédit-bail mobilier finance vos équipements avec une option d'achat à valeur résiduelle fixée d'avance. Devenez propriétaire au terme. Définition, fiscalité et estimation de loyer.",
+    h1: "Le crédit-bail mobilier : financer votre matériel professionnel",
+    metaTitle: "Crédit-bail mobilier et matériel professionnel : définition",
+    metaDescription: "Crédit-bail mobilier : financez vos équipements et devenez propriétaire au terme, à une valeur résiduelle fixée d'avance. Définition, fiscalité, loyer.",
     tagline:
       "Financez votre équipement et devenez propriétaire au terme, avec une option d'achat fixée dès la signature.",
     definition:
@@ -128,6 +126,8 @@ export const SOLUTIONS: Solution[] = [
       { label: 'Idéal pour', value: 'Machines, matériel médical, industrie' },
     ],
     faq: [
+      { q: 'Location financière ou crédit-bail mobilier : quelle différence ?', a: "Dans les deux cas, un financeur achète le mobilier ou le matériel et vous le loue. Le crédit-bail mobilier comporte une option d'achat encadrée par la loi : vous pouvez devenir propriétaire au terme. La location financière n'en comporte pas : vous restituez, prolongez ou renouvelez. Choisissez le crédit-bail pour un bien que vous garderez, la location financière pour un bien que vous renouvellerez." },
+      { q: 'Peut-on financer du mobilier professionnel en crédit-bail ?', a: "Oui. Le mobilier et l'agencement d'un commerce, d'un hôtel, d'un cabinet ou d'un bureau se financent en crédit-bail mobilier comme le reste du matériel professionnel, dès lors qu'il s'agit de biens identifiables et facturés." },
       { q: "Qu'est-ce que le crédit-bail mobilier ?", a: "Le crédit-bail mobilier est un contrat réglementé par lequel un établissement financier achète un équipement professionnel et vous le loue, avec une promesse de vente à une valeur résiduelle fixée à la signature. Vous pouvez devenir propriétaire au terme en levant l'option d'achat." },
       { q: 'Crédit-bail ou location financière : que choisir ?', a: "Choisissez le crédit-bail si vous comptez devenir propriétaire d'un bien durable (machine, matériel médical) grâce à son option d'achat réglementée. Préférez la location financière pour du matériel renouvelé vite (IT, télécom) où la propriété importe peu." },
       { q: "Quelle est la fiscalité du crédit-bail ?", a: "Les loyers de crédit-bail sont déductibles du résultat imposable. La TVA sur les loyers est récupérable. Lors de la levée d'option, le bien entre à l'actif à sa valeur résiduelle et devient amortissable." },
@@ -142,8 +142,7 @@ export const SOLUTIONS: Solution[] = [
     name: 'LLD (Location Longue Durée)',
     h1: "La Location Longue Durée (LLD) pour les entreprises",
     metaTitle: "LLD : Location Longue Durée pour entreprises",
-    metaDescription:
-      "La LLD (Location Longue Durée) loue un équipement ou un véhicule sur 24 à 60 mois, services inclus, sans option d'achat. Définition, avantages et estimation de loyer.",
+    metaDescription: "LLD professionnelle : louez un équipement sur 24 à 60 mois, services inclus, sans option d'achat. Définition, avantages et exemple de loyer.",
     tagline:
       "Louez votre matériel ou votre flotte avec maintenance et services inclus, sans option d'achat ni gestion de la revente.",
     definition:
@@ -193,8 +192,7 @@ export const SOLUTIONS: Solution[] = [
     name: "LOA (Location avec Option d'Achat)",
     h1: "La LOA (Location avec Option d'Achat) pour les professionnels",
     metaTitle: "LOA professionnelle : Location avec Option d'Achat",
-    metaDescription:
-      "La LOA (Location avec Option d'Achat) loue un équipement sur une durée fixe avec la possibilité de l'acheter au terme. Définition, différence avec la LLD et le crédit-bail, estimation.",
+    metaDescription: 'LOA professionnelle : louez un équipement sur une durée fixe et rachetez-le au terme si vous le souhaitez. Différences avec la LLD et le crédit-bail.',
     tagline:
       "Louez aujourd'hui, décidez plus tard : la LOA vous laisse le choix de devenir propriétaire au terme.",
     definition:
@@ -244,8 +242,7 @@ export const SOLUTIONS: Solution[] = [
     name: 'Lease-back (cession-bail)',
     h1: "Le lease-back (cession-bail) pour libérer votre trésorerie",
     metaTitle: "Lease-back / cession-bail : libérer la trésorerie d'un actif",
-    metaDescription:
-      "Le lease-back (cession-bail) consiste à vendre un équipement déjà acquis à un financeur puis à le relouer. Transformez vos actifs en trésorerie immédiate. Définition et fonctionnement.",
+    metaDescription: 'Lease-back (cession-bail) : revendez un équipement déjà acheté à un financeur, relouez-le et récupérez de la trésorerie. Définition et fonctionnement.',
     tagline:
       "Vous possédez déjà un équipement ? Vendez-le à un financeur et reprenez-le en location pour récupérer du cash immédiatement.",
     definition:

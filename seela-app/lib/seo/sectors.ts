@@ -44,8 +44,7 @@ export const SECTORS: Sector[] = [
     name: 'CHR (hôtellerie, café, restauration)',
     h1: "Financer les équipements de votre établissement CHR",
     metaTitle: "Financement équipement CHR : hôtel, restaurant, café",
-    metaDescription:
-      "Financez cuisine professionnelle, literie, mobilier et agencement de votre hôtel, restaurant ou café sans vider votre trésorerie. Solutions de leasing CHR adaptées à la saisonnalité.",
+    metaDescription: 'Financez cuisine pro, literie, mobilier et agencement de votre hôtel, restaurant ou café sans vider votre trésorerie. Leasing CHR adapté à la saisonnalité.',
     tagline:
       "Cuisine professionnelle, chambres, mobilier, agencement : équipez votre hôtel, restaurant ou café sans immobiliser votre trésorerie.",
     intro:
@@ -75,7 +74,7 @@ export const SECTORS: Sector[] = [
     faq: [
       { q: "Peut-on financer une cuisine professionnelle en leasing ?", a: "Oui. Une cuisine professionnelle se finance très bien en crédit-bail ou en location financière : l'organisme achète le matériel chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. En crédit-bail, vous devenez propriétaire au terme." },
       { q: "Peut-on financer la literie et l'équipement des chambres d'un hôtel ?", a: "Oui. Literie, matelas, mobilier de chambre, téléviseurs et équipements (Wi-Fi, coffres, climatisation) se financent en crédit-bail ou en location financière. Vous rénovez vos chambres en loyers mensuels déductibles, sans puiser dans votre trésorerie, et vous gardez un parc attractif pour vos clients." },
-      { q: 'Le financement CHR tient-il compte de la saisonnalité ?', a: "Selon le contrat et le partenaire financeur, des loyers modulables ou des reports d'échéance en basse saison sont possibles. Everlease présente votre dossier à des financeurs adaptés à une activité saisonnière." },
+      { q: 'Le financement CHR tient-il compte de la saisonnalité ?', a: "Selon le contrat et le partenaire financeur, des loyers modulables ou des reports d'échéance en basse saison sont possibles. everlease présente votre dossier à des financeurs adaptés à une activité saisonnière." },
       { q: "Quel équipement d'hôtel ou de restaurant peut-on financer ?", a: "Pratiquement tout actif physique : cuisine professionnelle, matériel de froid, laverie et blanchisserie, mobilier et agencement, literie et mobilier de chambre, téléviseurs et réseau Wi-Fi, ainsi que les caisses et le PMS hôtelier. Les prestations de service (installation, conseil) ne sont en général pas finançables." },
       { q: 'Je viens d\'acheter ma cuisine ou de rénover mes chambres comptant, est-ce trop tard ?', a: "Non. Le lease-back (cession-bail) vous permet de vendre un équipement déjà installé à un financeur et de le reprendre en location : vous récupérez la trésorerie immobilisée tout en continuant à l'utiliser." },
     ],
@@ -92,8 +91,7 @@ export const SECTORS: Sector[] = [
     name: 'Santé (cabinets médicaux et dentaires)',
     h1: "Financer le matériel médical de votre cabinet",
     metaTitle: "Financement matériel médical & dentaire pour cabinets",
-    metaDescription:
-      "Financez imagerie, fauteuil dentaire, autoclave et matériel de cabinet médical en crédit-bail ou location financière. Solutions adaptées à l'installation et à l'équipement des praticiens.",
+    metaDescription: "Financez imagerie, fauteuil dentaire, autoclave et matériel de cabinet en crédit-bail ou location financière, à l'installation comme au renouvellement.",
     tagline:
       "Imagerie, fauteuil dentaire, autoclave, matériel de labo : équipez votre cabinet sans mobiliser votre épargne professionnelle.",
     intro:
@@ -138,8 +136,7 @@ export const SECTORS: Sector[] = [
     name: 'BTP et construction',
     h1: "Financer le matériel et les engins de votre entreprise du BTP",
     metaTitle: "Financement matériel BTP : engins, outillage, utilitaires",
-    metaDescription:
-      "Financez engins de chantier, échafaudages, outillage et flotte utilitaire de votre entreprise du bâtiment. Leasing BTP adapté aux délais de paiement et à l'activité par chantier.",
+    metaDescription: "Financez engins, échafaudages, outillage et utilitaires de votre entreprise du bâtiment. Leasing BTP adapté aux délais de paiement et à l'activité.",
     tagline:
       "Engins, échafaudages, outillage, utilitaires : équipez vos chantiers sans assécher une trésorerie déjà sous tension.",
     intro:
@@ -184,8 +181,7 @@ export const SECTORS: Sector[] = [
     name: 'Commerce et retail (magasins)',
     h1: "Financer l'agencement et l'équipement de votre magasin",
     metaTitle: "Financement agencement & équipement de magasin",
-    metaDescription:
-      "Financez agencement, mobilier, vitrines, caisses et matériel de votre magasin sans immobiliser votre trésorerie dans les murs. Solutions de leasing retail pour ouverture et rénovation.",
+    metaDescription: 'Financez agencement, mobilier, vitrines et caisses de votre magasin sans immobiliser votre trésorerie. Leasing retail pour une ouverture ou une rénovation.',
     tagline:
       "Agencement, mobilier, vitrines, caisses : ouvrez ou rénovez votre point de vente sans bloquer la trésorerie dans vos murs.",
     intro:
@@ -274,16 +270,15 @@ export const SECTORS: Sector[] = [
     slug: 'transport-logistique',
     nav: 'Transport & logistique',
     name: 'Transport et logistique',
-    h1: "Financer votre flotte et vos équipements logistiques",
-    metaTitle: "Financement flotte & matériel transport-logistique",
-    metaDescription:
-      "Financez flotte utilitaire, chariots élévateurs, racks et matériel d'entrepôt en LLD ou crédit-bail. Solutions de leasing transport-logistique avec entretien inclus.",
+    h1: "Location financière et leasing pour le transport et la logistique",
+    metaTitle: "Location financière transport et logistique",
+    metaDescription: "Location financière, crédit-bail ou LLD pour le transport et la logistique : utilitaires, chariots élévateurs, racks, matériel de fret et d'entrepôt.",
     tagline:
       "Flotte, chariots élévateurs, racks, manutention : équipez vos tournées et vos entrepôts avec un budget mensuel maîtrisé.",
     intro:
-      "Dans le transport et la logistique, la flotte et le matériel de manutention représentent le premier poste d'investissement et un coût d'entretien permanent. Le financement locatif — surtout la LLD — permet de rouler et d'opérer vos entrepôts avec un loyer tout compris (financement + entretien), de renouveler la flotte au rythme des normes, et de préserver la trésorerie pour le carburant et les salaires.",
+      "Dans le transport et la logistique, la flotte et le matériel de manutention représentent le premier poste d'investissement et un coût d'entretien permanent. La location financière finance l'entrepôt, la manutention et le matériel de fret sans apport ; la LLD ajoute l'entretien au loyer pour une flotte ; le crédit-bail vous rend propriétaire du matériel durable. Vous renouvelez votre parc au rythme des normes et vous gardez votre trésorerie pour le carburant et les salaires.",
     whyFinance:
-      "Une flotte mobilise énormément de capital et génère des coûts d'entretien continus, tout en devant être renouvelée régulièrement (usure, normes d'émission). Acheter comptant immobilise un cash crucial et expose au risque de revente. La LLD transforme tout cela en un loyer prévisible incluant l'entretien ; le crédit-bail convient au matériel de manutention durable ; le lease-back libère du cash sur une flotte déjà détenue.",
+      "Une flotte mobilise énormément de capital et génère des coûts d'entretien continus, tout en devant être renouvelée régulièrement (usure, normes d'émission). Acheter comptant immobilise un cash crucial et expose au risque de revente. La location financière transforme l'achat en loyers mensuels déductibles, sans engagement de rachat ; la LLD y ajoute l'entretien ; le crédit-bail convient au matériel de manutention durable ; le lease-back libère du cash sur une flotte déjà détenue.",
     equipment: [
       { category: 'Flotte routière', examples: 'Utilitaires, poids lourds, fourgons frigorifiques' },
       { category: 'Remorques & attelages', examples: 'Bennes, plateaux, remorques frigorifiques' },
@@ -308,6 +303,9 @@ export const SECTORS: Sector[] = [
       { q: 'Comment gérer le renouvellement de flotte lié aux normes ?', a: "La LLD facilite le respect des normes d'émission : en fin de contrat, vous restituez et reprenez des véhicules conformes, sans vous soucier de la revente d'un parc vieillissant." },
       { q: 'Le lease-back fonctionne-t-il sur une flotte existante ?', a: "Oui. Vous cédez votre flotte ou votre parc de chariots à un financeur et les reprenez en location : la trésorerie immobilisée est restaurée sans interrompre vos tournées ni votre activité d'entrepôt." },
       { q: 'Quel matériel logistique peut-on financer ?', a: "Flotte routière et remorques, matériel de manutention (chariots, gerbeurs, transpalettes), aménagement d'entrepôt (racks, quais), systèmes de préparation de commandes et l'IT logistique (WMS, terminaux, télématique)." },
+      { q: 'Comment fonctionne la location financière en logistique ?', a: "Un financeur achète le matériel choisi chez votre fournisseur (racks, chariots, convoyeurs, terminaux) et vous le loue sur 24 à 60 mois contre un loyer mensuel déductible. En fin de contrat, vous le restituez, prolongez ou renouvelez. Il n'y a pas d'option d'achat réglementée, contrairement au crédit-bail." },
+      { q: 'Peut-on financer du matériel de fret en location financière ?', a: "Oui : remorques, caisses mobiles, groupes frigorifiques ou équipements de chargement se financent en location financière ou en crédit-bail, selon que vous comptez les garder ou les renouveler." },
+      { q: 'Location financière ou LLD pour un transporteur ?', a: "La LLD convient aux véhicules, parce qu'elle inclut l'entretien et l'assistance. La location financière convient mieux au matériel d'entrepôt et de manutention, que vous entretenez vous-même ou via un contrat séparé." },
     ],
     photos: {
       hero: { alt: 'Flotte de camions et utilitaires d\'une entreprise de transport', hint: 'Photo banque d\'image : flotte de poids lourds / utilitaires — format paysage' },
@@ -320,16 +318,15 @@ export const SECTORS: Sector[] = [
     slug: 'boulangerie-patisserie',
     nav: 'Boulangerie-pâtisserie',
     name: 'Boulangerie-pâtisserie',
-    h1: "Financer les équipements de votre boulangerie-pâtisserie",
-    metaTitle: "Financement équipement boulangerie-pâtisserie",
-    metaDescription:
-      "Financez four, pétrin, chambre froide et vitrines de votre boulangerie-pâtisserie sans vider votre trésorerie. Crédit-bail et location financière adaptés au fournil et au magasin.",
+    h1: "Leasing de matériel de boulangerie : four, pétrin, vitrines",
+    metaTitle: "Leasing matériel boulangerie : four, pétrin, vitrines",
+    metaDescription: 'Leasing de matériel de boulangerie : four, pétrin, chambre froide et vitrines en crédit-bail ou location, et lease-back du fournil déjà payé.',
     tagline:
       "Four, pétrin, chambre froide, vitrines : équipez votre fournil et votre laboratoire sans immobiliser votre trésorerie.",
     intro:
-      "Ouvrir ou rééquiper une boulangerie-pâtisserie demande un investissement lourd : un four professionnel dépasse souvent 30 000 €, et l'ensemble fournil, laboratoire et vitrines de magasin se chiffre rapidement en dizaines de milliers d'euros. Le financement locatif (crédit-bail, location financière) permet d'étaler ce coût en loyers mensuels déductibles, de préserver votre trésorerie pour la farine, les salaires et le quotidien, et de devenir propriétaire d'un matériel que vous garderez de longues années.",
+      "Le leasing de matériel de boulangerie consiste à louer votre four, votre pétrin ou vos vitrines à un financeur qui les achète pour vous, contre un loyer mensuel. Ouvrir ou rééquiper une boulangerie-pâtisserie demande un investissement lourd : un four professionnel dépasse souvent 30 000 €, et l'ensemble fournil, laboratoire et vitrines de magasin se chiffre rapidement en dizaines de milliers d'euros. Le financement locatif (crédit-bail, location financière) permet d'étaler ce coût en loyers mensuels déductibles, de préserver votre trésorerie pour la farine, les salaires et le quotidien, et de devenir propriétaire d'un matériel que vous garderez de longues années.",
     whyFinance:
-      "Le matériel de boulangerie est structurant et durable : un four ou un pétrin s'utilise quinze à vingt ans. Le payer comptant immobilise un capital considérable au pire moment — l'installation ou la reprise. Le crédit-bail aligne le coût sur la durée de vie du matériel et vous rend propriétaire au terme ; la location financière convient au matériel de magasin et d'encaissement qui se renouvelle plus vite. Dans les deux cas, vous gardez votre capacité d'emprunt pour le fonds de roulement.",
+      "Le matériel de boulangerie est structurant et durable : un four ou un pétrin s'utilise quinze à vingt ans. Le payer comptant immobilise un capital considérable au pire moment : l'installation ou la reprise. Le crédit-bail aligne le coût sur la durée de vie du matériel et vous rend propriétaire au terme ; la location financière convient au matériel de magasin et d'encaissement qui se renouvelle plus vite. Dans les deux cas, vous gardez votre capacité d'emprunt pour le fonds de roulement.",
     equipment: [
       { category: 'Cuisson', examples: 'Fours à soles, ventilés, rotatifs, chambres de cuisson' },
       { category: 'Pétrissage & façonnage', examples: 'Pétrins, batteurs, diviseuses, façonneuses, laminoirs' },
@@ -341,7 +338,7 @@ export const SECTORS: Sector[] = [
     solutionFit: [
       { solutionSlug: 'credit-bail', equipment: 'Four, pétrin & matériel de fournil', why: "Matériel durable que vous garderez des années : le crédit-bail vous rend propriétaire au terme via l'option d'achat, tout en déduisant les loyers." },
       { solutionSlug: 'location-financiere', equipment: 'Vitrines, encaissement & agencement magasin', why: "Matériel de magasin qui se rafraîchit régulièrement : la location financière finance 100 % sans engagement de rachat." },
-      { solutionSlug: 'lld', equipment: 'Froid & équipements à entretenir', why: "La LLD intègre la maintenance dans le loyer — utile pour un froid sollicité en continu où la panne coûte cher." },
+      { solutionSlug: 'lld', equipment: 'Froid & équipements à entretenir', why: "La LLD intègre la maintenance dans le loyer : utile pour un froid sollicité en continu, où la panne coûte cher." },
       { solutionSlug: 'leaseback', equipment: 'Fournil déjà équipé et payé', why: "Vous avez équipé votre fournil comptant ? Le lease-back transforme cet actif en trésorerie immédiate sans cesser de produire." },
     ],
     examples: [
@@ -352,8 +349,11 @@ export const SECTORS: Sector[] = [
       { q: "Peut-on financer un four de boulangerie en leasing ?", a: "Oui. Un four professionnel se finance très bien en crédit-bail : l'établissement financier l'achète chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. Au terme, vous levez l'option d'achat pour en devenir propriétaire." },
       { q: 'Crédit-bail ou location financière pour une boulangerie ?', a: "Le crédit-bail convient au matériel de fournil durable (four, pétrin, chambre froide) que vous comptez garder et posséder. La location financière est préférable pour le matériel de magasin et d'encaissement, qui se renouvelle plus vite." },
       { q: "Peut-on financer l'équipement d'un laboratoire de pâtisserie ?", a: "Oui : tempéreuses à chocolat, batteurs, laminoirs, sorbetières, étuves et froid se financent en crédit-bail ou en location financière, au même titre que le matériel de boulangerie." },
-      { q: 'Comment financer la reprise d\'une boulangerie ?', a: "Le matériel d'une boulangerie reprise peut être financé en crédit-bail, et un matériel déjà payé peut être refinancé en lease-back pour dégager de la trésorerie. Everlease prépare le dossier et le présente à des financeurs adaptés à ce type d'opération." },
+      { q: 'Comment financer la reprise d\'une boulangerie ?', a: "Le matériel d'une boulangerie reprise peut être financé en crédit-bail, et un matériel déjà payé peut être refinancé en lease-back pour dégager de la trésorerie. everlease prépare le dossier et le présente à des financeurs adaptés à ce type d'opération." },
       { q: 'Faut-il un apport pour équiper sa boulangerie ?', a: "Non, le financement locatif couvre 100 % de la valeur du matériel. Vous préservez votre trésorerie pour la matière première, les salaires et le fonds de roulement." },
+      { q: 'Comment fonctionne le lease-back pour une boulangerie ?', a: "Vous vendez à un financeur le matériel que vous avez déjà payé (four, pétrin, froid) et il vous le reloue aussitôt. Vous récupérez la trésorerie immobilisée sans arrêter la production. Le financeur regarde l'âge, l'état et les factures du matériel pour fixer le montant repris. everlease prépare le dossier et le présente aux financeurs adaptés." },
+      { q: 'Peut-on louer le matériel de sa boulangerie au lieu de l’acheter ?', a: "Oui. La location financière et la LLD vous donnent l'usage du matériel contre un loyer mensuel, sur 24 à 60 mois, sans l'acheter. En fin de contrat, vous le restituez, prolongez le contrat ou renouvelez le matériel. Pour devenir propriétaire au terme, choisissez plutôt le crédit-bail." },
+      { q: 'Peut-on financer du matériel de boulangerie d’occasion ?', a: "Souvent, oui, si le matériel est récent, en bon état et vendu avec une facture. Chaque financeur fixe ses propres critères d'âge et de valeur : everlease vous indique ceux qui acceptent l'occasion." },
     ],
     photos: {
       hero: { alt: "Fournil de boulangerie avec four professionnel", hint: 'Photo banque d\'image : fournil / boulanger devant le four — format paysage' },
@@ -368,8 +368,7 @@ export const SECTORS: Sector[] = [
     name: 'Salles de sport & fitness',
     h1: "Financer l'équipement de votre salle de sport",
     metaTitle: "Financement équipement salle de sport & fitness",
-    metaDescription:
-      "Financez cardio, musculation, vestiaires et matériel de récupération de votre salle de sport sans bloquer votre trésorerie. Location financière et crédit-bail adaptés au fitness.",
+    metaDescription: 'Financez cardio, musculation, vestiaires et récupération de votre salle de sport en location financière ou crédit-bail, sans bloquer votre trésorerie.',
     tagline:
       "Cardio, musculation, vestiaires : équipez votre salle sans bloquer votre trésorerie et renouvelez le parc au rythme des tendances.",
     intro:
@@ -414,8 +413,7 @@ export const SECTORS: Sector[] = [
     name: 'Sécurité & surveillance',
     h1: "Financer vos équipements de sécurité et de surveillance",
     metaTitle: "Financement vidéosurveillance & équipement de sécurité",
-    metaDescription:
-      "Financez vidéosurveillance, alarmes et contrôle d'accès sans immobiliser de capital. Location financière adaptée au déploiement multi-sites et au renouvellement d'un parc technologique.",
+    metaDescription: "Financez vidéosurveillance, alarmes et contrôle d'accès sans immobiliser de capital. Location financière adaptée au multi-sites et au renouvellement.",
     tagline:
       "Vidéosurveillance, alarmes, contrôle d'accès : déployez vos systèmes de sécurité sans immobiliser de capital, avec un parc toujours à jour.",
     intro:
@@ -443,7 +441,7 @@ export const SECTORS: Sector[] = [
     faq: [
       { q: 'Peut-on financer une installation de vidéosurveillance ?', a: "Oui. Caméras IP, enregistreurs, stockage et supervision se financent en location financière : l'organisme achète le matériel et vous le loue contre un loyer mensuel déductible, sans apport, avec la possibilité de renouveler au terme." },
       { q: 'Pourquoi la location financière pour la sécurité ?', a: "Parce que le matériel de sécurité évolue vite : la location financière finance 100 % sans engagement de rachat, ce qui permet de garder un dispositif à jour (nouvelles caméras, IA, conformité) plutôt que de rester avec un parc dépassé acheté comptant." },
-      { q: 'Un installateur de sécurité peut-il financer le matériel de ses clients ?', a: "Oui, le financement locatif est un argument commercial pour les intégrateurs : il permet de proposer au client un loyer mensuel plutôt qu'un gros décaissement. Everlease accompagne ce type de montage." },
+      { q: 'Un installateur de sécurité peut-il financer le matériel de ses clients ?', a: "Oui, le financement locatif est un argument commercial pour les intégrateurs : il permet de proposer au client un loyer mensuel plutôt qu'un gros décaissement. everlease accompagne ce type de montage." },
       { q: 'Peut-on financer un déploiement multi-sites ?', a: "Tout à fait. Un parc déployé sur plusieurs sites se finance en une seule opération locative, en loyers étalés, sans immobiliser de trésorerie site par site." },
       { q: 'Peut-on refinancer un parc de sécurité existant ?', a: "Oui, via le lease-back : vous cédez un parc déjà installé à un financeur et le reprenez en location, ce qui restaure de la trésorerie sans interrompre la protection de vos sites." },
     ],
@@ -460,8 +458,7 @@ export const SECTORS: Sector[] = [
     name: 'Audiovisuel & production',
     h1: "Financer votre matériel audiovisuel et de production",
     metaTitle: "Financement matériel audiovisuel & production",
-    metaDescription:
-      "Financez caméras, son, éclairage et matériel de post-production sans immobiliser votre trésorerie. Location financière adaptée aux studios, sociétés de production et créateurs.",
+    metaDescription: 'Financez caméras, son, éclairage et post-production sans immobiliser votre trésorerie. Location financière pour studios, producteurs et créateurs.',
     tagline:
       "Caméras, son, éclairage, drones : équipez votre studio ou votre activité de production avec un matériel toujours à la pointe.",
     intro:

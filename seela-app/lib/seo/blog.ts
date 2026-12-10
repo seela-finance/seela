@@ -97,21 +97,20 @@ export const ARTICLES: Article[] = [
     nav: 'Crédit-bail ou LLD : comment choisir',
     title: 'Crédit-bail ou LLD : différences, avantages et comment choisir',
     metaTitle: 'Crédit-bail ou LLD : différences et comment choisir',
-    metaDescription:
-      "Crédit-bail ou LLD pour financer votre équipement professionnel ? Option d’achat, maintenance, comptabilité, durée : le comparatif complet pour choisir la bonne formule selon votre matériel.",
+    metaDescription: "Crédit-bail ou LLD pour votre équipement professionnel ? Option d'achat, maintenance, comptabilité, durée : le comparatif pour choisir la bonne formule.",
     excerpt:
       "Le crédit-bail vous rend propriétaire au terme ; la LLD inclut la maintenance et se restitue. Voici comment trancher selon votre équipement.",
     kicker: 'Comprendre & comparer',
     datePublished: '2026-11-18',
-    dateModified: '2026-11-18',
-    readingMinutes: 7,
+    dateModified: '2026-12-10',
+    readingMinutes: 8,
     standfirst:
       "Le crédit-bail et la location longue durée (LLD) sont deux formes de financement locatif, mais elles ne répondent pas au même besoin. Le crédit-bail comporte une option d’achat qui vous permet de devenir propriétaire du matériel au terme du contrat ; la LLD est une location pure, souvent assortie de services (maintenance, entretien), où le bien est restitué à l’échéance. Le bon choix dépend surtout de la durée de vie de l’équipement et de votre intention de le garder ou non.",
     body: [
       { type: 'h2', text: 'Crédit-bail et LLD : la différence en une phrase' },
       {
         type: 'p',
-        text: "Dans les deux cas, un organisme financeur achète l’équipement que vous avez choisi et vous le loue contre un loyer mensuel déductible, sans apport. La différence tient à la fin du contrat : en crédit-bail, une **option d’achat** à une valeur résiduelle fixée d’avance vous permet de devenir propriétaire ; en LLD, il n’y a pas d’option d’achat réglementée — vous louez l’usage du bien et vous le restituez, la maintenance étant fréquemment incluse dans le loyer.",
+        text: "Dans les deux cas, un organisme financeur achète l’équipement que vous avez choisi et vous le loue contre un loyer mensuel déductible, sans apport. La différence tient à la fin du contrat : en crédit-bail, une **option d’achat** à une valeur résiduelle fixée d’avance vous permet de devenir propriétaire ; en LLD, il n’y a pas d’option d’achat réglementée : vous louez l’usage du bien et vous le restituez, la maintenance étant fréquemment incluse dans le loyer.",
       },
       {
         type: 'callout',
@@ -163,10 +162,25 @@ export const ARTICLES: Article[] = [
         type: 'p',
         text: "La [location financière](/solutions/location-financiere) est proche de la LLD mais sans le volet services : c’est une location pure, sans maintenance incluse, idéale pour le [parc informatique](/secteurs/commerce-retail) et le matériel à renouvellement rapide. Si vous hésitez entre les trois, retenez ce fil : crédit-bail pour posséder, LLD pour un loyer tout compris, location financière pour la souplesse sur du matériel qui se démode vite.",
       },
+      { type: 'h2', text: 'Crédit-bail ou leasing : est-ce la même chose ?' },
+      {
+        type: 'p',
+        text: "Pas tout à fait. « Leasing » est le mot courant pour toutes les formes de [location de matériel professionnel](/leasing-materiel-professionnel) : location financière, LLD et crédit-bail. Le crédit-bail est donc un leasing particulier, le seul qui comporte une option d’achat encadrée par la loi. Quand un fournisseur vous propose « un leasing », demandez s’il s’agit d’un crédit-bail ou d’une location : la fin de contrat n’est pas la même.",
+      },
+      {
+        type: 'table',
+        caption: 'Crédit-bail, LLD et location financière en un coup d’œil',
+        head: ['Formule', 'Option d’achat', 'Maintenance', 'Fin de contrat'],
+        rows: [
+          ['[Crédit-bail](/solutions/credit-bail)', 'Oui, encadrée par la loi', 'À votre charge', 'Propriété si vous levez l’option'],
+          ['[LLD](/solutions/lld)', 'Non', 'Souvent incluse', 'Restitution ou renouvellement'],
+          ['[Location financière](/solutions/location-financiere)', 'Non réglementée', 'À votre charge', 'Restitution, prolongation ou rachat libre'],
+        ],
+      },
       { type: 'h2', text: 'Un exemple chiffré' },
       {
         type: 'p',
-        text: "Pour un équipement de 40 000 € HT financé sur 48 mois, le loyer mensuel s’établit autour de 1 080 € dans les deux formules — l’écart se joue surtout sur les services inclus (maintenance en LLD) et sur la valeur résiduelle à lever en fin de crédit-bail. Exemple illustratif, hors assurance et services. Sous réserve d’acceptation du dossier par le financeur.",
+        text: "Pour un équipement de 40 000 € HT financé sur 48 mois, le loyer mensuel s’établit autour de 1 080 € dans les deux formules. L’écart se joue surtout sur les services inclus (maintenance en LLD) et sur la valeur résiduelle à lever en fin de crédit-bail. Exemple illustratif, hors assurance et services. Sous réserve d’acceptation du dossier par le financeur.",
       },
       {
         type: 'callout',
