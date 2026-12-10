@@ -8,12 +8,12 @@ import { PILLARS, articlesByPillar, publishedArticles } from '@/lib/seo/blog'
 import CallbackSection from '@/components/marketing/CallbackSection'
 
 export const metadata: Metadata = {
-  title: 'Blog — Guides du financement locatif professionnel',
+  title: 'Blog : guides du financement locatif professionnel',
   description:
-    "Crédit-bail, LLD, location financière, lease-back : nos guides pour comprendre, comparer et financer vos équipements professionnels. Conseils concrets, exemples chiffrés.",
+    "Crédit-bail, LLD, location financière, lease-back : nos guides pour comprendre, comparer et financer vos équipements professionnels.",
   alternates: { canonical: '/blog' },
   openGraph: {
-    title: 'Blog — Guides du financement locatif professionnel',
+    title: 'Blog : guides du financement locatif professionnel',
     description:
       "Comprendre, comparer et financer vos équipements professionnels : nos guides sur le crédit-bail, la LLD, la location financière et le lease-back.",
     url: '/blog',
@@ -24,7 +24,7 @@ function blogSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'Blog Everlease',
+    name: 'Blog everlease',
     url: absoluteUrl('/blog'),
     blogPost: publishedArticles().map((a) => ({
       '@type': 'BlogPosting',
