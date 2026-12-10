@@ -9,17 +9,17 @@ export const DISTRIBUTORS_PATH = '/distributeurs'
 export const DISTRIBUTORS_META = {
   title: 'Distributeurs et fournisseurs : le financement de vos ventes',
   description:
-    "Vos commerciaux transmettent le devis, everlease monte le dossier de financement et le présente aux financeurs adaptés. Moins d'administratif, moins de refus, un dispositif à votre mesure.",
+    "Financement des ventes pour distributeurs : vos commerciaux transmettent le devis, everlease monte le dossier. Moins d'administratif, moins de refus.",
 }
 
 export const DISTRIBUTORS_FAQ: Faq[] = [
   {
     q: 'Combien cela coûte-t-il à mon entreprise ?',
-    a: "Rien. Il n'y a ni frais d'entrée, ni abonnement, ni volume minimum. Everlease est rémunérée lorsque le dossier aboutit.",
+    a: "Rien. Il n'y a ni frais d'entrée, ni abonnement, ni volume minimum. everlease est rémunérée lorsque le dossier aboutit.",
   },
   {
     q: 'Nous travaillons déjà avec un loueur. Faut-il le quitter ?',
-    a: "Non. Everlease s'ajoute à votre circuit, sans exclusivité. Vous pouvez commencer par les dossiers que votre loueur refuse ou ne traite pas.",
+    a: "Non. everlease s'ajoute à votre circuit, sans exclusivité. Vous pouvez commencer par les dossiers que votre loueur refuse ou ne traite pas.",
   },
   {
     q: 'Quels dossiers prenez-vous ?',

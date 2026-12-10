@@ -50,7 +50,7 @@ export default function MarketingFooter() {
             ))}
           </div>
           <div className="foot__col">
-            <div className="foot__lbl">Everlease</div>
+            <div className="foot__lbl">everlease</div>
             <Link href="/">Accueil</Link>
             <Link href="/#comment">Comment ça marche</Link>
             <Link href="/blog">Blog</Link>

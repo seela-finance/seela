@@ -11,7 +11,7 @@ import CallbackSection from '@/components/marketing/CallbackSection'
 export const metadata: Metadata = {
   title: "Financer le matériel de votre métier",
   description:
-    "Studio de Pilates, box de CrossFit, hôtel, institut de beauté, salon de coiffure, cabinet de kiné ou vétérinaire, garage : financez le matériel de votre métier en leasing, sans apport.",
+    "Pilates, CrossFit, hôtel, institut de beauté, coiffure, kiné, vétérinaire, garage : financez le matériel de votre métier en leasing, sans apport.",
   alternates: { canonical: '/metiers' },
   openGraph: {
     title: "Financer le matériel de votre métier",

@@ -37,7 +37,7 @@ export default async function SectorPage({ params }: { params: Promise<{ slug: s
 
   return (
     <>
-      <JsonLd data={serviceSchema({ name: `Financement d'équipement — ${sec.name}`, description: sec.metaDescription, path })} />
+      <JsonLd data={serviceSchema({ name: `Financement d'équipement : ${sec.name}`, description: sec.metaDescription, path })} />
       <JsonLd data={faqSchema(sec.faq)} />
       <JsonLd data={breadcrumbSchema([
         { name: 'Accueil', path: '/' },

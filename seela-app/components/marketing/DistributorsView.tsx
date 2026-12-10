@@ -49,7 +49,7 @@ function Hero({ onOpen }: { onOpen: () => void }) {
             <h1 className="display h1">
               <Lines lines={['Vos commerciaux vendent.', 'Nous montons le financement.']} />
             </h1>
-            <p className="lede hero__sub fade d1">Everlease lit le devis, prépare le dossier et le présente aux financeurs adaptés. Vos clients paient en loyers, vous êtes réglé à la livraison.</p>
+            <p className="lede hero__sub fade d1">everlease lit le devis, prépare le dossier et le présente aux financeurs adaptés. Vos clients paient en loyers, vous êtes réglé à la livraison.</p>
             <div className="cta-row fade d2">
               <button className="btn btn--primary" type="button" onClick={onOpen}><BtnGauge />Présenter votre circuit de vente</button>
               <a className="btn btn--ghost" href="#devis-test">Tester avec un devis</a>
@@ -144,7 +144,7 @@ function LessAdmin() {
           <h2 className="display h2">
             <Lines lines={['Un devis transmis,', "rien d'autre à faire."]} />
           </h2>
-          <p className="lede fade d1">Votre commercial envoie le devis tel qu&apos;il est. Everlease le lit ligne à ligne, isole ce qui est finançable et prend le dossier en charge jusqu&apos;à la signature.</p>
+          <p className="lede fade d1">Votre commercial envoie le devis tel qu&apos;il est. everlease le lit ligne à ligne, isole ce qui est finançable et prend le dossier en charge jusqu&apos;à la signature.</p>
         </div>
         <div className="dist-grid">
           <div className="dist-cmp fade d1">
@@ -270,7 +270,7 @@ function MoreAcceptance() {
               <div><h3>Un parcours court pour votre client.</h3><p>Une mensualité dès le devis, un rappel par un conseiller sous 24&nbsp;h ouvrées, des pièces demandées une seule fois.</p></div>
               <div><h3>Un suivi visible.</h3><p>Chaque étape est signalée à votre commercial. En cas de refus, nous regardons ce qui peut être ajusté&nbsp;: durée, périmètre, autre financeur.</p></div>
             </div>
-            <p className="legal" style={{ margin: '16px 0 0' }}>Everlease qualifie et présente le dossier. La décision et les conditions restent celles du financeur.</p>
+            <p className="legal" style={{ margin: '16px 0 0' }}>everlease qualifie et présente le dossier. La décision et les conditions restent celles du financeur.</p>
           </div>
         </div>
       </div>

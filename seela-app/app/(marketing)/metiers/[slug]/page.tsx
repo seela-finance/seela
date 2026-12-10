@@ -37,7 +37,7 @@ export default async function MetierPage({ params }: { params: Promise<{ slug: s
 
   return (
     <>
-      <JsonLd data={serviceSchema({ name: `Financement de matériel — ${metier.name}`, description: metier.metaDescription, path })} />
+      <JsonLd data={serviceSchema({ name: `Financement de matériel : ${metier.name}`, description: metier.metaDescription, path })} />
       <JsonLd data={faqSchema(metier.faq)} />
       <JsonLd data={breadcrumbSchema([
         { name: 'Accueil', path: '/' },
