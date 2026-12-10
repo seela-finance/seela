@@ -207,6 +207,7 @@ test('offre manuelle : champs contrôlés, le vide devient null', () => {
   expect(parseManualOffer(MANUAL)).toEqual({
     leaserName: 'Financeur libre', monthlyPayment: 410.5, durationMonths: 48, periodicite: 'trimestrielle',
     rate: null, fraisDossier: 150, depotGarantie: null, conditions: '1er loyer majoré',
+    terms: { firstRentAmount: null, endOfContract: null, purchaseOptionPct: null, rentCovers: null, instantResponse: false },
   })
   expect(() => parseManualOffer({ ...MANUAL, leaserName: ' ' })).toThrow(WorkflowError)
   expect(() => parseManualOffer({ ...MANUAL, monthlyPayment: '0' })).toThrow(/Loyer/)

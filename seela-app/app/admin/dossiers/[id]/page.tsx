@@ -17,7 +17,7 @@ import {
 import { canRerunMatching, leaserValidationEmail, WorkflowError, type OfferContext } from '@/lib/admin-workflow'
 import { diagnoseMatching } from '@/lib/matching'
 import RequestActions from '@/components/admin/RequestActions'
-import { AddOfferForm, CounterOfferForm } from '@/components/admin/OfferForms'
+import { AddOfferForm, CounterOfferForm, OfferPresentationForm } from '@/components/admin/OfferForms'
 import { canAddManualOffer, canCounterOffer } from '@/lib/admin-offers'
 import RequestNote from '@/components/admin/RequestNote'
 import StartContractForm from '@/components/admin/StartContractForm'
@@ -140,6 +140,20 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const counterTargets = offers
     .filter(o => decide && canCounterOffer(o.status, request.status))
     .map(o => ({ id: o.id, label: `${o.leaser_name ?? 'Offre'} · ${eur(o.monthly_payment, 2)} · ${o.duration_months ?? '—'} mois`, durationMonths: o.duration_months }))
+  // Présentation au client : conditions de loyer et recommandation de l'équipe (offres non refusées)
+  const presentationTargets = offers
+    .filter(o => decide && o.status !== OS.refused)
+    .map(o => ({
+      id: o.id,
+      label: `${o.leaser_name ?? 'Offre'} · ${eur(o.monthly_payment, 2)} · ${o.duration_months ?? '—'} mois`,
+      firstRentAmount: o.first_rent_amount ?? null,
+      endOfContract: o.end_of_contract ?? null,
+      purchaseOptionPct: o.purchase_option_pct ?? null,
+      rentCovers: o.rent_covers ?? null,
+      recommended: !!o.recommended,
+      recommendationReasons: o.recommendation_reasons ?? null,
+      instantResponse: !!o.instant_response,
+    }))
   const { data: leaserRows } = canAddOffer
     ? await db.from('leasers').select('name').eq('is_active', true).order('name')
     : { data: [] }
@@ -317,6 +331,8 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
                       <td className="px-4 py-2.5 text-sm" style={{ color: 'var(--ink)' }}>
                         {o.leaser_name ?? '—'}
                         {o.source === 'manual' && <span className="ev-tag ml-2">Manuelle</span>}
+                        {o.recommended && <span className="ev-tag ev-tag--accent ml-2">Recommandée</span>}
+                        {o.instant_response && <span className="ev-tag ml-2">Réponse instantanée</span>}
                         {o.notes && <span className="block text-xs" style={{ color: 'var(--ink-3)' }}>{o.notes}</span>}
                         {o.conditions && <span className="block text-xs whitespace-pre-line" style={{ color: 'var(--ink-3)' }}>{o.conditions}</span>}
                       </td>
@@ -339,6 +355,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
               </table>
             </div>
           )}
+          {presentationTargets.length > 0 && <OfferPresentationForm requestId={request.id} offers={presentationTargets} />}
           {canAddOffer && <AddOfferForm requestId={request.id} leaserNames={leaserNames} defaultDuration={request.duration_months ?? 36} />}
           {(counterTargets.length > 0 || request.status === RS.counter_offer) && (
             <CounterOfferForm requestId={request.id} offers={counterTargets} waiting={request.status === RS.counter_offer} />

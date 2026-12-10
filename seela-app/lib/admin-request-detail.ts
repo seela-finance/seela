@@ -19,6 +19,13 @@ export type DetailOffer = {
   source?: string | null
   conditions?: string | null
   previous_terms?: { monthly_payment?: number | null; duration_months?: number | null } | null
+  first_rent_amount?: number | null
+  end_of_contract?: string | null
+  purchase_option_pct?: number | null
+  rent_covers?: string | null
+  recommended?: boolean | null
+  recommendation_reasons?: string | null
+  instant_response?: boolean | null
   confirmed_at: string | null
   seela_validated_at: string | null
   leaser_confirmed_at: string | null
