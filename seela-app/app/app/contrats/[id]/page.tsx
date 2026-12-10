@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Sidebar from '@/components/Sidebar'
 import TopActions from '@/components/TopActions'
 import { RS, requestDestination, requestStatusInfo, requestTimeline } from '@/lib/status'
-import { CLIENT_OFFER_COLUMNS, formatRate } from '@/lib/offers'
+import { CLIENT_OFFER_COLUMNS } from '@/lib/offers'
 import { signedDocumentUrl } from '@/lib/documents'
 import { createAdminClient, isServiceRoleConfigured } from '@/lib/supabase/admin'
 import { availableKinds, buildSchedule } from '@/lib/contract-requests'
@@ -23,7 +23,7 @@ function fmtShort(s: string | null | undefined) {
 }
 
 type LineItemRow = { id: string; description: string | null; quantity: number | null; unit_price: number | null; total_price: number | null; selected: boolean }
-type OfferRow = { id: string; leaser_name: string; monthly_payment: number; duration_months: number; selected: boolean; status: string; rate: number | null }
+type OfferRow = { id: string; leaser_name: string; monthly_payment: number; duration_months: number; selected: boolean; status: string }
 
 export default async function ContratPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -61,7 +61,6 @@ export default async function ContratPage({ params }: { params: Promise<{ id: st
   const leaserName = selectedOffer?.leaser_name ?? '—'
   const monthly = selectedOffer?.monthly_payment ?? null
   const duration: number | null = selectedOffer?.duration_months ?? request.duration_months ?? null
-  const rate = formatRate(selectedOffer?.rate)
   const totalCost = monthly != null && duration != null ? monthly * duration : null
   const timeline = requestTimeline(request.status)
   const isActive = request.status === RS.active
@@ -305,7 +304,6 @@ export default async function ContratPage({ params }: { params: Promise<{ id: st
                 <div className="divide-y divide-[var(--line)]">
                   {[
                     { label: 'Financeur', value: leaserName },
-                    { label: 'Taux nominal', value: rate },
                     { label: 'Coût total', value: totalCost != null ? fmt(totalCost) : null },
                     { label: 'Fournisseur', value: request.supplier_name as string | null },
                     { label: 'Démarrage', value: contractStart ? fmtShort(contractStart) : null },

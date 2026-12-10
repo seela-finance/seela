@@ -4,7 +4,7 @@ import Link from 'next/link'
 import TopActions from '@/components/TopActions'
 import { OS, RS, offerStatusInfo, requestDestination, requestStatusInfo } from '@/lib/status'
 import CounterOfferActions from './CounterOfferActions'
-import { CLIENT_OFFER_COLUMNS, RECOMMENDATION_REASON, formatRate, highlightedOffer, leaserInitials, recommendedOffer, sortOffers } from '@/lib/offers'
+import { CLIENT_OFFER_COLUMNS, RECOMMENDATION_REASON, highlightedOffer, leaserInitials, recommendedOffer, sortOffers } from '@/lib/offers'
 import { createAdminClient, isServiceRoleConfigured } from '@/lib/supabase/admin'
 import { loadActiveLeasers } from '@/lib/matching'
 import { equipmentOf } from '@/lib/matching-rules'
@@ -22,7 +22,6 @@ type OfferRow = {
   duration_months: number
   selected: boolean
   status: string | null
-  rate: number | null
   conditions?: string | null
   client_message?: string | null
   previous_terms?: { monthly_payment?: number | null; duration_months?: number | null } | null
@@ -230,8 +229,6 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
             ) : (
               <div className="space-y-3">
                 {offers.map((offer) => {
-                  const rate = formatRate(offer.rate)
-
                   if (offer.id === highlighted?.id) {
                     return (
                       <div key={offer.id} className="ev-card p-6" style={{ background: 'var(--ink)', borderColor: 'var(--ink)' }}>
@@ -268,12 +265,6 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
                               <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, marginBottom: 2 }}>Durée</p>
                               <p className="ev-mono font-medium text-white text-sm">{offer.duration_months} mois</p>
                             </div>
-                            {rate && (
-                              <div>
-                                <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, marginBottom: 2 }}>Taux indicatif</p>
-                                <p className="ev-mono font-medium text-white text-sm">{rate}</p>
-                              </div>
-                            )}
                             <Link
                               href={`/app/offres/${requestId}/${offer.id}`}
                               className="ev-btn ev-btn--primary"
@@ -303,7 +294,7 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
                       <div className="flex-1 min-w-[calc(100%-3.25rem)] sm:min-w-0">
                         <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>{offer.leaser_name}</p>
                         <p className="text-xs mt-0.5" style={{ color: 'var(--ink-3)' }}>
-                          <span className="ev-mono">{offer.duration_months} mois</span>{rate ? ` · taux indicatif ${rate}` : ''}
+                          <span className="ev-mono">{offer.duration_months} mois</span>
                         </p>
                         {offer.status === OS.refused && (
                           <span className="ev-tag mt-1" style={{ background: offerStatusInfo(offer.status).bg, color: offerStatusInfo(offer.status).color }}>

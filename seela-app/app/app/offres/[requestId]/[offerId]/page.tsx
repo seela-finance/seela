@@ -3,7 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import TopActions from '@/components/TopActions'
 import SouscrireCard from './SouscrireCard'
-import { CLIENT_OFFER_COLUMNS, formatRate, leaserInitials, recommendedOffer } from '@/lib/offers'
+import { CLIENT_OFFER_COLUMNS, leaserInitials, recommendedOffer } from '@/lib/offers'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RS, requestDestination, requestStatusInfo } from '@/lib/status'
 import { requestLabel } from '@/lib/request-label'
@@ -17,7 +17,6 @@ type OfferRow = {
   duration_months: number
   selected: boolean
   status: string
-  rate: number | null
   total_cost: number | null
   notes: string | null
   conditions?: string | null
@@ -86,7 +85,6 @@ export default async function OfferDetailPage({
   const duration = offer.duration_months
   const monthly = offer.monthly_payment
   const totalCost = offer.total_cost ?? monthly * duration
-  const rate = offer.rate
 
   // Même règle que la liste des offres (lib/offers.ts)
   const isRecommended = recommendedOffer(allOffers)?.id === offer.id
@@ -180,11 +178,10 @@ export default async function OfferDetailPage({
             </div>
 
             {/* 4 KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 mb-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6 mb-8">
               {[
                 { label: 'Mensualité', value: fmt(monthly) },
                 { label: 'Durée', value: `${duration} mois` },
-                { label: 'Taux contrat', value: formatRate(rate) ?? '—' },
                 { label: 'Coût total', value: fmt(totalCost) },
               ].map(kpi => (
                 <div key={kpi.label} className="ev-card p-4">
