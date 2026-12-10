@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { addManualOfferAction, counterOfferAction, type ActionState } from '@/app/admin/dossiers/[id]/actions'
+import { addManualOfferAction, counterOfferAction, offerPresentationAction, type ActionState } from '@/app/admin/dossiers/[id]/actions'
 
 const DURATIONS = [12, 24, 36, 48, 60, 72, 84]
 
@@ -25,6 +25,39 @@ function DurationSelect({ defaultValue }: { defaultValue: number }) {
     <select name="durationMonths" defaultValue={defaultValue} className="ev-input">
       {DURATIONS.map(d => <option key={d} value={d}>{d} mois</option>)}
     </select>
+  )
+}
+
+type TermsDefaults = { firstRentAmount?: number | null; endOfContract?: string | null; purchaseOptionPct?: number | null; rentCovers?: string | null; instantResponse?: boolean }
+
+/** Conditions de loyer montrées au client pour comparer les offres (le taux n'est jamais affiché). */
+function TermsFields({ defaults = {} }: { defaults?: TermsDefaults }) {
+  return (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field label="Premier loyer majoré HT (€)" hint="Vide si identique aux suivants.">
+          <input name="firstRentAmount" inputMode="decimal" defaultValue={defaults.firstRentAmount ?? ''} className="ev-input" />
+        </Field>
+        <Field label="Fin de contrat">
+          <select name="endOfContract" defaultValue={defaults.endOfContract ?? ''} className="ev-input">
+            <option value="">Non précisée</option>
+            <option value="option_achat">Option d’achat</option>
+            <option value="restitution">Restitution du matériel</option>
+            <option value="restitution_ou_rachat">Restitution ou rachat</option>
+          </select>
+        </Field>
+        <Field label="Option d’achat ou rachat (% du financé)" hint="Facultatif.">
+          <input name="purchaseOptionPct" inputMode="decimal" defaultValue={defaults.purchaseOptionPct ?? ''} className="ev-input" />
+        </Field>
+        <Field label="Ce que couvre le loyer" hint="Par défaut : matériel seul.">
+          <input name="rentCovers" maxLength={160} defaultValue={defaults.rentCovers ?? ''} className="ev-input" placeholder="Matériel seul" />
+        </Field>
+      </div>
+      <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--ink)' }}>
+        <input type="checkbox" name="instantResponse" defaultChecked={!!defaults.instantResponse} />
+        Réponse instantanée : le financeur a déjà donné son accord
+      </label>
+    </>
   )
 }
 
@@ -84,6 +117,7 @@ export function AddOfferForm({ requestId, leaserNames, defaultDuration }: { requ
           <input name="depotGarantie" inputMode="decimal" className="ev-input" />
         </Field>
       </div>
+      <TermsFields />
       <Field label="Conditions particulières" hint="Visibles par le client sur l’offre.">
         <textarea name="conditions" rows={2} maxLength={2000} className="ev-input" />
       </Field>
@@ -160,6 +194,64 @@ export function CounterOfferForm({ requestId, offers, waiting = false }: { reque
       </Field>
       <div className="flex flex-wrap items-center gap-2">
         <button type="submit" disabled={pending} className="ev-btn ev-btn--primary ev-btn--sm">{pending ? 'En cours…' : 'Envoyer la contre-proposition'}</button>
+        <button type="button" onClick={() => setOpen(false)} className="ev-btn ev-btn--ghost ev-btn--sm">Annuler</button>
+      </div>
+      {state && !state.ok && <Feedback state={state} />}
+    </form>
+  )
+}
+
+export type PresentationTarget = TermsDefaults & { id: string; label: string; recommended: boolean; recommendationReasons: string | null }
+
+/** Conditions de loyer et recommandation de l'équipe, offre par offre. Aucun email : le client voit l'offre à jour. */
+export function OfferPresentationForm({ requestId, offers }: { requestId: string; offers: PresentationTarget[] }) {
+  const [open, setOpen] = useState(false)
+  const [state, submit, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+    const result = await offerPresentationAction(prev, form)
+    if (result?.ok) setOpen(false)
+    return result
+  }, null)
+  const [offerId, setOfferId] = useState(offers.find(o => o.recommended)?.id ?? offers[0]?.id ?? '')
+  const target = offers.find(o => o.id === offerId) ?? offers[0]
+  const [recommended, setRecommended] = useState(!!target?.recommended)
+
+  if (!open) {
+    return (
+      <div className="px-4 py-4">
+        {state?.ok && <div className="mb-3"><Feedback state={state} /></div>}
+        <button type="button" onClick={() => setOpen(true)} className="ev-btn ev-btn--ghost ev-btn--sm">Présenter une offre au client</button>
+      </div>
+    )
+  }
+
+  return (
+    <form action={submit} className="px-4 py-4 space-y-4">
+      <input type="hidden" name="requestId" value={requestId} />
+      <Field label="Offre">
+        <select
+          name="offerId"
+          value={offerId}
+          onChange={e => { setOfferId(e.target.value); setRecommended(!!offers.find(o => o.id === e.target.value)?.recommended) }}
+          className="ev-input"
+        >
+          {offers.map(o => <option key={o.id} value={o.id}>{o.label}{o.recommended ? ' · recommandée' : ''}</option>)}
+        </select>
+      </Field>
+      {/* key : les valeurs par défaut suivent l'offre choisie */}
+      <div key={target?.id} className="space-y-4">
+        <TermsFields defaults={target} />
+        <label className="flex items-center gap-2 text-sm font-medium" style={{ color: 'var(--ink)' }}>
+          <input type="checkbox" name="recommended" checked={recommended} onChange={e => setRecommended(e.target.checked)} />
+          Recommander cette offre au client (retire la recommandation des autres offres)
+        </label>
+        {recommended && (
+          <Field label="Pourquoi celle-ci" hint="Une raison par ligne, trois au plus. Affichées au client.">
+            <textarea name="recommendationReasons" rows={3} maxLength={600} defaultValue={target?.recommendationReasons ?? ''} className="ev-input" />
+          </Field>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={pending} className="ev-btn ev-btn--primary ev-btn--sm">{pending ? 'En cours…' : 'Enregistrer'}</button>
         <button type="button" onClick={() => setOpen(false)} className="ev-btn ev-btn--ghost ev-btn--sm">Annuler</button>
       </div>
       {state && !state.ok && <Feedback state={state} />}

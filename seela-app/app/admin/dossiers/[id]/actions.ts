@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { logAdminEvent, requireAdmin } from '@/lib/admin'
 import { can, type Capability } from '@/lib/admin-roles'
-import { workflowDeps } from '@/lib/admin-store'
+import { presentationDeps, workflowDeps } from '@/lib/admin-store'
+import { parseOfferPresentation, updateOfferPresentation } from '@/lib/offer-presentation'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { addRequestNote, recordLeaserDecision, refuseRequest, rerunMatching, validateAndTransmit, WorkflowError } from '@/lib/admin-workflow'
 import { TransitionError, transitionRequest } from '@/lib/transitions'
@@ -114,6 +115,13 @@ export async function addManualOfferAction(_: ActionState, form: FormData): Prom
   const requestId = field(form, 'requestId')
   return run(requestId, () => addManualOffer(workflowDeps(admin), requestId, parseManualOffer(formRecord(form))),
     'Offre ajoutée : visible sur l\'espace du client, qui est prévenu par email.')
+}
+
+export async function offerPresentationAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await memberWith('decide_requests')
+  if (!admin) return DENIED
+  return run(field(form, 'requestId'), () => updateOfferPresentation(presentationDeps(admin), field(form, 'offerId'), parseOfferPresentation(formRecord(form))),
+    'Offre mise à jour : le client voit la nouvelle présentation sur son espace, aucun email envoyé.')
 }
 
 export async function counterOfferAction(_: ActionState, form: FormData): Promise<ActionState> {

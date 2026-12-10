@@ -13,7 +13,7 @@ interface Props {
   initialStatus: string
   // false si le dossier n'attend plus de choix (offre déjà confirmée, contrat en cours…)
   canConfirm: boolean
-  leaserName: string
+  leaserName?: string
   companyName: string
   siren: string
   userEmail: string
@@ -89,7 +89,6 @@ export default function SouscrireCard({
   requestId,
   initialStatus,
   canConfirm,
-  leaserName,
   companyName,
   siren,
   userEmail,
@@ -140,7 +139,7 @@ export default function SouscrireCard({
 
   return (
     <div className="ev-card p-5 lg:sticky lg:top-6">
-      <h2 className="font-semibold text-sm mb-0.5" style={{ color: 'var(--ink)' }}>Souscrire à cette offre</h2>
+      <h2 className="font-semibold text-sm mb-0.5" style={{ color: 'var(--ink)' }}>Choisir cette offre</h2>
       <p className="text-xs mb-5" style={{ color: 'var(--ink-3)' }}>
         Confirmation par le financeur après étude de votre dossier
       </p>
@@ -149,7 +148,7 @@ export default function SouscrireCard({
       {status === OS.refused && (
         <div className="ev-alert ev-alert--warning mb-5">
           <p className="text-sm font-medium mb-2" style={{ color: 'var(--warning)' }}>
-            {leaserName} n&apos;a pas pu donner suite.
+            Le financeur n&apos;a pas pu donner suite.
           </p>
           <Link
             href={`/app/offres/${requestId}`}
@@ -254,7 +253,7 @@ export default function SouscrireCard({
               </>
             ) : (
               <>
-                Confirmer ma sélection
+                Choisir cette offre
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                   <path d="M3 7h8M7 3l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

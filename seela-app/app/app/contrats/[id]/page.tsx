@@ -4,7 +4,7 @@ import Link from 'next/link'
 import Sidebar from '@/components/Sidebar'
 import TopActions from '@/components/TopActions'
 import { RS, requestDestination, requestStatusInfo, requestTimeline } from '@/lib/status'
-import { CLIENT_OFFER_COLUMNS } from '@/lib/offers'
+import { CLIENT_OFFER_COLUMNS, financeurKind } from '@/lib/offers'
 import { signedDocumentUrl } from '@/lib/documents'
 import { createAdminClient, isServiceRoleConfigured } from '@/lib/supabase/admin'
 import { availableKinds, buildSchedule } from '@/lib/contract-requests'
@@ -58,7 +58,7 @@ export default async function ContratPage({ params }: { params: Promise<{ id: st
     : ''
 
   const ref = `C-${id.slice(0, 4).toUpperCase()}-${id.slice(4, 8).toUpperCase()}`
-  const leaserName = selectedOffer?.leaser_name ?? '—'
+  const leaserName = selectedOffer ? financeurKind(selectedOffer.leaser_name) : '—'
   const monthly = selectedOffer?.monthly_payment ?? null
   const duration: number | null = selectedOffer?.duration_months ?? request.duration_months ?? null
   const totalCost = monthly != null && duration != null ? monthly * duration : null

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RS, requestStatusInfo, requestDestination } from '@/lib/status'
+import { financeurKind } from '@/lib/offers'
 
 type LineItemRow = { description: string | null; selected: boolean; quantity: number | null }
 type OfferRow = { monthly_payment: number; selected: boolean; leaser_name: string; duration_months: number }
@@ -77,7 +78,7 @@ export default function RequestsTable({ requests }: { requests: RequestRow[] }) 
               <span className="block truncate">{assetLabel}</span>
             </td>
             <td className="px-4 py-3.5 text-sm" style={{ color: 'var(--ink-3)' }}>
-              {selOffer?.leaser_name ?? '—'}
+              {selOffer ? financeurKind(selOffer.leaser_name) : '—'}
             </td>
             <td className="ev-mono px-4 py-3.5 text-sm font-medium" style={{ color: 'var(--ink)' }}>
               {selOffer ? fmt(selOffer.monthly_payment) : '—'}
