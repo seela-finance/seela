@@ -57,8 +57,10 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
   const counterOffer = offers.find(o => o.status === OS.counter_offer)
   // Offre déjà choisie par le client, sinon celle que l'équipe recommande (ou la seule / la moins chère)
   const chosen = offers.find(o => o.selected && o.status !== OS.refused) ?? null
-  const featured = chosen ? { offer: chosen, recommended: !!chosen.recommended } : featuredOffer(offers)
-  const others = offers.filter(o => o.id !== featured?.offer.id)
+  const pick = chosen ? { offer: chosen, recommended: !!chosen.recommended } : featuredOffer(offers)
+  // Une contre-proposition en attente a son propre encart (accepter / refuser) : pas de doublon dessous
+  const featured = pick && pick.offer.id !== counterOffer?.id ? pick : null
+  const others = offers.filter(o => o.id !== pick?.offer.id && o.id !== counterOffer?.id)
   const canChoose = request.status === RS.offers_available
 
   const selectedLines: LineItem[] = (request.line_items ?? []).filter((l: LineItem) => l.selected)
@@ -177,12 +179,14 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
               <p className="text-xs mt-2" style={{ color: 'var(--ink-3)' }}>Notre équipe vous rappelle sous 24 h ouvrées.</p>
             </div>
           </div>
-        ) : !featured ? (
+        ) : !featured && !counterOffer ? (
           <div className="ev-card ev-card--dashed text-center py-12">
             <p className="text-sm" style={{ color: 'var(--ink-3)' }}>Aucune offre disponible pour ce dossier.</p>
           </div>
         ) : (
           <>
+            {featured && (
+              <>
             {/* L'offre mise en avant, posée sur une scène */}
             <section className="ev-stage flex flex-wrap gap-5 sm:gap-6 items-start" aria-labelledby="featured-offer">
               <FeaturedCard
@@ -202,7 +206,8 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
                       <li key={r} className="flex gap-2.5"><Check />{r}</li>
                     ))}
                   </ul>
-                  {featured.offer.client_message && (
+                  {/* Sur une contre-proposition, le message est déjà dans l'encart du haut */}
+                  {featured.offer.client_message && featured.offer.status !== OS.counter_offer && (
                     <p className="text-[13.5px] mt-4 pt-4 border-t whitespace-pre-line" style={{ borderColor: 'var(--line)', color: 'var(--ink-2)', lineHeight: 1.45 }}>
                       <span className="block font-medium mb-1" style={{ color: 'var(--ink)' }}>Le mot de notre équipe</span>
                       {featured.offer.client_message}
@@ -212,6 +217,8 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
               )}
             </section>
             <p className="text-xs mt-3 px-1" style={{ color: 'var(--ink-3)' }}>{OFFER_DISCLAIMER}</p>
+              </>
+            )}
 
             {/* Les autres offres, en rangées */}
             {others.length > 0 && (

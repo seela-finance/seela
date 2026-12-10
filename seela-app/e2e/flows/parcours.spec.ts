@@ -113,6 +113,8 @@ test('un client soumet un dossier, choisit une offre, l’admin la valide et le 
     expect(await client.content()).not.toContain(run.leaser.name)
     await shot(client, '04-offres')
     await client.locator(`a[href="/app/offres/${requestId}/${offer!.id}"]`).first().click()
+    // La liste porte aussi « Choisir cette offre » : attendre la fiche avant de chercher le bouton
+    await expect(client).toHaveURL(new RegExp(`/app/offres/${requestId}/${offer!.id}$`))
     await expect(client.getByRole('button', { name: 'Choisir cette offre' })).toBeVisible()
     await expect(client.getByText(/1er loyer offert/)).toHaveCount(0)
     await shot(client, '05-offre-detail')

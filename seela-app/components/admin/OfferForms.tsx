@@ -55,7 +55,7 @@ function TermsFields({ defaults = {} }: { defaults?: TermsDefaults }) {
       </div>
       <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--ink)' }}>
         <input type="checkbox" name="instantResponse" defaultChecked={!!defaults.instantResponse} />
-        Réponse instantanée : le financeur a déjà donné son accord
+        Réponse instantanée : accord déjà donné sur ce dossier
       </label>
     </>
   )
