@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
-  isYoungCompany, missingForTransmission, pieceChecklist, pieceProgress, requiredPieces, sensitiveDocsToPurge, type PieceDoc,
+  isAcceptedPiecePath, isYoungCompany, missingForTransmission, pieceFolder, pieceChecklist, pieceProgress, requiredPieces, sensitiveDocsToPurge, type PieceDoc,
 } from '../../lib/pieces'
 
 const NOV = new Date('2026-11-24T10:00:00Z')
@@ -52,4 +52,15 @@ test('purge : pièces sensibles 30 jours après la décision du financeur, jamai
   const stillOpen = [...decidedLongAgo, { company_id: 'c1', status: 'submitted', updated_at: '2026-11-20T00:00:00Z' }]
   expect(sensitiveDocsToPurge(docs, co, stillOpen, NOV)).toEqual([])
   expect(sensitiveDocsToPurge(docs, co, [], NOV)).toEqual([])
+})
+
+test('une nouvelle pièce se range sous la société ; les anciens dépôts personnels restent acceptés', () => {
+  const owner = { userId: 'u1', companyId: 'c1' }
+  expect(pieceFolder('c1')).toBe('companies/c1/pieces/')
+  expect(isAcceptedPiecePath('companies/c1/pieces/kbis-1-a.pdf', owner)).toBe(true)
+  expect(isAcceptedPiecePath('u1/pieces/kbis-1-a.pdf', owner)).toBe(true)
+  expect(isAcceptedPiecePath('companies/c2/pieces/kbis-1-a.pdf', owner)).toBe(false)
+  expect(isAcceptedPiecePath('u2/pieces/kbis.pdf', owner)).toBe(false)
+  expect(isAcceptedPiecePath('companies/c1/pieces/../../c2/pieces/a.pdf', owner)).toBe(false)
+  expect(isAcceptedPiecePath(null, owner)).toBe(false)
 })

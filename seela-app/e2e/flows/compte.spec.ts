@@ -47,7 +47,7 @@ test('mon compte : le client dépose une pièce, l’équipe la refuse puis la v
     await expect(client.getByText('En vérification')).toBeVisible({ timeout: 30_000 })
     await expect(client.getByText('kbis.pdf')).toBeVisible()
     const { data: docs } = await db.from('company_documents').select('kind, status, path').eq('company_id', companyId)
-    expect(docs).toEqual([expect.objectContaining({ kind: 'kbis', status: 'en_verification', path: expect.stringMatching(new RegExp(`^${run.users.intruder.id}/pieces/kbis-`)) })])
+    expect(docs).toEqual([expect.objectContaining({ kind: 'kbis', status: 'en_verification', path: expect.stringMatching(new RegExp(`^companies/${companyId}/pieces/kbis-`)) })])
   })
 
   const admin = await pageAs(browser, 'admin')

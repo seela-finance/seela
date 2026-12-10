@@ -24,7 +24,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const row = request as unknown as { total_amount: number | string | null; duration_months: number | null; companies: { name: string | null } | null; offers: { monthly_payment: number | string | null; duration_months: number | null; status: string }[] | null }
     const best = (row.offers ?? []).filter(o => o.status !== OS.refused && o.monthly_payment != null)
       .sort((a, b) => Number(a.monthly_payment) - Number(b.monthly_payment))[0]
-    const sent = await sendEmail(emailClientPartnerInvitation({
+    const sent = await sendEmail({ ...emailClientPartnerInvitation({
       clientEmail: email,
       partnerName: partner.companyName,
       clientCompanyName: row.companies?.name ?? 'Votre société',
@@ -33,7 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       durationMonths: best?.duration_months ?? row.duration_months ?? 36,
       link: `${origin}/invitation/${token}`,
       requestRef: requestLabel({ id }),
-    }))
+    }), requestId: id })
     if (!sent.success) throw new ClientActionError('Email non envoyé, réessayez.', 502)
     return { ok: true }
   })

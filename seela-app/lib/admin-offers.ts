@@ -147,6 +147,7 @@ export async function addManualOffer(deps: WorkflowDeps, requestId: string, inpu
       monthlyPayment: input.monthlyPayment,
       durationMonths: input.durationMonths,
       requestRef: requestLabel(request),
+      requestId: request.id,
     }))
   }
 }
@@ -219,6 +220,7 @@ export async function proposeCounterOffer(deps: WorkflowDeps, offerId: string, i
       durationMonths: input.durationMonths,
       message: input.clientMessage,
       requestRef: requestLabel(request),
+      requestId: request.id,
     }))
   }
 }

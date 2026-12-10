@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
-import { PIECE_STATUS_LABEL, type ChecklistRow } from '@/lib/pieces'
+import { PIECE_STATUS_LABEL, pieceFolder, type ChecklistRow } from '@/lib/pieces'
 import { markFinancialDocsUploaded } from '@/app/app/onboarding/actions'
 import { registerPieceAction, removePieceAction } from '@/app/app/compte/actions'
 
@@ -17,7 +17,7 @@ const TAG: Record<ChecklistRow['status'], string> = {
 }
 
 /** Une pièce : son état, le dépôt (bucket privé, dossier du client) et le retrait tant qu'elle n'est pas validée. */
-export default function PieceRow({ row, userId }: { row: ChecklistRow; userId: string }) {
+export default function PieceRow({ row, companyId }: { row: ChecklistRow; companyId: string }) {
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -33,7 +33,7 @@ export default function PieceRow({ row, userId }: { row: ChecklistRow; userId: s
     try {
       const supabase = createClient()
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80)
-      const path = `${userId}/pieces/${row.kind}-${Date.now()}-${safeName}`
+      const path = `${pieceFolder(companyId)}${row.kind}-${Date.now()}-${safeName}`
       const { error: upErr } = await supabase.storage.from('documents').upload(path, file, { contentType: file.type })
       if (upErr) throw new Error('Envoi impossible, réessayez.')
       const res = await registerPieceAction({ kind: row.kind, path, fileName: file.name, mimeType: file.type, size: file.size })

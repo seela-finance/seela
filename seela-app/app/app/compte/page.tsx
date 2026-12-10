@@ -97,7 +97,7 @@ export default async function ComptePage() {
               Votre conseiller les vérifie avant de présenter votre dossier aux financeurs. Elles ne sont demandées qu’une fois et servent à tous vos dossiers.
             </p>
             <ul className="divide-y divide-[var(--line)]">
-              {dossierRows.map(row => <PieceRow key={row.kind} row={row} userId={user.id} />)}
+              {dossierRows.map(row => <PieceRow key={row.kind} row={row} companyId={company.id} />)}
             </ul>
           </Card>
         )}
@@ -108,7 +108,7 @@ export default async function ComptePage() {
               Le financeur a accepté votre dossier. Ces deux pièces servent à établir le contrat et sont effacées de nos serveurs {SENSITIVE_RETENTION_DAYS} jours après sa mise en place.
             </p>
             <ul className="divide-y divide-[var(--line)]">
-              {contractRows.map(row => <PieceRow key={row.kind} row={row} userId={user.id} />)}
+              {contractRows.map(row => <PieceRow key={row.kind} row={row} companyId={company.id} />)}
             </ul>
           </Card>
         )}

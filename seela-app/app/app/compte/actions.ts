@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
-import { isPieceKind, PIECE_INFO } from '@/lib/pieces'
+import { isAcceptedPiecePath, isPieceKind, PIECE_INFO } from '@/lib/pieces'
 import { registerPiece, removeOwnPiece } from '@/lib/pieces-store'
 import { emailTeamPieceDeposited, sendEmail } from '@/lib/email'
 
@@ -23,7 +23,7 @@ async function me() {
 
 /**
  * Le fichier est déjà dans le bucket privé, sous le dossier du client (RLS du stockage) : on enregistre la pièce
- * et on prévient l'équipe. Le chemin doit rester sous `<user>/pieces/` : rien d'autre n'est accepté.
+ * et on prévient l'équipe. Le chemin doit rester sous `companies/<société>/pieces/` (ou l'ancien `<user>/pieces/`).
  */
 export async function registerPieceAction(input: { kind: string; path: string; fileName: string; mimeType: string; size: number }): Promise<PieceActionResult> {
   try {
@@ -31,7 +31,7 @@ export async function registerPieceAction(input: { kind: string; path: string; f
     if (!ctx) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
     if (!ctx.companyId) return { ok: false, message: 'Indiquez d’abord votre entreprise.' }
     if (!isPieceKind(input.kind)) return { ok: false, message: 'Pièce inconnue.' }
-    if (typeof input.path !== 'string' || !input.path.startsWith(`${ctx.user.id}/pieces/`) || input.path.includes('..')) return { ok: false, message: 'Fichier invalide.' }
+    if (!isAcceptedPiecePath(input.path, { userId: ctx.user.id, companyId: ctx.companyId })) return { ok: false, message: 'Fichier invalide.' }
     if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(input.mimeType)) return { ok: false, message: 'Format non supporté (PDF, JPG ou PNG).' }
     if (!(input.size > 0 && input.size <= MAX_DOCUMENT_BYTES)) return { ok: false, message: 'Fichier trop volumineux (20 Mo max).' }
 

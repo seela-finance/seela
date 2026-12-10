@@ -119,7 +119,7 @@ test('réponse leaser : acceptation → leaser_confirmed et email « financement
   await recordLeaserDecision(deps, 'o1', 'confirmed', '')
   expect(offers.o1.status).toBe('leaser_confirmed')
   expect(request.status).toBe('leaser_confirmed')
-  expect(sent[0].subject).toContain('Financement confirmé')
+  expect(sent[0].subject).toContain('Votre financement est accepté')
 })
 
 test('réponse leaser : refus → autres offres disponibles, sinon sans offre ; motif obligatoire', async () => {
@@ -224,7 +224,7 @@ test('offre manuelle sur un dossier sans offre : offre écrite, dossier en offre
   expect(request.status).toBe('offers_available')
   expect(inserted).toEqual([expect.objectContaining({ leaser_name: 'Financeur libre', monthly_payment: 410.5, source: 'manual', status: 'indicative', total_cost: 19704 })])
   expect(sent.map(e => e.to)).toEqual(['client@hotel.fr'])
-  expect(sent[0].subject).toContain('Nouvelle offre disponible')
+  expect(sent[0].subject).toContain('Une nouvelle offre pour votre dossier')
   expect(sent[0].html).toContain("Sous réserve d'acceptation du dossier par le financeur")
   expect(events.map(e => e.action)).toEqual(['Offre manuelle ajoutée', 'Email envoyé'])
 })
@@ -265,8 +265,9 @@ test('contre-proposition : anciennes conditions gardées, dossier en contre-prop
     monthly_payment: 380, duration_months: 48, client_message: 'Le financeur demande 48 mois.', source: 'counter_offer',
   })
   expect(request.status).toBe('counter_offer')
-  expect(sent[0].subject).toContain('Contre-proposition')
-  expect(sent[0].html).toMatch(/line-through">340\s€/)
+  expect(sent[0].subject).toContain('conditions modifiées')
+  expect(sent[0].html).toContain('Loyer précédent')
+  expect(sent[0].html).toMatch(/340\s€ HT \/ mois/)
   expect(sent[0].html).toContain('Le financeur demande 48 mois.')
   expect(events.map(e => e.action)).toEqual(['Contre-proposition envoyée au client', 'Email envoyé'])
 })
@@ -294,12 +295,14 @@ test('contre-proposition identique, ou dossier changé entre-temps : refusée, o
   expect(raced.sent).toHaveLength(0)
 })
 
-test('les emails au client ne citent jamais le leaser, seulement le nom public de l’offre', async () => {
+test('les emails au client ne citent jamais le leaser, seulement le type de financeur', async () => {
   const validated = setup()
   await validateAndTransmit(validated.deps, 'o1', '')
   expect(validated.sent[0].to).toBe('partenaires@bnp.fr') // l'email au leaser, lui, lui est adressé
   expect(validated.sent[1].html).not.toContain('BNP')
-  expect(validated.sent[1].html).toContain('Financeur A · Banque')
+  expect(validated.sent[1].html).toContain('(Banque)')
+  expect(validated.sent[1].html).not.toContain('Financeur A')
+  expect(validated.sent[1].requestId).toBe(validated.request.id) // le dossier suit l'email : responsable et journal
 
   const decided = setup({ offerStatus: 'seela_validated', requestStatus: 'seela_validated' })
   await recordLeaserDecision(decided.deps, 'o1', 'confirmed', '')
@@ -308,7 +311,7 @@ test('les emails au client ne citent jamais le leaser, seulement le nom public d
   const manual = setup({ requestStatus: 'no_match' })
   await addManualOffer(manual.deps, manual.request.id, parseManualOffer({ ...MANUAL, leaserName: 'Grenke' }))
   expect(manual.sent[0].html).not.toContain('Grenke')
-  expect(manual.sent[0].html).toContain('Financeur B · Banque')
+  expect(manual.sent[0].html).not.toContain('Financeur B')
 
   const counter = setup()
   await proposeCounterOffer(counter.deps, 'o1', parseCounterOffer(COUNTER))

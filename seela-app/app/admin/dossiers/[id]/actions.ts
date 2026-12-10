@@ -16,6 +16,7 @@ import { isUuid } from '@/lib/admin-request-detail'
 import { addManualOffer, parseCounterOffer, parseManualOffer, proposeCounterOffer } from '@/lib/admin-offers'
 import { CreditAnalysisError, runCreditAnalysis } from '@/lib/credit-analyst'
 import { opinionInfo } from '@/lib/credit-analysis'
+import { OwnerChoiceError, parseOwnerChoice } from '@/lib/email-log'
 
 export type ActionState = { ok: boolean; message: string } | null
 
@@ -157,4 +158,32 @@ export async function startContractAction(_: ActionState, form: FormData): Promi
     await transitionRequest(db, requestId, RS.leaser_confirmed, RS.active, { contract_start_date: start }, 'admin')
     await logAdminEvent(admin, { action: 'contract_started', requestId, after: { contract_start_date: start } })
   }, `Contrat démarré le ${start.split('-').reverse().join('/')}.`)
+}
+
+/** Responsable du dossier : reply-to et signature des emails au client. */
+export async function setRequestOwnerAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await memberWith('decide_requests')
+  if (!admin) return DENIED
+  const requestId = field(form, 'requestId')
+  if (!isUuid(requestId)) return { ok: false, message: 'Dossier introuvable.' }
+  if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
+  const db = createAdminClient()
+  const { data: team } = await db.from('admins').select('user_id, name')
+  const members = (team ?? []) as { user_id: string; name: string }[]
+  let ownerId: string | null
+  try {
+    ownerId = parseOwnerChoice(form.get('ownerId'), members.map(m => m.user_id))
+  } catch (err) {
+    if (err instanceof OwnerChoiceError) return { ok: false, message: err.message }
+    throw err
+  }
+  const { error } = await db.from('financing_requests').update({ owner_id: ownerId }).eq('id', requestId)
+  if (error) {
+    console.error('[responsable]', error)
+    return { ok: false, message: 'Enregistrement impossible : la migration du lot 2 est-elle appliquée ?' }
+  }
+  const name = members.find(m => m.user_id === ownerId)?.name ?? null
+  await logAdminEvent(admin, { action: 'Responsable du dossier', requestId, note: name ?? 'Aucun' })
+  revalidatePath(`/admin/dossiers/${requestId}`)
+  return { ok: true, message: name ? `${name} est responsable du dossier : il reçoit les réponses du client.` : 'Le dossier n’a plus de responsable.' }
 }
