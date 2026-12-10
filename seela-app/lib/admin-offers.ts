@@ -5,6 +5,7 @@ import { requestLabel } from '@/lib/request-label'
 import { PERIODICITES } from '@/lib/client-workflow'
 import { emailClientCounterOffer, emailClientNewOffer } from '@/lib/email'
 import { WorkflowError, clientFacingName, sendLogged, type WorkflowDeps } from '@/lib/admin-workflow'
+import { parseAmount, parseOfferTerms, termsColumns, type OfferTermsInput } from '@/lib/offer-presentation'
 
 export const OFFER_DURATIONS = [12, 24, 36, 48, 60, 72, 84] as const
 type Periodicite = (typeof PERIODICITES)[number]
@@ -18,6 +19,7 @@ export type ManualOfferInput = {
   fraisDossier: number | null
   depotGarantie: number | null
   conditions: string | null
+  terms: OfferTermsInput
 }
 
 export type CounterOfferInput = {
@@ -28,12 +30,7 @@ export type CounterOfferInput = {
   clientMessage: string | null
 }
 
-/** « 1 234,50 », « 1234.5 » ou « 1 234 € » → nombre ; vide → null ; illisible → NaN. */
-export function parseAmount(raw: unknown): number | null {
-  const s = String(raw ?? '').replace(/[\s  €%]/g, '').replace(',', '.')
-  if (!s) return null
-  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : Number.NaN
-}
+export { parseAmount }
 
 const text = (raw: unknown, max: number) => {
   const s = String(raw ?? '').trim()
@@ -75,6 +72,7 @@ export function parseManualOffer(form: Record<string, unknown>): ManualOfferInpu
     fraisDossier: money(form.fraisDossier, 'Frais de dossier'),
     depotGarantie: money(form.depotGarantie, 'Dépôt de garantie'),
     conditions: text(form.conditions, 2000),
+    terms: parseOfferTerms(form),
   }
 }
 
@@ -123,6 +121,7 @@ export async function addManualOffer(deps: WorkflowDeps, requestId: string, inpu
       frais_dossier: input.fraisDossier,
       depot_garantie: input.depotGarantie,
       conditions: input.conditions,
+      ...termsColumns(input.terms),
       total_cost: Math.round(input.monthlyPayment * input.durationMonths * 100) / 100,
       status: OS.indicative,
       source: 'manual',

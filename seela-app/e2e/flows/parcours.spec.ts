@@ -106,18 +106,22 @@ test('un client soumet un dossier, choisit une offre, l’admin la valide et le 
   expect(Number(offer!.monthly_payment)).toBe(372)
 
   await test.step('page du dossier et détail de l’offre, sans condition inventée', async () => {
-    // Le client voit le nom public, jamais le nom du leaser (ni à l'écran ni dans le HTML)
-    await expect(client.getByText(offer!.public_name!).first()).toBeVisible()
+    // Le client voit « Offre 1 » et le type du financeur, jamais son nom (ni à l'écran ni dans le HTML), jamais de taux
+    await expect(client.getByText('Offre 1').first()).toBeVisible()
+    await expect(client.getByText(offer!.public_name!.split(' · ')[1]).first()).toBeVisible()
+    await expect(client.getByText(/taux/i)).toHaveCount(0)
     expect(await client.content()).not.toContain(run.leaser.name)
     await shot(client, '04-offres')
     await client.locator(`a[href="/app/offres/${requestId}/${offer!.id}"]`).first().click()
-    await expect(client.getByRole('button', { name: 'Confirmer ma sélection' })).toBeVisible()
+    // La liste porte aussi « Choisir cette offre » : attendre la fiche avant de chercher le bouton
+    await expect(client).toHaveURL(new RegExp(`/app/offres/${requestId}/${offer!.id}$`))
+    await expect(client.getByRole('button', { name: 'Choisir cette offre' })).toBeVisible()
     await expect(client.getByText(/1er loyer offert/)).toHaveCount(0)
     await shot(client, '05-offre-detail')
   })
 
   await test.step('le client confirme son offre', async () => {
-    await client.getByRole('button', { name: 'Confirmer ma sélection' }).click()
+    await client.getByRole('button', { name: 'Choisir cette offre' }).click()
     await expect(client.getByText('Votre sélection est enregistrée')).toBeVisible()
     const { data } = await db.from('offers').select('status, selected').eq('id', offer!.id).single()
     expect(data).toMatchObject({ status: OS.client_confirmed, selected: true })
@@ -154,7 +158,7 @@ test('un client soumet un dossier, choisit une offre, l’admin la valide et le 
     // Dossier confirmé : la page de l'offre renvoie vers le contrat
     await client.goto(`/app/offres/${requestId}/${offer!.id}`)
     await expect(client).toHaveURL(new RegExp(`/app/contrats/${requestId}`))
-    await expect(client.getByText(/Financé par/)).toContainText(offer!.public_name!)
+    await expect(client.getByText(/Financé par/)).toContainText(offer!.public_name!.split(' · ')[1])
     expect(await client.content()).not.toContain(run.leaser.name)
     await expect(client.getByText(/372\s€/).first()).toBeVisible()
     await shot(client, '07-contrat')
@@ -362,7 +366,7 @@ test('sans offre : l’admin voit pourquoi, note le dossier et relance le matchi
   await test.step('le client voit l’offre, jamais la note', async () => {
     const client = await pageAs(browser, 'client')
     await client.goto(`/app/offres/${request!.id}`)
-    await expect(client.getByText(/Financeur [A-Z] · /).first()).toBeVisible()
+    await expect(client.getByText('Offre 1').first()).toBeVisible()
     expect(await client.content()).not.toContain(run.leaser.name)
     await expect(client.getByText(note)).toHaveCount(0)
   })
@@ -419,12 +423,37 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
     expect(await statusOf()).toBe(RS.offers_available)
   })
 
+  await test.step('l’admin présente l’offre : conditions de loyer et recommandation', async () => {
+    await admin.getByRole('button', { name: 'Présenter une offre au client' }).click()
+    await admin.getByLabel('Premier loyer majoré HT (€)').fill('451')
+    await admin.getByLabel('Fin de contrat').selectOption('option_achat')
+    await admin.getByLabel('Option d’achat ou rachat (% du financé)').fill('1')
+    await admin.getByLabel(/Réponse instantanée/).check()
+    await admin.getByLabel(/Recommander cette offre/).check()
+    await admin.getByLabel('Pourquoi celle-ci').fill('Accord déjà donné\nAucun dépôt de garantie')
+    await admin.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(admin.getByRole('status').filter({ hasText: 'Offre mise à jour' })).toBeVisible({ timeout: 30_000 })
+    const { data } = await db.from('offers').select('recommended, instant_response, first_rent_amount, end_of_contract, purchase_option_pct').eq('request_id', request!.id).single()
+    expect(data).toMatchObject({ recommended: true, instant_response: true, end_of_contract: 'option_achat' })
+    expect(Number(data!.first_rent_amount)).toBe(451)
+  })
+
+  await test.step('le client voit l’offre recommandée sur sa page d’offres', async () => {
+    await client.goto(`/app/offres/${request!.id}`)
+    await expect(client.getByText('Notre recommandation')).toBeVisible()
+    await expect(client.getByText('Réponse instantanée').first()).toBeVisible()
+    await expect(client.getByText('Aucun dépôt de garantie')).toBeVisible()
+    await expect(client.getByText(/premier loyer 451\s€/)).toBeVisible()
+    await expect(client.getByText(/taux/i)).toHaveCount(0)
+    await shot(client, '04b-offre-recommandee')
+  })
+
   await test.step('le client la voit avec ses conditions et la confirme', async () => {
     const offer = await offerOf()
     await client.goto(`/app/offres/${request!.id}/${offer.id}`)
     await expect(client.getByText('Premier loyer majoré de 10 %')).toBeVisible()
     await expect(client.getByRole('row', { name: /Frais de dossier/ })).toContainText(/150\s€/)
-    await client.getByRole('button', { name: 'Confirmer ma sélection' }).click()
+    await client.getByRole('button', { name: 'Choisir cette offre' }).click()
     await expect(client.getByText('Votre sélection est enregistrée')).toBeVisible()
     expect(await statusOf()).toBe(RS.offer_selected)
   })
@@ -488,7 +517,7 @@ test('anonymat : le nom du leaser n’apparaît nulle part côté client, ni par
   // Tableau de bord et liste : le financeur n'y figure qu'une fois l'offre choisie ; le nom réel ne doit jamais y être
   for (const path of ['/app/dashboard', '/app/offres', `/app/offres/${request!.id}`, `/app/offres/${request!.id}/${offer!.id}`]) {
     await client.goto(path)
-    if (path.includes(request!.id)) await expect(client.getByText(/Financeur A/).first()).toBeVisible()
+    if (path.includes(request!.id)) await expect(client.getByText(/Établissement financier/).first()).toBeVisible()
     else await expect(client.getByRole('heading').first()).toBeVisible()
     expect(await client.content(), path).not.toContain(run.leaser.name)
   }

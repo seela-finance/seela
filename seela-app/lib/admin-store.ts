@@ -8,6 +8,7 @@ import { logAdminEvent, type Admin } from '@/lib/admin'
 import { OS } from '@/lib/status'
 import { runMatching } from '@/lib/matching'
 import type { OfferContext, RequestContext, WorkflowDeps, WorkflowStore } from '@/lib/admin-workflow'
+import type { PresentationDeps } from '@/lib/offer-presentation'
 
 type AccountJoin = { companies: { name: string; siren: string | null } | null; contacts: { email: string | null } | null }
 
@@ -84,5 +85,28 @@ export function workflowDeps(admin: Admin): WorkflowDeps {
     log: event => logAdminEvent(admin, event),
     documentLink: (documentUrl, ownerId) => signedDocumentUrl(db, documentUrl, ownerId, LEASER_DOCUMENT_LINK_SECONDS),
     adminEmail: admin.email,
+  }
+}
+
+/** Stockage de la présentation d'une offre (conditions de loyer, recommandation de l'équipe). */
+export function presentationDeps(admin: Admin): PresentationDeps {
+  const db = createAdminClient()
+  return {
+    store: {
+      async loadOffer(offerId) {
+        const { data } = await db.from('offers').select('id, request_id, status, recommended').eq('id', offerId).maybeSingle()
+        return data
+      },
+      async clearRecommendation(requestId, exceptOfferId) {
+        const { error } = await db.from('offers').update({ recommended: false, recommendation_reasons: null })
+          .eq('request_id', requestId).neq('id', exceptOfferId).eq('recommended', true)
+        if (error) throw new Error(`Recommandation : écriture impossible (${error.message})`)
+      },
+      async updateOffer(offerId, values) {
+        const { error } = await db.from('offers').update(values).eq('id', offerId)
+        if (error) throw new Error(`Offre : écriture impossible (${error.message})`)
+      },
+    },
+    log: event => logAdminEvent(admin, event),
   }
 }

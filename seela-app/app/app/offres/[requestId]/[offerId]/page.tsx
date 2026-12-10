@@ -3,7 +3,8 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import TopActions from '@/components/TopActions'
 import SouscrireCard from './SouscrireCard'
-import { CLIENT_OFFER_COLUMNS, formatRate, leaserInitials, recommendedOffer } from '@/lib/offers'
+import { CLIENT_OFFER_COLUMNS, endOfContractLabel, numberOffers, offerLabels, recommendationReasons, totalRents } from '@/lib/offers'
+import { FinanceurType, MiniGauge, OFFER_DISCLAIMER, OfferTags, eur } from '@/components/offers/OfferBits'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { RS, requestDestination, requestStatusInfo } from '@/lib/status'
 import { requestLabel } from '@/lib/request-label'
@@ -17,13 +18,19 @@ type OfferRow = {
   duration_months: number
   selected: boolean
   status: string
-  rate: number | null
   total_cost: number | null
   notes: string | null
   conditions?: string | null
   periodicite?: string | null
   frais_dossier?: number | null
   depot_garantie?: number | null
+  first_rent_amount?: number | null
+  end_of_contract?: string | null
+  purchase_option_pct?: number | null
+  rent_covers?: string | null
+  recommended?: boolean | null
+  recommendation_reasons?: string | null
+  instant_response?: boolean | null
 }
 
 type LeaserRow = {
@@ -34,10 +41,7 @@ type LeaserRow = {
   periodicite: string | null
 }
 
-function fmt(n: number | null) {
-  if (n == null) return '—'
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
-}
+const fmt = (n: number | null) => eur(n)
 
 export default async function OfferDetailPage({
   params,
@@ -63,10 +67,12 @@ export default async function OfferDetailPage({
   const section = requestStatusInfo(request.status).section
   if (section === 'draft' || section === 'contrats') redirect(requestDestination(requestId, request.status))
 
-  const offer: OfferRow | undefined = (request.offers ?? []).find((o: OfferRow) => o.id === offerId)
+  // « Offre N » et étiquettes : mêmes règles que la liste (lib/offers.ts)
+  const allOffers = numberOffers((request.offers ?? []) as OfferRow[])
+  const offer = allOffers.find(o => o.id === offerId)
   if (!offer) notFound()
-
-  const allOffers: OfferRow[] = request.offers ?? []
+  const label = offerLabels(allOffers).get(offer.id) ?? null
+  const openCount = allOffers.filter(o => o.status !== 'refused').length
 
   // 2. Conditions du leaser, lues côté serveur (le client n'a aucun accès aux leasers) : seulement
   // ce qui s'affiche, jamais le nom, la description ni le référent. Le dossier appartient au client (requête ci-dessus).
@@ -81,15 +87,13 @@ export default async function OfferDetailPage({
 
   const company = (await loadAccount(supabase, user.id))?.company ?? null
 
-  // Derived display values
-  const initials = leaserInitials(offer.leaser_name)
   const duration = offer.duration_months
-  const monthly = offer.monthly_payment
-  const totalCost = offer.total_cost ?? monthly * duration
-  const rate = offer.rate
-
-  // Même règle que la liste des offres (lib/offers.ts)
-  const isRecommended = recommendedOffer(allOffers)?.id === offer.id
+  const monthly = Number(offer.monthly_payment)
+  const firstRent = offer.first_rent_amount ? Number(offer.first_rent_amount) : null
+  const total = totalRents(offer)
+  const isRecommended = !!offer.recommended
+  const reasons = isRecommended ? recommendationReasons(offer.recommendation_reasons) : []
+  const end = endOfContractLabel(offer, request.total_amount)
 
   const reqRef = requestLabel(request)
 
@@ -109,18 +113,26 @@ export default async function OfferDetailPage({
         ? 'Lease-back (refinancement de matériel déjà acheté)'
         : 'Location financière / crédit-bail',
     },
-    { label: 'Périodicité des loyers', value: periodicite.charAt(0).toUpperCase() + periodicite.slice(1) },
+    {
+      label: 'Loyers',
+      value: firstRent
+        ? `${fmt(firstRent)} le premier mois, puis ${duration - 1} × ${fmt(monthly)} HT, ${periodicite}s`
+        : `${duration} × ${fmt(monthly)} HT, ${periodicite}s`,
+    },
     { label: 'Dépôt de garantie', value: depot ? fmt(depot) : 'Aucun' },
     { label: 'Frais de dossier', value: frais ? fmt(frais) : 'Aucun' },
+    ...(end ? [{ label: 'Fin de contrat', value: end }] : []),
+    { label: 'Ce que couvre le loyer', value: `${offer.rent_covers ?? 'Matériel seul'}. Assurance et services non inclus.` },
     ...(offer.conditions ? [{ label: 'Conditions particulières', value: offer.conditions }] : []),
     { label: 'Résiliation anticipée', value: leaser?.penalite_resiliation ?? 'Selon le contrat du financeur' },
-    { label: 'Assurance et services', value: 'Non inclus dans le loyer' },
+    { label: 'Total des loyers HT', value: fmt(total) },
   ]
 
   // Simulation indicative : loyer constant, mois relatifs (pas de date tant que le contrat n'a pas démarré)
   const schedule = Array.from({ length: Math.min(6, duration) }, (_, i) => {
-    const tva = Math.round(monthly * 0.2 * 100) / 100
-    return { n: i + 1, loyer: monthly, tva, total: monthly + tva }
+    const loyer = i === 0 && firstRent ? firstRent : monthly
+    const tva = Math.round(loyer * 0.2 * 100) / 100
+    return { n: i + 1, loyer, tva, total: loyer + tva }
   })
 
   return (
@@ -131,7 +143,7 @@ export default async function OfferDetailPage({
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="var(--line-strong)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <Link href={`/app/offres/${requestId}`} className="ev-mono text-sm transition-colors hover:text-[var(--ink)]" style={{ color: 'var(--ink-3)' }}>{reqRef}</Link>
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4 2l4 4-4 4" stroke="var(--line-strong)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        <span className="text-sm font-medium truncate min-w-0" style={{ color: 'var(--ink)' }}>{offer.leaser_name}</span>
+        <span className="text-sm font-medium truncate min-w-0" style={{ color: 'var(--ink)' }}>Offre {offer.number}</span>
         <TopActions />
       </div>
 
@@ -145,56 +157,62 @@ export default async function OfferDetailPage({
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Retour aux offres
+          {openCount > 1 ? 'Vos offres' : 'Votre offre'}
         </Link>
 
         <div className="flex flex-col lg:flex-row gap-8 items-stretch lg:items-start">
           {/* LEFT COLUMN */}
           <div className="flex-1 min-w-0">
-            {/* Leaser header */}
-            <div className="flex items-center gap-3 mb-1">
-              <div
-                className="w-12 h-12 rounded-full flex items-center justify-center text-base font-semibold shrink-0"
-                style={{ background: 'var(--ink)', color: 'var(--paper)' }}
-              >
-                {initials}
+            {/* En-tête : numéro d'offre, étiquettes, type de financeur (jamais son nom) */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="ev-display" style={{ fontSize: 30, color: 'var(--ink)' }}>Offre {offer.number}</h1>
+              {isRecommended && (
+                <span className="inline-flex items-center gap-2 ev-mono text-xs uppercase" style={{ letterSpacing: '0.08em', color: 'var(--accent-ink)' }}>
+                  <MiniGauge size={20} />Notre recommandation
+                </span>
+              )}
+              <OfferTags instant={offer.instant_response} label={label} />
+            </div>
+            <p className="text-sm mt-2 flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--ink-2)' }}>
+              Proposée par <FinanceurType publicName={offer.leaser_name} />
+              <span>· {fmt(request.total_amount)} HT à financer</span>
+            </p>
+
+            {/* Le loyer d'abord */}
+            <div className="ev-card p-5 sm:p-6 mt-6 mb-8 flex flex-wrap items-end gap-x-9 gap-y-5">
+              <div>
+                <p className="ev-kicker mb-1.5">Loyer mensuel</p>
+                <p><span className="ev-rent" style={{ fontSize: 'clamp(38px, 5vw, 46px)' }}>{fmt(monthly)}</span><span className="text-sm" style={{ color: 'var(--ink-3)' }}> HT</span></p>
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="ev-display" style={{ fontSize: 22, color: 'var(--ink)' }}>
-                    {offer.leaser_name}
-                  </h1>
-                  {isRecommended && (
-                    <span className="ev-tag ev-tag--accent">
-                      <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                        <path d="M6 1l1.2 3.5H11L8 6.5l1 4-3-2-3 2 1-4-3-2h3.8L6 1Z" fill="currentColor" />
-                      </svg>
-                      Recommandée
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--ink-3)' }}>
-                  Offre indicative, hors assurance et services · sous réserve d&apos;acceptation du dossier par le financeur
-                </p>
+                <p className="text-xs mb-1" style={{ color: 'var(--ink-3)' }}>Durée</p>
+                <p className="ev-mono text-lg font-medium" style={{ color: 'var(--ink)' }}>{duration} mois</p>
               </div>
+              <div>
+                <p className="text-xs mb-1" style={{ color: 'var(--ink-3)' }}>Premier loyer</p>
+                <p className="ev-mono text-lg font-medium" style={{ color: 'var(--ink)' }}>{firstRent ? fmt(firstRent) : 'Identique'}</p>
+              </div>
+              {end && (
+                <div>
+                  <p className="text-xs mb-1" style={{ color: 'var(--ink-3)' }}>Fin de contrat</p>
+                  <p className="text-base font-medium" style={{ color: 'var(--ink)' }}>{endOfContractLabel(offer, null, { short: true })}</p>
+                </div>
+              )}
             </div>
 
-            {/* 4 KPIs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 mb-8">
-              {[
-                { label: 'Mensualité', value: fmt(monthly) },
-                { label: 'Durée', value: `${duration} mois` },
-                { label: 'Taux contrat', value: formatRate(rate) ?? '—' },
-                { label: 'Coût total', value: fmt(totalCost) },
-              ].map(kpi => (
-                <div key={kpi.label} className="ev-card p-4">
-                  <p className="text-xs mb-1" style={{ color: 'var(--ink-3)' }}>{kpi.label}</p>
-                  <p className="ev-mono" style={{ fontSize: 22, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.03em' }}>
-                    {kpi.value}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {reasons.length > 0 && (
+              <section className="mb-8">
+                <h2 className="ev-kicker mb-3">Pourquoi notre équipe la recommande</h2>
+                <ul className="flex flex-col gap-2 text-sm" style={{ color: 'var(--ink)' }}>
+                  {reasons.map(r => (
+                    <li key={r} className="flex gap-2.5">
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--ok)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-0.5" aria-hidden="true"><path d="M3.5 8.5L6.5 11.5 12.5 5" /></svg>
+                      {r}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {/* Avantages */}
             {advantages.length > 0 && (
@@ -234,6 +252,8 @@ export default async function OfferDetailPage({
               </table>
               </div>
             </section>
+
+            <p className="text-xs -mt-3 mb-6" style={{ color: 'var(--ink-3)' }}>{OFFER_DISCLAIMER}</p>
 
             {/* Échéancier prévisionnel */}
             <section className="ev-card overflow-hidden">
@@ -285,7 +305,6 @@ export default async function OfferDetailPage({
               requestId={requestId}
               initialStatus={offer.status}
               canConfirm={request.status === RS.offers_available}
-              leaserName={offer.leaser_name}
               companyName={company?.name ?? ''}
               siren={company?.siren ?? ''}
               userEmail={user.email ?? ''}

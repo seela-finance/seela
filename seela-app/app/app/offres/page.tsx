@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import TopActions from '@/components/TopActions'
 import { RS, requestStatusesIn } from '@/lib/status'
+import { financeurKind } from '@/lib/offers'
 type LineItem = { description: string | null; category: string | null; selected: boolean; quantity: number | null }
 type Offer = { id: string; leaser_name: string; monthly_payment: number; selected: boolean; status: string }
 
@@ -195,7 +196,7 @@ function ProcessingSection({ requests }: { requests: RequestRow[] }) {
             {/* Leaser + amount */}
             <div className="shrink-0 text-right w-44">
               <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
-                {selectedOffer?.leaser_name ?? '—'}
+                {selectedOffer ? financeurKind(selectedOffer.leaser_name) : '—'}
               </p>
               <p className="ev-mono text-xs mt-0.5" style={{ color: 'var(--ink-3)' }}>
                 {selectedOffer ? `${fmt(selectedOffer.monthly_payment)}/mois` : '—'}
