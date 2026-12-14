@@ -135,7 +135,7 @@ export const SECTORS: Sector[] = [
     nav: 'BTP & construction',
     name: 'BTP et construction',
     h1: "Financer le matériel et les engins de votre entreprise du BTP",
-    metaTitle: "Financement matériel BTP : engins, outillage, utilitaires",
+    metaTitle: "Financement matériel BTP : engins et outillage",
     metaDescription: "Financez engins, échafaudages, outillage et utilitaires de votre entreprise du bâtiment. Leasing BTP adapté aux délais de paiement et à l'activité.",
     tagline:
       "Engins, échafaudages, outillage, utilitaires : équipez vos chantiers sans assécher une trésorerie déjà sous tension.",

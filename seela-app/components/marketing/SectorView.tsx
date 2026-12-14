@@ -14,16 +14,21 @@ import Breadcrumbs from './Breadcrumbs'
 import ComparisonTable from './ComparisonTable'
 import ImageSlot from './ImageSlot'
 import CallbackSection from './CallbackSection'
+import { hasSectorPhoto } from '@/lib/seo/sector-photos'
 
 export default function SectorView({ sector }: { sector: Sector }) {
   const related = sector.related.map(getSector).filter(Boolean) as Sector[]
   const metiers = getMetiersForSector(sector.slug)
+  const photo = (kind: 'hero' | 'equipement' | 'ambiance') => hasSectorPhoto(sector.slug) ? `/secteurs/${sector.slug}-${kind}.jpg` : null
+  const heroSrc = photo('hero')
+  const equipSrc = photo('equipement')
+  const ambianceSrc = photo('ambiance')
 
   return (
     <main>
       {/* Hero with photo */}
       <header className="lp-section" style={{ paddingBottom: 48 }}>
-        <div className="lp-wrap mk-hero">
+        <div className={`lp-wrap mk-hero${heroSrc ? '' : ' mk-hero--solo'}`}>
           <div className="mk-hero__text">
             <Breadcrumbs items={[
               { name: 'Accueil', path: '/' },
@@ -38,9 +43,11 @@ export default function SectorView({ sector }: { sector: Sector }) {
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
           </div>
-          <div className="mk-hero__media">
-            <ImageSlot photo={sector.photos.hero} src={`/secteurs/${sector.slug}-hero.jpg`} ratio="4 / 3" />
-          </div>
+          {heroSrc && (
+            <div className="mk-hero__media">
+              <ImageSlot photo={sector.photos.hero} src={heroSrc} ratio="4 / 3" />
+            </div>
+          )}
         </div>
       </header>
 
@@ -68,14 +75,16 @@ export default function SectorView({ sector }: { sector: Sector }) {
 
       {/* Why finance + contextual photo */}
       <section className="lp-section">
-        <div className="lp-wrap mk-split-media">
+        <div className={`lp-wrap${equipSrc ? ' mk-split-media' : ''}`}>
           <div className="mk-split-media__text">
             <h2 className="lp-h2" style={{ fontSize: 26 }}>Pourquoi financer plutôt qu&apos;acheter ?</h2>
             <p className="lp-lede" style={{ fontSize: 16, marginTop: 16 }}>{sector.whyFinance}</p>
           </div>
-          <div className="mk-split-media__img">
-            <ImageSlot photo={sector.photos.equipment} src={`/secteurs/${sector.slug}-equipement.jpg`} ratio="4 / 3" />
-          </div>
+          {equipSrc && (
+            <div className="mk-split-media__img">
+              <ImageSlot photo={sector.photos.equipment} src={equipSrc} ratio="4 / 3" />
+            </div>
+          )}
         </div>
       </section>
 
@@ -157,11 +166,13 @@ export default function SectorView({ sector }: { sector: Sector }) {
       </section>
 
       {/* Ambiance photo band */}
-      <section className="lp-section" style={{ paddingTop: 0 }}>
-        <div className="lp-wrap">
-          <ImageSlot photo={sector.photos.ambiance} src={`/secteurs/${sector.slug}-ambiance.jpg`} ratio="21 / 9" />
-        </div>
-      </section>
+      {ambianceSrc && (
+        <section className="lp-section" style={{ paddingTop: 0 }}>
+          <div className="lp-wrap">
+            <ImageSlot photo={sector.photos.ambiance} src={ambianceSrc} ratio="21 / 9" />
+          </div>
+        </section>
+      )}
 
       {/* Related + CTA */}
       <section className="lp-section--tight" style={{ borderTop: '1px solid var(--border)' }}>

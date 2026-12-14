@@ -1070,6 +1070,7 @@
 .lp .mk-hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
 .lp .mk-hero__text { min-width: 0; }
 .lp .mk-hero__media { min-width: 0; }
+.lp .mk-hero--solo { grid-template-columns: minmax(0, 820px); }
 
 /* Image slot (placeholder for stock photos) */
 .lp .mk-imgslot { width: 100%; background: var(--elevated); border: 1.5px dashed var(--border-strong); display: grid; place-items: center; overflow: hidden; }
