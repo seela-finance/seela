@@ -413,7 +413,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
               ))}
             </ol>
             <p className="px-4 pb-4 text-xs" style={{ color: 'var(--ink-3)' }}>
-              Les emails envoyés depuis le back-office sont journalisés ici ; la date de soumission n&apos;est pas encore enregistrée.
+              Les emails au client sont listés dans « Emails au client » ; la date de soumission n&apos;est pas encore enregistrée.
             </p>
             <RequestNote requestId={request.id} />
           </Section>

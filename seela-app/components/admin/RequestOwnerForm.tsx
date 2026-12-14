@@ -28,7 +28,7 @@ export default function RequestOwnerForm({ requestId, ownerId, team, canEdit }: 
         <option value="">Aucun</option>
         {team.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
       </select>
-      <button type="submit" disabled={saving} className="ev-btn ev-btn--ghost ev-btn--sm">{saving ? 'En cours…' : 'Enregistrer'}</button>
+      <button type="submit" disabled={saving} className="ev-btn ev-btn--ghost ev-btn--sm">{saving ? 'En cours…' : 'Enregistrer le responsable'}</button>
       <p className="w-full text-xs" style={{ color: 'var(--ink-3)' }}>
         Il reçoit les réponses du client et signe les emails de la plateforme. Sans responsable, les réponses vont à contact@everlease.fr.
       </p>

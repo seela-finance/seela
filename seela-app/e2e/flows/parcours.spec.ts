@@ -410,7 +410,7 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
   await test.step('l’admin se désigne responsable du dossier', async () => {
     await admin.goto(`/admin/dossiers/${request!.id}`)
     await admin.getByLabel('Responsable du dossier').selectOption({ label: 'Admin E2E' })
-    await admin.getByRole('button', { name: 'Enregistrer' }).first().click()
+    await admin.getByRole('button', { name: 'Enregistrer le responsable' }).click()
     await expect(admin.getByRole('status').filter({ hasText: 'Admin E2E est responsable du dossier' })).toBeVisible({ timeout: 30_000 })
     const { data } = await db.from('financing_requests').select('owner_id').eq('id', request!.id).single()
     expect(data?.owner_id).toBe(run.users.admin.id)
@@ -449,7 +449,7 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
     await admin.getByLabel(/Réponse instantanée/).check()
     await admin.getByLabel(/Recommander cette offre/).check()
     await admin.getByLabel('Pourquoi celle-ci').fill('Accord déjà donné\nAucun dépôt de garantie')
-    await admin.getByRole('button', { name: 'Enregistrer' }).click()
+    await admin.getByRole('button', { name: 'Enregistrer', exact: true }).click()
     await expect(admin.getByRole('status').filter({ hasText: 'Offre mise à jour' })).toBeVisible({ timeout: 30_000 })
     const { data } = await db.from('offers').select('recommended, instant_response, first_rent_amount, end_of_contract, purchase_option_pct').eq('request_id', request!.id).single()
     expect(data).toMatchObject({ recommended: true, instant_response: true, end_of_contract: 'option_achat' })
