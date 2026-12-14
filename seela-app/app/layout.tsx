@@ -28,10 +28,10 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Everlease — Financement locatif professionnel',
+    default: 'Financement locatif de matériel professionnel | everlease',
     template: `%s | ${SITE_NAME}`,
   },
-  description: 'Financement locatif d\'équipements professionnels. Déposez un devis, Everlease prépare votre dossier et le présente aux financeurs adaptés à votre projet.',
+  description: 'Financement locatif d\'équipements professionnels. Déposez un devis, everlease prépare votre dossier et le présente aux financeurs adaptés à votre projet.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

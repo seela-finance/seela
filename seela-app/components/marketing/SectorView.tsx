@@ -192,7 +192,7 @@ export default function SectorView({ sector }: { sector: Sector }) {
           </div>
           <CallbackSection
             title="Équipez votre activité dès aujourd'hui."
-            lede="Déposez un devis : Everlease prépare votre dossier et le présente à des financeurs adaptés à votre activité."
+            lede="Déposez un devis : everlease prépare votre dossier et le présente à des financeurs adaptés à votre activité."
             cta="Financer un équipement"
             origine={`Page secteur · ${sector.nav}`}
           />

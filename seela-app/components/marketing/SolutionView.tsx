@@ -182,7 +182,7 @@ export default function SolutionView({ solution }: { solution: Solution }) {
           </div>
           <CallbackSection
             title="Estimez votre financement en quelques minutes."
-            lede="Déposez un devis : Everlease prépare votre dossier et le présente à des financeurs adaptés à votre projet."
+            lede="Déposez un devis : everlease prépare votre dossier et le présente à des financeurs adaptés à votre projet."
             cta="Financer un équipement"
             origine={`Page solution · ${solution.name}`}
           />

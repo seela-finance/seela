@@ -36,8 +36,7 @@ export const PILLARS: Pillar[] = [
   {
     slug: 'financement-materiel-professionnel',
     metaTitle: 'Financement de matériel professionnel',
-    metaDescription:
-      "Financez le matériel de votre entreprise sans apport : location financière, crédit-bail, LLD, lease-back. everlease présente un seul dossier à des financeurs adaptés. Estimation en ligne.",
+    metaDescription: 'Financez le matériel de votre entreprise sans apport : location financière, crédit-bail, LLD, lease-back. Un seul dossier, des financeurs adaptés.',
     kicker: 'Financement professionnel',
     h1: 'Le financement de matériel professionnel',
     standfirst:
@@ -51,8 +50,8 @@ export const PILLARS: Pillar[] = [
     body: [
       { type: 'h2', text: 'Qu’est-ce que le financement de matériel professionnel ?' },
       { type: 'p', text: "Financer son matériel, c’est payer son **usage** dans le temps plutôt que l’acheter comptant. Un organisme financeur achète l’équipement que vous avez choisi et vous le loue sur une durée déterminée (24 à 60 mois) contre un loyer mensuel. Selon la formule, vous pouvez devenir propriétaire au terme (crédit-bail) ou simplement renouveler le matériel (location, LLD)." },
-      { type: 'h2', text: 'Les solutions de financement' },
-      { type: 'p', text: "Il existe plusieurs formes de financement locatif, chacune adaptée à un type de besoin : la [location financière](/solutions/location-financiere) pour le matériel qui se renouvelle, le [crédit-bail](/solutions/credit-bail) pour devenir propriétaire, la [LLD](/solutions/lld) pour un loyer tout compris, le [lease-back](/solutions/leaseback) pour transformer un matériel déjà acheté en trésorerie. Notre [comparatif des solutions](/solutions) les met face à face." },
+      { type: 'h2', text: 'Quelles formes de financement locatif ?' },
+      { type: 'p', text: "Il existe plusieurs formes de financement locatif, chacune adaptée à un type de besoin : la [location financière](/solutions/location-financiere) pour le matériel qui se renouvelle, le [crédit-bail](/solutions/credit-bail) pour devenir propriétaire, la [LLD](/solutions/lld) pour un loyer tout compris, le [lease-back](/solutions/leaseback) pour transformer un matériel déjà acheté en trésorerie. Notre [comparatif des solutions](/solutions) les met face à face, et notre page sur le [leasing de matériel professionnel](/leasing-materiel-professionnel) détaille le fonctionnement du leasing." },
       { type: 'h2', text: 'Comment ça se passe avec everlease' },
       { type: 'p', text: "everlease n’est pas un financeur : c’est votre **intermédiaire**. Vous déposez votre devis, nous extrayons les lignes à financer, nous structurons le dossier et nous le présentons à des financeurs adaptés. Vous recevez des propositions indicatives, puis un conseiller vous accompagne jusqu’à la mise en place. On vous explique le rôle du [courtier en financement](/courtier-financement-equipement-professionnel) en détail." },
       { type: 'callout', title: 'Quel matériel peut-on financer ?', text: "En règle générale, tout **actif physique professionnel** à usage durable : informatique et parc IT, machines-outils et équipements industriels, véhicules utilitaires, matériel médical, mobilier et agencement, cuisine professionnelle, équipement de sport… Les prestations de service pures ne sont en général pas finançables." },
@@ -73,11 +72,10 @@ export const PILLARS: Pillar[] = [
   },
   {
     slug: 'leasing-materiel-professionnel',
-    metaTitle: 'Leasing de matériel & équipement professionnel',
-    metaDescription:
-      "Le leasing de matériel professionnel en clair : location financière, crédit-bail et LLD comparés. Financez votre équipement sans apport, en loyers déductibles. Estimation en ligne.",
+    metaTitle: 'Leasing matériel et équipement professionnel',
+    metaDescription: 'Leasing de matériel professionnel : location financière, crédit-bail et LLD comparés. Financez votre équipement sans apport, en loyers déductibles.',
     kicker: 'Leasing professionnel',
-    h1: 'Le leasing de matériel et d’équipement professionnel',
+    h1: 'Leasing de matériel et d’équipement professionnel',
     standfirst:
       "Le leasing professionnel regroupe les formes de location de matériel d'entreprise : location financière, crédit-bail et location longue durée (LLD). Dans tous les cas, un financeur achète l'équipement et vous le loue contre un loyer mensuel déductible, sans apport. La bonne formule dépend de la durée de vie du matériel et de votre intention de le garder ou non.",
     valueProps: [
@@ -100,6 +98,15 @@ export const PILLARS: Pillar[] = [
       },
       { type: 'h2', text: 'Leasing ou achat : comment choisir ?' },
       { type: 'p', text: "L’achat comptant vous rend propriétaire tout de suite mais immobilise votre trésorerie. Le leasing étale le coût, préserve votre capacité d’emprunt et garde votre matériel à jour. Pour aller plus loin, lisez notre guide [acheter ou louer son équipement](/blog/credit-bail-ou-lld-differences-comment-choisir)." },
+      { type: 'h2', text: 'Comment se passe un leasing de matériel ?' },
+      { type: 'ul', items: [
+        "Vous choisissez le matériel et le fournisseur, et vous obtenez un devis.",
+        "Le financeur étudie votre dossier, puis achète le matériel chez votre fournisseur.",
+        "Vous utilisez le matériel et vous payez un loyer mensuel, en général sur 24 à 60 mois.",
+        "En fin de contrat, vous restituez, prolongez, renouvelez ou, en crédit-bail, levez l’option d’achat.",
+      ] },
+      { type: 'h2', text: 'Le leasing de matériel d’occasion' },
+      { type: 'p', text: "Un matériel d’occasion peut aussi se financer en leasing, si son âge, son état et sa facture conviennent au financeur. Et si vous avez déjà payé votre matériel, le [lease-back](/solutions/leaseback) le transforme en trésorerie sans l’arrêter." },
       { type: 'callout', title: 'Quel équipement financer en leasing ?', text: "Informatique et parc IT, machines-outils, véhicules utilitaires, matériel médical, cuisine professionnelle, équipement de sport, mobilier et agencement… tout actif physique professionnel à usage durable." },
     ],
     showSolutions: true,
@@ -109,6 +116,7 @@ export const PILLARS: Pillar[] = [
       { q: 'Le leasing professionnel nécessite-t-il un apport ?', a: "Non, en règle générale. Le leasing finance jusqu’à 100 % de la valeur de l’équipement, sans apport initial." },
       { q: 'Le leasing est-il déductible fiscalement ?', a: "Oui. Les loyers de leasing sont des charges d’exploitation déductibles du résultat imposable, dans les conditions prévues par la réglementation." },
       { q: 'Quelle durée de leasing choisir ?', a: "En général 24 à 60 mois, à caler sur la durée de vie du matériel. Une durée plus longue réduit le loyer mensuel ; une durée plus courte réduit le coût total." },
+      { q: 'Peut-on faire un leasing de matériel d’occasion ?', a: "Oui, si le matériel est récent, en bon état et vendu avec une facture. Chaque financeur fixe ses propres critères d’âge et de valeur." },
     ],
     related: [
       { label: 'Financement de matériel professionnel', href: '/financement-materiel-professionnel' },
@@ -119,8 +127,7 @@ export const PILLARS: Pillar[] = [
   {
     slug: 'courtier-financement-equipement-professionnel',
     metaTitle: 'Courtier en financement de matériel professionnel',
-    metaDescription:
-      "everlease, votre courtier en financement de matériel professionnel : un seul dossier présenté à plusieurs financeurs adaptés. Location financière, crédit-bail, LLD, lease-back. Estimation en ligne.",
+    metaDescription: 'everlease, courtier en financement de matériel professionnel : un seul dossier présenté à plusieurs financeurs adaptés à votre projet.',
     kicker: 'Courtier en financement',
     h1: 'Votre courtier en financement de matériel professionnel',
     standfirst:
