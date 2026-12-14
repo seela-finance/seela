@@ -65,8 +65,17 @@ export function requestStatusesIn(section: RequestSection): RequestStatus[] {
   return REQUEST_STATUSES.filter(s => REQUEST_STATUS[s].section === section)
 }
 
-/** Page client d'un dossier. Un statut inconnu ne mène jamais à la fiche contrat. */
-export function requestDestination(id: string, status: string | null | undefined): string {
+/** Dossier préparé par l'équipe (lot 4), encore en préparation : « brouillon » en base, mais rien à saisir pour le client. */
+export const PREPARING_BADGE: Badge & { section: RequestSection } = { label: 'En préparation', section: 'offres', ...YELLOW }
+
+/** Statut affiché : un dossier assisté en préparation n'est pas un brouillon du client. */
+export function clientStatusInfo(status: string | null | undefined, assisted = false) {
+  return assisted && status === 'draft' ? PREPARING_BADGE : requestStatusInfo(status)
+}
+
+/** Page client d'un dossier. Un statut inconnu ne mène jamais à la fiche contrat. Un dossier assisté en préparation mène à sa page. */
+export function requestDestination(id: string, status: string | null | undefined, assisted = false): string {
+  if (assisted && status === 'draft') return `/app/offres/${id}`
   switch (requestStatusInfo(status).section) {
     case 'draft':
       return `/app/nouveau?request=${id}`

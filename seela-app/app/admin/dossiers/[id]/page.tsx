@@ -33,6 +33,8 @@ import { AlertBanner, Badge, Breadcrumb, Field, Section, eur, fmtDate, fmtDateTi
 import { fetchRegistry } from '@/lib/company-registry'
 import { companyAlert } from '@/lib/admin-company'
 import CreditAnalysis from '@/components/admin/CreditAnalysis'
+import AssistedSection from '@/components/admin/AssistedSection'
+import { loadAssistedRequest } from '@/lib/dossier-store'
 import { CreditAnalysisError, latestCreditAnalysis } from '@/lib/credit-analyst'
 
 type LineItem = {
@@ -45,9 +47,10 @@ type LineItem = {
   selected: boolean | null
 }
 
-export default async function AdminRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminRequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ devis?: string }> }) {
   const admin = await requireAdmin()
   const { id } = await params
+  const { devis: devisStatus } = await searchParams
   if (!isUuid(id)) notFound()
 
   if (!isServiceRoleConfigured()) {
@@ -124,6 +127,9 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const pieceCompany = { creation_year: (companyRow as { creation_year?: number | null } | null)?.creation_year ?? null }
   const missingPieces = request.company_id ? missingForTransmission(pieceCompany, await loadCompanyPieces(db, request.company_id)) : []
   const contractPhase = request.status === RS.leaser_confirmed || request.status === RS.active
+  // Dossier créé par l'équipe après l'appel (lot 4) : pièces demandées, invitation et relances
+  const assisted = await loadAssistedRequest(db, id)
+  const preparing = !!assisted && request.status === RS.draft
   // Demandes du client sur son contrat (docs/contrat-client.md)
   const contractRequests = contractPhase ? await loadContractRequests(db, id) : []
   const openRequests = contractRequests.filter(r => OPEN_STATUSES.some(s => s === r.status)).length
@@ -393,7 +399,13 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           </Section>
         )}
 
+        {devisStatus === 'echec' && (
+          <p role="alert" className="ev-alert ev-alert--danger">Dossier créé, mais le devis n’a pas pu être envoyé : déposez-le depuis « Pièces demandées ».</p>
+        )}
+
         <div className="grid gap-4 lg:grid-cols-2">
+          {assisted && request.company_id && <AssistedSection db={db} request={assisted} canEdit={decide} />}
+
           {/* Historique */}
           <Section title="Historique">
             <ol className="px-4 py-4 space-y-3">
@@ -448,7 +460,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
             </Section>
           )}
 
-          {request.company_id && (
+          {request.company_id && !preparing && (
             <Section title="Pièces du dossier" right={missingPieces.length ? <span className="ev-tag ev-tag--warning">{missingPieces.length} manquante{missingPieces.length > 1 ? 's' : ''}</span> : <span className="ev-tag ev-tag--ok">Complètes</span>}>
               <PiecesSection db={db} companyId={request.company_id} company={pieceCompany} withContract={contractPhase} canEdit={decide} />
             </Section>

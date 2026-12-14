@@ -373,8 +373,8 @@ export function emailTeamPieceDeposited({ companyName, pieceLabel, companyId }: 
   }
 }
 
-/** Pièce refusée par l'équipe : le client voit le motif et dépose un nouveau document. */
-export function emailClientPieceRefused({ userEmail, pieceLabel, note }: { userEmail: string; companyName?: string; pieceLabel: string; note: string }) {
+/** Pièce refusée par l'équipe : le client voit le motif et dépose un nouveau document (depuis son dossier s'il en a un en préparation). */
+export function emailClientPieceRefused({ userEmail, pieceLabel, note, href }: { userEmail: string; companyName?: string; pieceLabel: string; note: string; href?: string }) {
   return {
     to: userEmail,
     template: 'piece_a_remplacer',
@@ -383,7 +383,7 @@ export function emailClientPieceRefused({ userEmail, pieceLabel, note }: { userE
       title: `${pieceLabel} : pièce à remplacer`,
       text: 'Notre équipe a relu le document déposé et ne peut pas le retenir en l’état. Les financeurs en ont besoin pour étudier votre dossier.',
       quote: { label: 'Motif', text: note },
-      cta: { label: 'Remplacer la pièce', href: `${APP_URL}/app/compte` },
+      cta: { label: 'Remplacer la pièce', href: href ?? `${APP_URL}/app/compte` },
     }),
   }
 }
@@ -447,6 +447,77 @@ export function emailClientContractRequestAnswered({ userEmail, requestRef, requ
       text: kindLabel,
       quote: { text: answer },
       cta: { label: 'Voir mon contrat', href: `${APP_URL}/app/contrats/${requestId}` },
+    }),
+  }
+}
+
+// ─── Dossier assisté (lot 4, docs/dossier-assiste.md) ─────────────────────────
+// Seulement pour les dossiers créés par l'équipe avec ce parcours : jamais une demande existante.
+
+/** Après l'appel : « Votre dossier est prêt, il manque N éléments ». */
+export function emailClientAssistedInvitation({ to, firstName, assetLabel, amount, missing, minutes, link }: {
+  to: string; firstName: string | null; assetLabel: string; amount: number | null; missing: string[]; minutes: number; link: string
+}) {
+  const n = missing.length
+  const title = n === 0 ? 'Votre dossier est prêt' : `Votre dossier est prêt, il manque ${n} élément${n > 1 ? 's' : ''}`
+  return {
+    to,
+    template: 'invitation_dossier',
+    subject: oneLine(title),
+    html: renderEmail({
+      kicker: amount != null ? `${assetLabel} · ${EUR(amount)} HT` : assetLabel,
+      title,
+      text: `${firstName ? `Bonjour ${firstName}, s` : 'S'}uite à notre appel, j’ai préparé votre dossier de financement.${n > 0 ? ` Il ne reste que ces pièces à déposer, environ ${minutes} minutes en tout :` : ' Ouvrez-le pour vérifier le besoin que nous avons noté.'}`,
+      steps: missing.map(label => ({ label })),
+      cta: { label: 'Compléter mon dossier', href: link },
+      footnote: `Lien personnel, valable 30 jours, réservé à ${to}. Aucune carte ni RIB demandé.`,
+    }),
+  }
+}
+
+/** Relance 1 (2 jours ouvrés sans dépôt) : la liste exacte de ce qui manque ; relance 2 (5 jours) : proposition d'appel. */
+export function emailClientDossierReminder({ to, n, assetLabel, received, missing, link }: {
+  to: string; n: 1 | 2; assetLabel: string; received: string[]; missing: string[]; link: string
+}) {
+  const count = missing.length
+  const pieces = `${count} pièce${count > 1 ? 's' : ''}`
+  if (n === 1) {
+    return {
+      to,
+      template: 'relance_dossier_1',
+      subject: `Plus que ${pieces} pour votre dossier`,
+      html: renderEmail({
+        title: `Plus que ${pieces} pour votre dossier`,
+        text: `Votre dossier pour ${assetLabel} avance${received.length ? ` : ${received.join(', ')} ${received.length > 1 ? 'sont bien arrivées' : 'est bien arrivée'}` : ''}. Il manque encore :`,
+        steps: missing.map(label => ({ label })),
+        cta: { label: 'Déposer mes pièces', href: link },
+      }),
+    }
+  }
+  return {
+    to,
+    template: 'relance_dossier_2',
+    subject: 'On s’appelle pour finir votre dossier ?',
+    html: renderEmail({
+      title: 'On s’appelle pour finir votre dossier ?',
+      text: `Il manque toujours ${pieces} à votre dossier. Si quelque chose bloque, un document introuvable ou une question sur le financement, on peut le régler ensemble en dix minutes : répondez à cet email avec vos disponibilités.`,
+      steps: missing.map(label => ({ label })),
+      cta: { label: 'Déposer mes pièces', href: link },
+    }),
+  }
+}
+
+/** Toutes les pièces nécessaires sont validées : notre équipe prend la main. */
+export function emailClientDossierComplete({ to, assetLabel, link }: { to: string; assetLabel: string; link: string }) {
+  return {
+    to,
+    template: 'dossier_complet',
+    subject: 'Votre dossier est complet',
+    html: renderEmail({
+      kicker: assetLabel,
+      title: 'Votre dossier est complet',
+      text: 'Merci, nous avons tout ce qu’il faut. Notre équipe présente votre dossier aux financeurs et revient vers vous avec leurs réponses.',
+      cta: { label: 'Voir mon dossier', href: link },
     }),
   }
 }

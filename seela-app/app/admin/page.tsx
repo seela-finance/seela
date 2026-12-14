@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin'
+import { can } from '@/lib/admin-roles'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { REQUEST_STATUSES, RS, requestStatusInfo } from '@/lib/status'
 import {
@@ -54,7 +55,7 @@ export default async function AdminRequestsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const params = parseAdminListParams(await searchParams)
 
   const configured = isServiceRoleConfigured()
@@ -70,10 +71,14 @@ export default async function AdminRequestsPage({
     { tab: 'all' as const, label: 'Tous', count: requests.length },
   ]
 
+  // Dossier assisté (lot 4) : créé par l'équipe après l'appel
+  const canCreate = can(admin.role, 'decide_requests')
+
   return (
     <div>
       <div className="h-12 flex items-center px-6 border-b" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
         <span className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Dossiers</span>
+        {canCreate && <Link href="/admin/dossiers/nouveau" className="ev-btn ev-btn--primary ev-btn--sm ml-auto">Nouveau dossier</Link>}
       </div>
 
       <div className="px-6 py-6">

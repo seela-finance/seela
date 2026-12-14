@@ -11,7 +11,7 @@ setup('comptes et leaser de test sur staging', async ({ browser }) => {
   const db = stagingAdmin()
   const runId = randomBytes(5).toString('hex')
   const companyName = `Société E2E ${runId}`
-  const roles: Role[] = ['client', 'admin', 'intruder', 'member', 'partner', 'invitee']
+  const roles: Role[] = ['client', 'admin', 'intruder', 'member', 'partner', 'invitee', 'assisted']
   const users = {} as RunContext['users']
   const passwords = {} as Record<Role, string>
 
@@ -21,6 +21,12 @@ setup('comptes et leaser de test sur staging', async ({ browser }) => {
     const { data, error } = await db.auth.admin.createUser({ email, password: passwords[role], email_confirm: true })
     if (error || !data.user) throw new Error(`Création du compte ${role} : ${error?.message}`)
     users[role] = { id: data.user.id, email }
+    // Sans société : il rejoint celle du dossier que l'équipe lui a préparé
+    if (role === 'assisted') {
+      const { error: contactError } = await db.from('contacts').upsert({ user_id: data.user.id, email, first_name: 'Test', last_name: role }, { onConflict: 'user_id' })
+      if (contactError) throw new Error(`Contact ${role} : ${contactError.message}`)
+      continue
+    }
 
     // Société propre à chaque compte (SIREN unique par run : un SIREN partagé rattacherait les comptes entre eux)
     const { data: company, error: companyError } = await db.from('companies').insert({
@@ -120,7 +126,7 @@ setup('comptes et leaser de test sur staging', async ({ browser }) => {
     await page.locator('input[type="email"]').fill(users[role].email)
     await page.locator('input[type="password"]').first().fill(passwords[role])
     await page.locator('button[type="submit"]').click()
-    await expect(page).toHaveURL(/\/app\/(dashboard|partenaire)/, { timeout: 60_000 })
+    await expect(page).toHaveURL(/\/app\/(dashboard|partenaire|onboarding)/, { timeout: 60_000 })
     await ctx.storageState({ path: stateFile(role) })
     await ctx.close()
   }

@@ -1055,7 +1055,7 @@ function Wizard({ resumeId }: { resumeId: string | null }) {
     let cancelled = false
     createClient()
       .from('financing_requests')
-      .select('id, status, document_url, document_type')
+      .select('id, status, document_url, document_type, assisted_at')
       .eq('id', resumeId)
       .maybeSingle()
       .then(({ data }) => {
@@ -1064,8 +1064,9 @@ function Wizard({ resumeId }: { resumeId: string | null }) {
           router.replace('/app/nouveau')
           return
         }
-        if (data.status !== RS.draft) {
-          router.replace(requestDestination(data.id, data.status))
+        // Dossier préparé par notre équipe : il se complète depuis sa page, pas dans ce parcours
+        if (data.status !== RS.draft || data.assisted_at) {
+          router.replace(requestDestination(data.id, data.status, !!data.assisted_at))
           return
         }
         setRequestId(data.id)

@@ -12,6 +12,8 @@ import { loadActiveLeasers } from '@/lib/matching'
 import { equipmentOf } from '@/lib/matching-rules'
 import { estimateOptions } from '@/lib/estimates'
 import ChooseOfferButton from '@/components/offers/ChooseOfferButton'
+import DossierPreparation from '@/components/DossierPreparation'
+import { loadAssistedRequest, loadDossierState } from '@/lib/dossier-store'
 import { FinanceurType, MiniGauge, OFFER_DISCLAIMER, OfferTags, eur } from '@/components/offers/OfferBits'
 
 type LineItem = {
@@ -39,12 +41,34 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
 
   const { data: request } = await supabase
     .from('financing_requests')
-    .select(`id, total_amount, duration_months, created_at, status, document_type, supplier_name, document_number, line_items(description, selected, quantity, unit_price, total_price, category, equipment_family, equipment_type), offers(${CLIENT_OFFER_COLUMNS})`)
+    .select(`id, total_amount, duration_months, created_at, status, document_type, assisted_at, company_id, supplier_name, document_number, line_items(description, selected, quantity, unit_price, total_price, category, equipment_family, equipment_type), offers(${CLIENT_OFFER_COLUMNS})`)
     .eq('id', requestId)
     .eq('user_id', user.id)
     .single()
 
   if (!request) notFound()
+
+  // Dossier préparé par notre équipe (lot 4), encore en préparation : ses pièces à déposer
+  if (request.status === RS.draft && request.assisted_at && request.company_id && isServiceRoleConfigured()) {
+    const db = createAdminClient()
+    const assisted = await loadAssistedRequest(db, requestId)
+    if (assisted) {
+      const [{ checklist, progress }, { data: owner }, { data: contact }] = await Promise.all([
+        loadDossierState(db, assisted),
+        assisted.owner_id ? db.from('admins').select('name').eq('user_id', assisted.owner_id).maybeSingle() : Promise.resolve({ data: null }),
+        db.from('contacts').select('company_id').eq('user_id', user.id).maybeSingle(),
+      ])
+      return (
+        <DossierPreparation
+          requestId={requestId} companyId={request.company_id} assetLabel={assisted.asset_label}
+          amount={request.total_amount == null ? null : Number(request.total_amount)} durationMonths={request.duration_months}
+          ownerName={(owner as { name?: string } | null)?.name ?? null} checklist={checklist} progress={progress}
+          // Compte déjà rattaché à une autre société : il voit le dossier, notre équipe dépose à sa place
+          canUpload={(contact as { company_id?: string | null } | null)?.company_id === request.company_id}
+        />
+      )
+    }
+  }
 
   // Brouillon → flow ; dossier en phase contrat → fiche contrat (pas d'offre à confirmer)
   const section = requestStatusInfo(request.status).section

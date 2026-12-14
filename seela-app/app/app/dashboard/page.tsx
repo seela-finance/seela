@@ -49,8 +49,8 @@ export default async function DashboardPage() {
     return s + (sel?.monthly_payment ?? 0)
   }, 0)
 
-  // Dossiers en cours = ni brouillon, ni contrat actif, ni dossier clos
-  const inProgress = allRequests.filter(r => r.status !== RS.draft && r.status !== RS.active && r.status !== RS.refused)
+  // Dossiers en cours = ni brouillon, ni contrat actif, ni dossier clos ; un dossier préparé par notre équipe (lot 4) compte dès sa création
+  const inProgress = allRequests.filter(r => (r.status !== RS.draft || !!r.assisted_at) && r.status !== RS.active && r.status !== RS.refused)
 
   const greeting = firstName ? `Bonjour ${firstName}` : 'Bonjour'
 
