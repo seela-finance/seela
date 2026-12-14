@@ -47,6 +47,13 @@ export const IconCamera = (p: IconProps) => <Icon {...p} d={<><rect x="1.5" y="4
 export const IconTool = (p: IconProps) => <Icon {...p} d={<><path d="M9.5 3a2.5 2.5 0 00.5 3l-4 4a2.5 2.5 0 00-3 .5l2 2a2.5 2.5 0 00.5-3l4-4a2.5 2.5 0 003-.5l-2-2z"/><path d="M11 8l2.5 2.5"/></>} />
 export const IconServerStack = (p: IconProps) => <Icon {...p} d={<><rect x="2.5" y="2.5" width="11" height="4" rx="1"/><rect x="2.5" y="9.5" width="11" height="4" rx="1"/><circle cx="5" cy="4.5" r="0.4" fill="currentColor"/><circle cx="5" cy="11.5" r="0.4" fill="currentColor"/></>} />
 export const IconSolar = (p: IconProps) => <Icon {...p} d={<><rect x="2" y="3" width="12" height="7" rx="0.5"/><path d="M2 5.5h12M2 7.5h12M6 3v7M10 3v7M8 10v3.5M6 13.5h4"/></>} />
+export const IconKey = (p: IconProps) => <Icon {...p} d={<><circle cx="5.5" cy="10.5" r="3"/><path d="M7.7 8.3L13.5 2.5M11 5l2 2M12.5 3.5l1.5 1.5"/></>} />
+export const IconCoins = (p: IconProps) => <Icon {...p} d={<><ellipse cx="6.5" cy="5" rx="4" ry="2"/><path d="M2.5 5v3c0 1.1 1.8 2 4 2M2.5 8v3c0 1.1 1.8 2 4 2"/><ellipse cx="10.5" cy="9" rx="3" ry="1.5"/><path d="M7.5 9v3c0 .8 1.3 1.5 3 1.5s3-.7 3-1.5V9"/></>} />
+export const IconBook = (p: IconProps) => <Icon {...p} d={<><path d="M8 4c-1.5-1-3.5-1.5-5.5-1.5v10c2 0 4 .5 5.5 1.5 1.5-1 3.5-1.5 5.5-1.5v-10C11.5 2.5 9.5 3 8 4zM8 4v10"/></>} />
+export const IconCompare = (p: IconProps) => <Icon {...p} d={<><path d="M8 2v12M3 5h3.5M3 8h3.5M3 11h3.5M9.5 5H13M9.5 8H13M9.5 11H13"/></>} />
+export const IconBread = (p: IconProps) => <Icon {...p} d={<><path d="M3 13.5V7.5a2.5 2.5 0 01-.5-4.5C3.5 2 6 2 8 2s4.5 0 5.5 1a2.5 2.5 0 01-.5 4.5v6z"/><path d="M6 6.5l1.5 1.5M8.5 6.5L10 8"/></>} />
+export const IconDumbbell = (p: IconProps) => <Icon {...p} d={<><path d="M5.5 8h5M3.5 5v6M5.5 4v8M10.5 4v8M12.5 5v6M1.5 8h2M12.5 8h2"/></>} />
+export const IconChevron = (p: IconProps) => <Icon {...p} d={<path d="M4.5 6.5L8 10l3.5-3.5"/>} />
 export const IconResto = (p: IconProps) => <Icon {...p} d={<><path d="M5 2v5a1.5 1.5 0 01-3 0V2M3.5 2v5.5M3.5 8.5V14M11 2c-1.5 0-2 1.5-2 3.5S9.5 9 11 9V2zM11 9v5"/></>} />
 
 // 4-pointed sparkle, filled — the AI marker (looks like Claude/Linear)

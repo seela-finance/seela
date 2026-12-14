@@ -138,7 +138,7 @@ export const SOLUTIONS: Solution[] = [
   },
   {
     slug: 'lld',
-    nav: 'LLD — Location longue durée',
+    nav: 'Location longue durée (LLD)',
     name: 'LLD (Location Longue Durée)',
     h1: "La Location Longue Durée (LLD) pour les entreprises",
     metaTitle: "LLD : Location Longue Durée pour entreprises",
@@ -189,7 +189,7 @@ export const SOLUTIONS: Solution[] = [
   },
   {
     slug: 'loa',
-    nav: 'LOA — Location avec option d\'achat',
+    nav: 'Location avec option d\'achat (LOA)',
     name: "LOA (Location avec Option d'Achat)",
     h1: "La LOA (Location avec Option d'Achat) pour les professionnels",
     metaTitle: "LOA professionnelle : Location avec Option d'Achat",
@@ -240,7 +240,7 @@ export const SOLUTIONS: Solution[] = [
   },
   {
     slug: 'leaseback',
-    nav: 'Lease-back — Cession-bail',
+    nav: 'Lease-back (cession-bail)',
     name: 'Lease-back (cession-bail)',
     h1: "Le lease-back (cession-bail) pour libérer votre trésorerie",
     metaTitle: "Lease-back / cession-bail : libérer la trésorerie d'un actif",
