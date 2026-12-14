@@ -48,7 +48,7 @@ test('mon profil : le client dépose une pièce, l’équipe la refuse puis la v
   await test.step('mon profil : une seule pièce nécessaire, les autres en plus ; dépôt de la liasse lu par Claude', async () => {
     await expect(client.getByRole('heading', { name: 'Mon profil', level: 1 })).toBeVisible()
     await expect(client.getByText('Il reste 1 élément à fournir, environ 2 minutes.')).toBeVisible()
-    await expect(client.getByText('0 / 1')).toBeVisible()
+    await expect(client.getByRole('region', { name: 'Progression du profil' }).getByText('0 / 1')).toBeVisible()
     await expect(client.locator('[aria-current="step"]')).toHaveText('Profil à compléter')
     await expect(bonus.getByText('Relevés des 3 derniers mois')).toBeVisible()
     await expect(bonus.getByText('Situation comptable intermédiaire')).toBeVisible()
@@ -107,9 +107,11 @@ test('mon profil : le client dépose une pièce, l’équipe la refuse puis la v
     await expect(admin.getByRole('listitem').filter({ hasText: 'Relevés des 3 derniers mois' }).getByRole('button', { name: 'Dispenser cette pièce' })).toHaveCount(0)
 
     await client.goto('/app/dashboard')
-    await expect(client.getByText(/Pièces du dossier : 1\/1/)).toBeVisible()
+    // Pièce nécessaire validée : le bandeau « Déposer mes pièces » disparaît
+    await expect(client.getByText('Bonjour Test')).toBeVisible()
+    await expect(client.getByText(/Pièces du dossier :/)).toHaveCount(0)
     await client.goto('/app/compte')
-    await expect(client.getByText('1 / 1')).toBeVisible()
+    await expect(client.getByRole('region', { name: 'Progression du profil' }).getByText('1 / 1')).toBeVisible()
     await expect(client.locator('[aria-current="step"]')).toHaveText('Profil complet')
     await bonus.getByLabel('Déposer : Relevés des 3 derniers mois').setInputFiles({ name: 'releves.pdf', mimeType: 'application/pdf', buffer: PDF })
     await expect(banque.getByText('En vérification')).toBeVisible({ timeout: 45_000 })
