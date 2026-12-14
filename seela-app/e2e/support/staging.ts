@@ -65,8 +65,9 @@ export const AUTH_DIR = 'e2e/.auth'
 export const CONTEXT_FILE = `${AUTH_DIR}/staging-context.json`
 export const stateFile = (role: Role) => `${AUTH_DIR}/staging-${role}.json`
 
-// partner : distributeur partenaire (parcours distributeur) ; invitee : le client qu'il invite
-export type Role = 'client' | 'admin' | 'intruder' | 'member' | 'partner' | 'invitee'
+// partner : distributeur partenaire (parcours distributeur) ; invitee : le client qu'il invite ;
+// assisted : client sans société, invité sur un dossier préparé par l'équipe (lot 4)
+export type Role = 'client' | 'admin' | 'intruder' | 'member' | 'partner' | 'invitee' | 'assisted'
 export type RunContext = {
   runId: string
   companyName: string
@@ -78,7 +79,7 @@ export type RunContext = {
 
 export const testEmail = (runId: string, role: Role) => `e2e-${runId}-${role}@everlease.test`
 // Seuls ces comptes peuvent être supprimés par le nettoyage
-export const TEST_EMAIL_PATTERN = /^e2e-[a-z0-9]+-(client|admin|intruder|member|partner|invitee)@everlease\.test$/
+export const TEST_EMAIL_PATTERN = /^e2e-[a-z0-9]+-(client|admin|intruder|member|partner|invitee|assisted)@everlease\.test$/
 
 export function readContext(): RunContext {
   return JSON.parse(readFileSync(CONTEXT_FILE, 'utf8'))

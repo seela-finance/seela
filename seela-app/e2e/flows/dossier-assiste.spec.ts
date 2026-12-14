@@ -1,0 +1,166 @@
+import { mkdirSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { test, expect, type Browser, type Page } from '@playwright/test'
+import { RS } from '../../lib/status'
+import { hashToken } from '../../lib/partner-workflow'
+import { latestLiasseYear } from '../../lib/pieces'
+import { readContext, stagingAdmin, stateFile, type Role } from '../support/staging'
+
+// Lot 4 « Dossier assisté » sur le staging (docs/dossier-assiste.md) : l'équipe crée le dossier après l'appel et invite
+// le client, qui rejoint le dossier par son lien et dépose ce qui manque ; l'équipe valide, le dossier part.
+
+const SCREENS = 'test-results/screens'
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
+
+async function pageAs(browser: Browser, role: Role) {
+  const context = await browser.newContext({ storageState: stateFile(role), locale: 'fr-FR' })
+  return context.newPage()
+}
+
+async function shot(page: Page, name: string) {
+  mkdirSync(SCREENS, { recursive: true })
+  await page.screenshot({ path: `${SCREENS}/${name}-desktop.png`, fullPage: true })
+  const size = page.viewportSize()
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.screenshot({ path: `${SCREENS}/${name}-mobile.png`, fullPage: true })
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+  expect(overflow, `Débordement à 375 px sur ${name}`).toBe(false)
+  if (size) await page.setViewportSize(size)
+}
+
+test('dossier assisté : créé par l’équipe, complété par le client, transmis à la validation de la dernière pièce', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const run = readContext()
+  const db = stagingAdmin()
+  // Société propre au run (SIREN unique, source E2E) : l'équipe la retrouve par son SIREN, le client la rejoint
+  const siren = `8${randomBytes(4).readUInt32BE(0).toString().padStart(8, '0').slice(-8)}`
+  const companyName = `Boulangerie E2E ${run.runId}`
+  const { data: company, error } = await db.from('companies')
+    .insert({ name: companyName, siren, creation_year: 2015, source: 'E2E' }).select('id').single()
+  if (error || !company) throw new Error(`Société : ${error?.message}`)
+  const companyId = company.id as string
+  const admin = await pageAs(browser, 'admin')
+  let requestId = ''
+
+  try {
+    await test.step('l’équipe crée le dossier après l’appel et invite le client', async () => {
+      await admin.goto('/admin')
+      await admin.getByRole('link', { name: 'Nouveau dossier' }).click()
+      await expect(admin.getByRole('heading', { name: 'Nouveau dossier' })).toBeVisible()
+      await admin.getByLabel('SIREN', { exact: true }).fill(siren)
+      await admin.getByLabel('Prénom et nom', { exact: true }).fill('Marie Test')
+      await admin.getByLabel('Email', { exact: true }).fill(run.users.assisted.email)
+      await admin.getByLabel('Matériel', { exact: true }).fill('Four mixte et chambre de pousse')
+      await admin.getByLabel('Montant HT', { exact: true }).fill('140 000')
+      // Au-delà de 100 000 € HT : situation cochée d'office, ses pièces s'ajoutent à la liste
+      await expect(admin.getByRole('checkbox', { name: /Montant supérieur à 100 000/ })).toBeChecked()
+      await expect(admin.getByTestId('pieces-prevues')).toContainText('Plan de financement')
+      await admin.getByText('+ Extrait Kbis').click()
+      await admin.getByLabel('Devis reçu').setInputFiles({ name: 'devis-four.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByTestId('pieces-prevues')).not.toContainText('Devis ou facture pro forma')
+      await shot(admin, '40-admin-nouveau-dossier')
+      await admin.getByRole('button', { name: 'Créer et inviter le client' }).click()
+      await expect(admin).toHaveURL(/\/admin\/dossiers\/[0-9a-f-]{36}$/, { timeout: 60_000 })
+      requestId = admin.url().split('/').pop()!
+    })
+
+    await test.step('en base : dossier assisté, pièces demandées, devis validé, invitation envoyée', async () => {
+      const { data: request } = await db.from('financing_requests')
+        .select('status, user_id, company_id, assisted_at, situations, invited_email, invited_at, total_amount, duration_months').eq('id', requestId).single()
+      expect(request).toMatchObject({ status: RS.draft, user_id: null, company_id: companyId, invited_email: run.users.assisted.email, duration_months: 60 })
+      expect(Number(request!.total_amount)).toBe(140000)
+      expect(request!.assisted_at).not.toBeNull()
+      expect(request!.invited_at).not.toBeNull()
+      expect(request!.situations).toEqual(['gros_montant'])
+      const { data: pieces } = await db.from('request_pieces').select('id, kind, source').eq('request_id', requestId).order('created_at')
+      expect((pieces ?? []).map(p => p.kind).sort()).toEqual(['devis', 'kbis', 'plan_financement', 'situation'])
+      const devis = pieces!.find(p => p.kind === 'devis')!
+      const { data: devisDoc } = await db.from('company_documents').select('status, request_id').eq('request_piece_id', devis.id).single()
+      expect(devisDoc).toMatchObject({ status: 'validee', request_id: requestId })
+    })
+
+    await test.step('la fiche admin : besoin, pièces demandées, prochaine relance', async () => {
+      await admin.reload()
+      await expect(admin.getByText('Dossier préparé par l’équipe')).toBeVisible()
+      await expect(admin.getByTestId('progression-dossier')).toHaveText('1 / 5')
+      await expect(admin.getByTestId('prochaine-relance')).toContainText('Relance 1 prévue le')
+      await shot(admin, '41-admin-dossier-assiste')
+    })
+
+    // Le jeton n'existe qu'en clair dans l'email (non envoyé en test) : on en pose un connu sur l'invitation
+    const token = randomBytes(24).toString('base64url')
+    await db.from('request_invitations').update({ token_hash: hashToken(token) }).eq('request_id', requestId).is('accepted_at', null).is('revoked_at', null)
+
+    const client = await pageAs(browser, 'assisted')
+    await test.step('le client ouvre son lien et rejoint le dossier', async () => {
+      await client.goto(`/invitation/${token}`)
+      await expect(client.getByText(/préparé par notre équipe/)).toBeVisible()
+      await shot(client, '42-invitation-dossier-assiste')
+      await client.getByRole('button', { name: 'Accéder à mon dossier' }).click()
+      await expect(client).toHaveURL(new RegExp(`/app/offres/${requestId}$`), { timeout: 30_000 })
+      // Sans société, le client rejoint celle du dossier
+      const { data: contacts } = await db.from('contacts').select('company_id').eq('user_id', run.users.assisted.id)
+      expect(contacts).toEqual([expect.objectContaining({ company_id: companyId })])
+      await expect(client.getByText(/Il reste 4 pièces à déposer/)).toBeVisible()
+      await expect(client.getByTestId('progression')).toHaveText('1 / 5')
+      // Le parcours de saisie et la soumission directe sont fermés à un dossier préparé par l'équipe
+      const res = await client.request.post(`/api/requests/${requestId}/submit`, { data: {} })
+      expect(res.status()).toBe(409)
+      await shot(client, '43-client-dossier-a-completer')
+    })
+
+    await test.step('le client dépose le plan de financement depuis son dossier', async () => {
+      await client.getByLabel('Déposer : Plan de financement').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(async () => {
+        const { data } = await db.from('company_documents').select('status, request_id, request_piece_id').eq('company_id', companyId).eq('kind', 'plan_financement')
+        expect(data).toHaveLength(1)
+        expect(data![0]).toMatchObject({ status: 'en_verification', request_id: requestId })
+        expect(data![0].request_piece_id).not.toBeNull()
+      }).toPass({ timeout: 30_000 })
+      await client.reload()
+      await expect(client.getByText(/Il reste 3 pièces à déposer/)).toBeVisible()
+    })
+
+    await test.step('l’équipe valide la dernière pièce : le dossier est complet et transmis', async () => {
+      // Pièces du profil déjà validées (couvertes par le parcours « Mon profil ») : il ne reste que le plan
+      const now = new Date().toISOString()
+      for (const [kind, period] of [['liasse', `${latestLiasseYear()}-12-31`], ['situation', null], ['kbis', null]] as const) {
+        const { error: e } = await db.from('company_documents').insert({
+          company_id: companyId, kind, status: 'validee', path: `companies/${companyId}/pieces/seed-${kind}.pdf`, period_end: period,
+          file_name: `${kind}.pdf`, mime_type: 'application/pdf', size_bytes: 1, uploaded_by: run.users.admin.id, reviewed_by: run.users.admin.id, reviewed_at: now,
+        })
+        if (e) throw new Error(`Pièce ${kind} : ${e.message}`)
+      }
+      await admin.reload()
+      await expect(admin.getByTestId('progression-dossier')).toHaveText('4 / 5')
+      const row = admin.locator('li').filter({ hasText: 'Plan de financement' }).filter({ has: admin.getByRole('button', { name: 'Valider' }) })
+      await row.getByRole('button', { name: 'Valider' }).click()
+      await expect(async () => {
+        const { data } = await db.from('financing_requests').select('status, completed_at').eq('id', requestId).single()
+        expect(data!.status).not.toBe(RS.draft)
+        expect(data!.completed_at).not.toBeNull()
+      }).toPass({ timeout: 60_000 })
+      await admin.reload()
+      await expect(admin.getByText('Complet').first()).toBeVisible()
+      await shot(admin, '44-admin-dossier-complet')
+    })
+
+    await test.step('côté client, le dossier a quitté la préparation', async () => {
+      await client.goto(`/app/offres/${requestId}`)
+      await expect(client.getByText(/Il reste .* à déposer/)).toHaveCount(0)
+      await client.context().close()
+    })
+  } finally {
+    // Le dossier du client est supprimé par le nettoyage (user_id) ; ses pièces et la société du run ici
+    const { data: files } = await db.storage.from('documents').list(`companies/${companyId}/pieces`)
+    if (files?.length) await db.storage.from('documents').remove(files.map(f => `companies/${companyId}/pieces/${f.name}`))
+    await db.from('company_documents').delete().eq('company_id', companyId)
+    if (requestId) {
+      for (const table of ['admin_events', 'email_log', 'credit_analyses']) await db.from(table).delete().eq('request_id', requestId)
+      await db.from('financing_requests').delete().eq('id', requestId)
+    }
+    await db.from('contacts').update({ company_id: null }).eq('user_id', run.users.assisted.id)
+    await db.from('companies').delete().eq('id', companyId).eq('source', 'E2E')
+    await admin.context().close()
+  }
+})

@@ -46,7 +46,7 @@ export default function PieceRow({ row, companyId, mode = 'full' }: { row: Check
       const path = `${pieceFolder(companyId)}${row.kind}-${Date.now()}-${safeName}`
       const { error: upErr } = await supabase.storage.from('documents').upload(path, file, { contentType: file.type })
       if (upErr) throw new Error('Envoi impossible, réessayez.')
-      const res = await registerPieceAction({ kind: row.kind, year: row.year, path, fileName: file.name, mimeType: file.type, size: file.size })
+      const res = await registerPieceAction({ kind: row.kind, year: row.year, path, fileName: file.name, mimeType: file.type, size: file.size, requestPieceId: row.requestPieceId ?? null })
       if (!res.ok) throw new Error(res.message)
       // Liasse : même chaîne qu'à l'onboarding, le score se met à jour (sans bloquer si ça échoue)
       if (row.kind === 'liasse') {

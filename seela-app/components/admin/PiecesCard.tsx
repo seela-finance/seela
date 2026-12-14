@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { dispensePieceAction, reviewPieceAction, type PieceReviewState } from '@/app/admin/pieces-actions'
 import { PIECE_STATUS_LABEL, type ChecklistRow, type PieceCheck } from '@/lib/pieces'
+import { RequestPieceTools } from '@/components/admin/AssistedTools'
 
 export type PieceView = ChecklistRow & { previewUrl: string | null; uploadedAt: string | null }
 
@@ -38,7 +39,7 @@ function AiReading({ check }: { check: PieceCheck }) {
 }
 
 /** Décision sur une pièce déposée : valider, ou refuser avec un motif envoyé au client. */
-function ReviewForm({ row, companyId }: { row: PieceView; companyId: string }) {
+function ReviewForm({ row, companyId, requestId }: { row: PieceView; companyId: string; requestId?: string }) {
   const [refusing, setRefusing] = useState(false)
   // Décision enregistrée : le champ de motif se referme, le message reste
   const [state, submit, pending] = useActionState<PieceReviewState, FormData>(async (prev, form) => {
@@ -51,6 +52,7 @@ function ReviewForm({ row, companyId }: { row: PieceView; companyId: string }) {
     <form action={submit} className="mt-2">
       <input type="hidden" name="pieceId" value={row.doc.id} />
       <input type="hidden" name="companyId" value={companyId} />
+      {requestId && <input type="hidden" name="requestId" value={requestId} />}
       {refusing && (
         <textarea name="note" rows={2} required defaultValue={row.doc.ai_check?.suggested_note ?? ''} placeholder="Motif pour le client (illisible, périmée, mauvais document…)" className="ev-input mb-2" />
       )}
@@ -100,7 +102,8 @@ function DispenseForm({ row, companyId }: { row: PieceView; companyId: string })
 }
 
 /** Pièces d'une société dans le back-office : état, aperçu (lien temporaire), décision. */
-export default function PiecesCard({ companyId, rows, canEdit, title }: { companyId: string; rows: PieceView[]; canEdit: boolean; title?: string }) {
+/** `requestId` : pièces d'un dossier assisté (lot 4), avec le dépôt par l'équipe et le retrait d'une demande. */
+export default function PiecesCard({ companyId, rows, canEdit, title, requestId }: { companyId: string; rows: PieceView[]; canEdit: boolean; title?: string; requestId?: string }) {
   if (rows.length === 0) return null
   return (
     <div>
@@ -112,6 +115,7 @@ export default function PiecesCard({ companyId, rows, canEdit, title }: { compan
               <div className="min-w-0">
                 <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
                   {row.label}
+                  {row.requestPieceId && row.why && <span className="block text-xs font-normal" style={{ color: 'var(--ink-3)' }}>Motif client : {row.why}</span>}
                   {row.tier !== 'requis' && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--ink-3)' }}>{row.tier === 'bonus' ? 'en plus' : 'hors liste'}</span>}
                 </p>
                 <p className="text-xs" style={{ color: 'var(--ink-3)' }}>
@@ -128,8 +132,9 @@ export default function PiecesCard({ companyId, rows, canEdit, title }: { compan
               </div>
               <span className={`${TAG[row.status]} shrink-0`}><span className="ev-tag__dot" />{PIECE_STATUS_LABEL[row.status]}</span>
             </div>
-            {canEdit && row.doc && row.status !== 'dispensee' && <ReviewForm row={row} companyId={companyId} />}
-            {canEdit && row.status === 'a_deposer' && row.tier === 'requis' && <DispenseForm row={row} companyId={companyId} />}
+            {canEdit && row.doc && row.status !== 'dispensee' && <ReviewForm row={row} companyId={companyId} requestId={requestId} />}
+            {canEdit && row.status === 'a_deposer' && row.tier === 'requis' && !row.requestPieceId && <DispenseForm row={row} companyId={companyId} />}
+            {canEdit && requestId && row.requestPieceId && <RequestPieceTools requestId={requestId} row={row} />}
           </li>
         ))}
       </ul>

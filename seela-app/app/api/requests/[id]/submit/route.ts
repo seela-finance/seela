@@ -1,6 +1,6 @@
 import { after } from 'next/server'
 import { clientRoute } from '@/lib/client-route'
-import { parseSubmitPayload, submitRequest } from '@/lib/client-workflow'
+import { ClientActionError, parseSubmitPayload, submitRequest } from '@/lib/client-workflow'
 import { runMatching } from '@/lib/matching'
 import { analyzeSubmission } from '@/lib/credit-analyst'
 import { loadPartnerContext, supabasePartnerStore } from '@/lib/partner-store'
@@ -18,6 +18,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const body = await req.json().catch(() => null)
   const origin = new URL(req.url).origin
   return clientRoute(id, async ({ userId, store, db }) => {
+    // Dossier préparé par notre équipe (lot 4) : il passe « transmis » quand ses pièces sont validées, pas par ce parcours
+    const { data: assisted } = await db.from('financing_requests').select('assisted_at').eq('id', id).maybeSingle()
+    if ((assisted as { assisted_at?: string | null } | null)?.assisted_at) {
+      throw new ClientActionError('Ce dossier est préparé par notre équipe : déposez vos pièces depuis sa page.', 409)
+    }
     const payload = parseSubmitPayload(body)
     const partnerCtx = await loadPartnerContext(db, userId)
 
