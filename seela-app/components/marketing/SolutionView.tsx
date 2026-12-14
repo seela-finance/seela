@@ -33,7 +33,7 @@ export default function SolutionView({ solution }: { solution: Solution }) {
           <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>{solution.h1}</h1>
           <p className="lp-lede" style={{ fontSize: 18, marginTop: 18, maxWidth: 760 }}>{solution.tagline}</p>
           <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
-            <Link className="btn btn--accent btn--lg" href="/auth">Estimer mon financement <IconArrowRight /></Link>
+            <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
             <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
           </div>
         </div>

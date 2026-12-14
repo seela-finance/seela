@@ -11,6 +11,7 @@ export default function CallbackSection({
   lede,
   origine,
   cta = 'Déposer un devis',
+  ctaHref = '/auth',
   flush = false,
 }: {
   title: string
@@ -18,6 +19,8 @@ export default function CallbackSection({
   /** D'où vient la demande, tel que l'équipe le lira : « Page solution · Crédit-bail ». */
   origine: string
   cta?: string
+  /** Destination du bouton : le dépôt de devis par défaut, le simulateur pour « Estimer ». */
+  ctaHref?: string
   /** Sans marge haute (pages hub, où le bloc ouvre sa section). */
   flush?: boolean
 }) {
@@ -32,7 +35,7 @@ export default function CallbackSection({
           <li><IconCheck size={16} />Un seul dossier, présenté aux financeurs adaptés</li>
         </ul>
         <div className="cta-row">
-          <Link className="btn btn--light" href="/auth">{cta} <IconArrowRight /></Link>
+          <Link className="btn btn--light" href={ctaHref}>{cta} <IconArrowRight /></Link>
         </div>
         <p className="mk-legal">Sous réserve d&apos;acceptation du dossier par le financeur.</p>
       </div>

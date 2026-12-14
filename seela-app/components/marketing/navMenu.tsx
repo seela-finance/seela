@@ -31,6 +31,7 @@ export const SOLUTION_LINKS: MenuLink[] = SOLUTIONS.map((s) => ({
 
 export const GUIDE_LINKS: MenuLink[] = [
   { href: '/solutions', label: 'Comparer les financements', desc: 'Les cinq formules côte à côte', icon: <IconCompare size={18} /> },
+  { href: '/simulateur-location-financiere', label: 'Simulateur de loyer', desc: 'Votre loyer de location financière en quelques secondes', icon: <IconCoins size={18} /> },
   { href: '/blog', label: 'Blog', desc: 'Guides pratiques pour choisir', icon: <IconBook size={18} /> },
 ]
 

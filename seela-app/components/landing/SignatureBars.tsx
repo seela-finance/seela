@@ -8,6 +8,7 @@
 // 1,9 s déclenché à l'apparition, une seule fois. prefers-reduced-motion :
 // état final immédiat. Seuls transform et opacity varient sur les tranches.
 import React from 'react'
+import Link from 'next/link'
 import { Gauge } from './Gauge'
 import { fmt, clamp, easeOut } from './format'
 import { useInView, prefersReducedMotion } from './useInView'
@@ -153,6 +154,7 @@ export default function SignatureBars() {
             </li>
           </ol>
           <p className="legal sig__legal">Exemple illustratif sur 48 mois, hors assurance et services. Sous réserve d&apos;acceptation du dossier par le financeur.</p>
+          <Link className="btn btn--secondary btn--sm" href="/simulateur-location-financiere" style={{ marginTop: 16 }}>Simuler le loyer de mon équipement</Link>
         </div>
       </div>
     </section>

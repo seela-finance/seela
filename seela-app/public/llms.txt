@@ -8,6 +8,8 @@
 - [Leasing de matériel professionnel](https://www.everlease.fr/leasing-materiel-professionnel) : le leasing expliqué (location financière, crédit-bail, LLD) et comment choisir.
 - [Courtier en financement de matériel professionnel](https://www.everlease.fr/courtier-financement-equipement-professionnel) : le rôle du courtier et comment travaille everlease.
 
+- [Simulateur de location financière](https://www.everlease.fr/simulateur-location-financiere) : loyer mensuel indicatif d'un équipement selon le montant et la durée (24 à 60 mois).
+
 ## Solutions de financement
 
 - [Comparatif des solutions](https://www.everlease.fr/solutions)

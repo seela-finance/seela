@@ -77,6 +77,7 @@ export default function SecteursHub() {
             title="Votre secteur n'est pas listé ?"
             lede="Si c'est un actif physique professionnel, ça se finance. Déposez un devis pour vérifier votre éligibilité."
             cta="Estimer mon financement"
+            ctaHref="/simulateur-location-financiere"
             origine={"Page Secteurs"}
             flush
           />

@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/metiers`, lastModified: d('hubs'), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/distributeurs`, lastModified: d('distributeurs'), changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/qui-sommes-nous`, lastModified: d('quiSommesNous'), changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/simulateur-location-financiere`, lastModified: d('simulateur'), changeFrequency: 'monthly', priority: 0.9 },
     { url: `${SITE_URL}/blog`, lastModified: blogUpdated, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${SITE_URL}/politique-email`, lastModified: d('politiqueEmail'), changeFrequency: 'yearly', priority: 0.2 },
     ...PILLARS.map((p) => ({

@@ -1254,3 +1254,53 @@
 @media (prefers-reduced-motion:reduce){
   .lp .mega,.lp .mega.is-open,.lp .mega__float,.lp .mega__go,.lp .mega__chev{transition:none}
 }
+
+/* ---------- Simulateur de location financière (/simulateur-location-financiere) ---------- */
+.lp .sim__stage{padding:clamp(20px,4vw,40px)}
+.lp .sim__grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);gap:20px;align-items:stretch}
+.lp .sim__panel,.lp .sim__result{padding:24px 26px;display:flex;flex-direction:column}
+.lp .sim__amount{position:relative}
+.lp .sim__amount input{height:56px;font-family:var(--font-mono);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;padding-right:64px}
+.lp .sim__amount span{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--ink-3)}
+.lp .sim__range{width:100%;margin:14px 0 2px;accent-color:var(--accent);height:24px}
+.lp .sim__hint{font-size:12.5px;color:var(--ink-3)}
+.lp .sim__opt{color:var(--ink-3);font-weight:400}
+.lp .sim__durations{border:0;padding:0;margin:18px 0 0;min-width:0}
+.lp .sim__durations legend{font-size:13px;font-weight:500;color:var(--ink-2);padding:0;margin-bottom:6px}
+.lp .sim__chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lp .sim__chip{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;height:46px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--surface);font-size:14px;color:var(--ink-2);cursor:pointer;transition:border-color var(--d-fast) var(--ease),background var(--d-fast) var(--ease),color var(--d-fast) var(--ease)}
+.lp .sim__chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.lp .sim__chip .mono{font-weight:600;color:var(--ink)}
+.lp .sim__chip:hover{border-color:var(--ink-3)}
+.lp .sim__chip.is-on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.lp .sim__chip.is-on .mono{color:var(--accent-ink)}
+.lp .sim__chip:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.lp .sim__monthly{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin-top:14px}
+.lp .sim__monthly .mono{font-size:clamp(40px,5vw,56px);font-weight:600;letter-spacing:-0.04em;line-height:1}
+.lp .sim__unit{font-size:15px;color:var(--ink-2)}
+.lp .sim__meta{margin-top:10px;font-size:14px;color:var(--ink-2)}
+.lp .sim__empty{margin:14px 0 0;font-size:15px;color:var(--ink-2)}
+.lp .sim__pts{list-style:none;padding:18px 0 0;margin:18px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px;color:var(--ink-2)}
+.lp .sim__pts li{display:flex;gap:8px;align-items:flex-start}
+.lp .sim__pts svg{flex:none;margin-top:3px;color:var(--ok)}
+.lp .sim__cta{margin-top:auto;justify-content:center;align-self:stretch}
+.lp .sim__pts + .sim__cta{margin-top:22px}
+.lp .sim__legal{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--ink-3)}
+.lp .sim__next{scroll-margin-top:96px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px;align-items:start}
+.lp .sim__compare{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:28px}
+.lp .sim__h2{margin:8px 0 18px;font-family:var(--font-display);font-weight:600;font-size:24px;letter-spacing:-0.015em;line-height:1.15}
+.lp .sim__table{border-top:1px solid var(--line)}
+.lp .sim__row{display:grid;grid-template-columns:0.8fr 1fr 1fr;gap:12px;padding:12px 8px;border-bottom:1px solid var(--line);font-size:15px}
+.lp .sim__row--head{font-size:12px;color:var(--ink-3);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.06em;padding-top:10px;padding-bottom:10px}
+.lp .sim__row.is-current{background:var(--accent-soft);color:var(--accent-ink);border-radius:var(--radius-sm)}
+.lp .sim__mask{color:var(--line-strong);letter-spacing:0.08em}
+.lp .sim__lock{display:flex;gap:8px;align-items:center;margin:14px 0 0;font-size:13.5px;color:var(--ink-2)}
+.lp .sim__lock svg{color:var(--accent);flex:none}
+@media (max-width: 880px){
+  .lp .sim__grid,.lp .sim__next{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width: 480px){
+  .lp .sim__panel,.lp .sim__result,.lp .sim__compare{padding:20px}
+  .lp .sim__chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lp .sim__row{font-size:14px;grid-template-columns:0.9fr 1fr 1fr;gap:8px}
+}
