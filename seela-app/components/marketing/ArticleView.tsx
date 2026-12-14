@@ -144,6 +144,7 @@ export default function ArticleView({ article }: { article: Article }) {
             title="Un projet d’équipement à financer ?"
             lede="Déposez votre devis : everlease prépare un seul dossier et le présente à des financeurs adaptés à votre projet."
             cta="Estimer mon financement"
+            ctaHref="/simulateur-location-financiere"
             origine={`Article · ${article.nav}`}
           />
         </div>

@@ -92,6 +92,7 @@ export default function BlogHub() {
             title="Prêt à financer votre équipement ?"
             lede="Déposez un devis : un seul dossier, présenté à des financeurs adaptés à votre projet."
             cta="Estimer mon financement"
+            ctaHref="/simulateur-location-financiere"
             origine={"Blog"}
             flush
           />

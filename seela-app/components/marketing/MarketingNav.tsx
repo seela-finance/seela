@@ -120,7 +120,7 @@ export default function MarketingNav() {
                 </span>
               </Link>
             ) : (
-              <Link className="btn btn--ink btn--sm" href="/auth"><BtnGauge />Estimer mon financement</Link>
+              <Link className="btn btn--ink btn--sm" href="/simulateur-location-financiere"><BtnGauge />Estimer mon financement</Link>
             )}
           </div>
 
@@ -156,7 +156,7 @@ export default function MarketingNav() {
             {userEmail ? (
               <Link className="btn btn--ink" href="/app/dashboard" onClick={closeMenu}>Ouvrir l&apos;application</Link>
             ) : (
-              <Link className="btn btn--ink" href="/auth" onClick={closeMenu}>Estimer mon financement</Link>
+              <Link className="btn btn--ink" href="/simulateur-location-financiere" onClick={closeMenu}>Estimer mon financement</Link>
             )}
           </div>
         )}
