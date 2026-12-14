@@ -179,8 +179,8 @@ function ProcessingSection({ requests }: { requests: RequestRow[] }) {
           <Link
             key={r.id}
             href={`/app/offres/${r.id}`}
-            className="flex items-center gap-6 px-5 py-4 transition-colors hover:bg-[var(--paper)]"
-            style={{ background: '#fff', borderBottom: isLast ? 'none' : '1px solid var(--line)', display: 'flex' }}
+            className="flex flex-wrap sm:flex-nowrap items-center gap-x-6 gap-y-3 px-5 py-4 transition-colors hover:bg-[var(--paper)]"
+            style={{ background: '#fff', borderBottom: isLast ? 'none' : '1px solid var(--line)' }}
           >
             {/* Ref + date */}
             <div className="shrink-0 w-32">
@@ -194,7 +194,7 @@ function ProcessingSection({ requests }: { requests: RequestRow[] }) {
             </div>
 
             {/* Leaser + amount */}
-            <div className="shrink-0 text-right w-44">
+            <div className="shrink-0 sm:text-right sm:w-44">
               <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
                 {selectedOffer ? financeurKind(selectedOffer.leaser_name) : '—'}
               </p>
@@ -204,12 +204,12 @@ function ProcessingSection({ requests }: { requests: RequestRow[] }) {
             </div>
 
             {/* Progress */}
-            <div className="shrink-0 w-48">
+            <div className="shrink-0 sm:w-48">
               <MiniProgress status={r.status} />
             </div>
 
             {/* Arrow */}
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0" style={{ color: 'var(--line-strong)' }}>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0 hidden sm:block" style={{ color: 'var(--line-strong)' }}>
               <path d="M4 2l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Link>
