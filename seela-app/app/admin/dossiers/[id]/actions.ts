@@ -84,7 +84,7 @@ export async function validateOfferAction(_: ActionState, form: FormData): Promi
           if (form.get('force') !== '1' || forceNote.length < 3) {
             throw new WorkflowError(`Pièces manquantes : ${pieceLabels(missing)}. Cochez « Transmettre quand même » et indiquez un motif pour passer outre.`)
           }
-          await logAdminEvent(admin, { action: 'Transmission malgré des pièces manquantes', requestId, after: { pieces: missing }, note: forceNote })
+          await logAdminEvent(admin, { action: 'Transmission malgré des pièces manquantes', requestId, after: { pieces: missing.map(r => r.key) }, note: forceNote })
         }
       }
     }

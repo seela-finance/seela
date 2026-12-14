@@ -13,6 +13,12 @@ import { DealStageSelect, NewDealButton } from '@/components/admin/crm/CrmForms'
 import LemlistCard from '@/components/admin/crm/LemlistCard'
 import PartnerCard from '@/components/admin/partner/PartnerCard'
 import PiecesSection from '@/components/admin/PiecesSection'
+import ProfilePublishForm from '@/components/admin/ProfilePublishForm'
+import ActivityCard from '@/components/ActivityCard'
+import { saveActivityAdminAction } from '@/app/admin/pieces-actions'
+import { loadCompanyPieces } from '@/lib/pieces-store'
+import { pieceChecklist } from '@/lib/pieces'
+import { profileState } from '@/lib/profile'
 import { can } from '@/lib/admin-roles'
 import { LeadStatusControl } from '@/components/admin/crm/PrepipeForms'
 import { LEAD_SIGNAL_LABEL } from '@/lib/crm-prepipe'
@@ -93,6 +99,11 @@ export default async function CrmCompanyPage({ params }: { params: Promise<{ id:
     userIds.length && `profile_id.in.(${userIds.join(',')})`,
   ].filter(Boolean).join(',')
   const { data: events } = await db.from('admin_events').select('id, admin_id, action, note, created_at').or(orFilters).order('created_at', { ascending: false }).limit(100)
+  // Étape affichée au client dans « Mon profil »
+  const profile = profileState(
+    pieceChecklist({ creation_year: c.creation_year }, await loadCompanyPieces(db, c.id), 'dossier'),
+    { profile_reviewed_at: (c as { profile_reviewed_at?: string | null }).profile_reviewed_at ?? null, profile_criteria: (c as { profile_criteria?: string[] | null }).profile_criteria ?? null },
+  )
   const timeline = buildTimeline((activitiesRes.data ?? []) as ActivityRow[], (events ?? []) as AdminEventRow[])
 
   const stage = isLifecycleStage(c.lifecycle_stage) ? c.lifecycle_stage : 'prospect'
@@ -185,9 +196,27 @@ export default async function CrmCompanyPage({ params }: { params: Promise<{ id:
           {c.partner_enabled != null && (
             <PartnerCard companyId={c.id} enabled={!!c.partner_enabled} canEdit={can(admin.role, 'decide_requests')} />
           )}
-          {/* Pièces du dossier (docs/pieces-et-compte.md) : déposées par le client dans « Mon compte », contrôlées ici */}
+          {/* Profil (lot 3) : ce que voit le client dans « Mon profil », l'analyse publiée et l'activité */}
           <section className="ev-card overflow-hidden">
-            <div className="px-5 py-3" style={{ borderBottom: '1px solid var(--line)' }}><h2 className="ev-kicker">Pièces du dossier</h2></div>
+            <div className="px-5 py-3" style={{ borderBottom: '1px solid var(--line)' }}><h2 className="ev-kicker">Profil du client</h2></div>
+            <ProfilePublishForm
+              companyId={c.id}
+              step={profile.step}
+              reviewedAt={(c as { profile_reviewed_at?: string | null }).profile_reviewed_at ?? null}
+              criteria={(c as { profile_criteria?: string[] | null }).profile_criteria ?? []}
+              canEdit={can(admin.role, 'decide_requests')}
+            />
+          </section>
+          <ActivityCard
+            activity={{ description: c.description ?? null, headcount: c.headcount ?? null, main_clients: (c as { main_clients?: string | null }).main_clients ?? null, seasonality: (c as { seasonality?: string | null }).seasonality ?? null }}
+            action={saveActivityAdminAction}
+            companyId={c.id}
+            canEdit={can(admin.role, 'add_notes')}
+            footnote="Visible et modifiable par le client dans « Mon profil »."
+          />
+          {/* Pièces du profil : déposées par le client dans « Mon profil », contrôlées ici */}
+          <section className="ev-card overflow-hidden">
+            <div className="px-5 py-3" style={{ borderBottom: '1px solid var(--line)' }}><h2 className="ev-kicker">Pièces du profil</h2></div>
             <PiecesSection
               db={db}
               companyId={c.id}

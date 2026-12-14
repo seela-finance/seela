@@ -2,13 +2,21 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import TopActions from '@/components/TopActions'
 import PieceRow from '@/components/PieceRow'
+import ProfileHero from '@/components/ProfileHero'
+import ActivityCard from '@/components/ActivityCard'
 import ContactForm from './ContactForm'
+import { saveActivityAction } from './actions'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient, isServiceRoleConfigured } from '@/lib/supabase/admin'
 import { loadAccount } from '@/lib/account'
 import { loadCompanyPieces } from '@/lib/pieces-store'
-import { pieceChecklist, pieceProgress, SENSITIVE_RETENTION_DAYS } from '@/lib/pieces'
+import { pieceChecklist, SENSITIVE_RETENTION_DAYS, type ChecklistRow, type PieceGroup } from '@/lib/pieces'
+import { profileState, type CompanyActivity, type ProfileReview } from '@/lib/profile'
+import { fetchRegistry } from '@/lib/company-registry'
 import { RS } from '@/lib/status'
+
+// Le dépôt d'une pièce attend sa lecture par Claude (quelques secondes)
+export const maxDuration = 60
 
 function Card({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -22,7 +30,10 @@ function Card({ title, right, children }: { title: string; right?: React.ReactNo
   )
 }
 
-// « Mon compte » (docs/pieces-et-compte.md) : la société (lecture), les pièces à fournir et leur état, les coordonnées.
+type ProfileRow = CompanyActivity & ProfileReview & { partner_enabled: boolean | null; address: string | null }
+
+// « Mon profil » (cadrage plateforme, lot 3) : la fiche de la société, remplie une fois et valable pour tous ses
+// dossiers. Jauge et étapes en haut, « À faire », puis les blocs : identité, pièces, comptes, banque, activité.
 export default async function ComptePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -34,83 +45,128 @@ export default async function ComptePage() {
   const { data: contactRow } = await supabase.from('contacts').select('job_title').eq('user_id', user.id).maybeSingle()
   const jobTitle = (contactRow as { job_title?: string | null } | null)?.job_title ?? ''
 
-  let partner = false
-  let dossierRows: ReturnType<typeof pieceChecklist> = []
-  let contractRows: ReturnType<typeof pieceChecklist> = []
-  let progress = { done: 0, total: 0 }
+  let profile: ProfileRow | null = null
+  let rows: ChecklistRow[] = []
+  let contractRows: ChecklistRow[] = []
+  let registry: Awaited<ReturnType<typeof fetchRegistry>> | null = null
   if (company && db) {
-    const [{ data: row }, docs, { data: requests }] = await Promise.all([
-      db.from('companies').select('partner_enabled').eq('id', company.id).maybeSingle(),
+    const [{ data: row, error }, docs, { data: requests }, reg] = await Promise.all([
+      db.from('companies').select('partner_enabled, address, description, headcount, main_clients, seasonality, profile_reviewed_at, profile_criteria').eq('id', company.id).maybeSingle(),
       loadCompanyPieces(db, company.id),
       db.from('financing_requests').select('status').eq('company_id', company.id),
+      fetchRegistry(company.siren),
     ])
-    partner = !!(row as { partner_enabled?: boolean | null } | null)?.partner_enabled
+    // Avant la migration du lot 3 : les colonnes de l'activité manquent, on lit le reste
+    const fallback = error ? (await db.from('companies').select('partner_enabled, address, description, headcount').eq('id', company.id).maybeSingle()).data : null
+    profile = { main_clients: null, seasonality: null, profile_reviewed_at: null, profile_criteria: null, ...((row ?? fallback) as Partial<ProfileRow> | null) } as ProfileRow
+    registry = reg
     const statuses = (requests ?? []).map(r => r.status as string)
     // Pièce d'identité et RIB : demandés seulement une fois le financeur d'accord
     const contractPhase = statuses.some(s => s === RS.leaser_confirmed || s === RS.active)
-    dossierRows = pieceChecklist(company, docs, 'dossier')
+    rows = pieceChecklist(company, docs, 'dossier')
     contractRows = contractPhase ? pieceChecklist(company, docs, 'contrat') : []
-    progress = pieceProgress(company, docs, 'dossier')
+  }
+  const partner = !!profile?.partner_enabled
+  const state = profileState(rows, profile)
+  const reg = registry?.status === 'ok' ? registry.company : null
+  const director = reg?.directors.find(d => d.kind === 'person') ?? reg?.directors[0] ?? null
+  const identity: [string, string | null, boolean?][] = company ? [
+    ['Raison sociale', company.name],
+    ['SIREN', company.siren, true],
+    ['Forme · NAF', [company.legal_form, company.naf_code ?? reg?.nafCode].filter(Boolean).join(' · ') || null],
+    ['Adresse', profile?.address ?? reg?.address ?? null],
+    ['Création', company.creation_year ? String(company.creation_year) : null],
+    ['Dirigeant', director ? [director.name, director.role?.toLowerCase()].filter(Boolean).join(', ') : null],
+  ] : []
+
+  const identityCard = company && (
+    <Card title="Identité" right={<span className="text-xs" style={{ color: 'var(--ink-3)' }}>Registre des entreprises</span>}>
+      <dl className="divide-y divide-[var(--line)]">
+        {identity.map(([k, v, mono]) => (
+          <div key={k} className="grid grid-cols-[120px_1fr] gap-4 px-4 sm:px-5 py-2.5 text-sm">
+            <dt style={{ color: 'var(--ink-3)' }}>{k}</dt>
+            <dd className={mono ? 'ev-mono' : ''} style={{ color: v ? 'var(--ink)' : 'var(--ink-3)' }}>{v ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="px-4 sm:px-5 py-2.5 text-xs" style={{ color: 'var(--ink-3)', borderTop: '1px solid var(--line)' }}>
+        Une erreur ? Écrivez-nous à contact@everlease.fr.
+      </p>
+    </Card>
+  )
+
+  const groupCard = (group: PieceGroup, title: string) => {
+    const list = rows.filter(r => r.group === group)
+    if (list.length === 0) return null
+    const done = list.filter(r => r.status === 'validee' || r.status === 'dispensee').length
+    return (
+      <Card key={group} title={title} right={<span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>{done} / {list.length}</span>}>
+        <ul className="divide-y divide-[var(--line)]">
+          {list.map(row => <PieceRow key={row.key} row={row} companyId={company!.id} mode="status" />)}
+        </ul>
+      </Card>
+    )
   }
 
   return (
     <div>
       <div className="h-12 flex items-center px-4 sm:px-6 border-b whitespace-nowrap overflow-hidden" style={{ borderColor: 'var(--line)', background: 'var(--surface)' }}>
-        <span className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Mon compte</span>
+        <span className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Mon profil</span>
         <TopActions />
       </div>
 
-      <div className="px-4 sm:px-8 py-6 sm:py-8 max-w-3xl space-y-6">
-        <div>
-          <h1 className="ev-display" style={{ fontSize: 24, color: 'var(--ink)' }}>Mon compte</h1>
-          <p className="text-sm mt-0.5" style={{ color: 'var(--ink-3)' }}>Votre société, les pièces de votre dossier et vos coordonnées.</p>
+      <div className="px-4 sm:px-8 py-6 sm:py-8 max-w-6xl space-y-4">
+        <div className="mb-2">
+          <h1 className="ev-display" style={{ fontSize: 28, color: 'var(--ink)' }}>Mon profil</h1>
+          <p className="text-sm mt-1" style={{ color: 'var(--ink-3)' }}>La fiche de votre société. Elle sert à tous vos dossiers de financement.</p>
         </div>
 
-        <Card title="Société">
-          {company ? (
-            <dl className="divide-y divide-[var(--line)]">
-              {[
-                ['Raison sociale', company.name],
-                ['SIREN', company.siren],
-                ['Forme juridique', company.legal_form],
-                ['Année de création', company.creation_year ? String(company.creation_year) : null],
-              ].map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-4 px-4 sm:px-5 py-2.5 text-sm">
-                  <dt style={{ color: 'var(--ink-3)' }}>{k}</dt>
-                  <dd className={k === 'SIREN' ? 'ev-mono' : ''} style={{ color: v ? 'var(--ink)' : 'var(--ink-3)' }}>{v ?? '—'}</dd>
-                </div>
-              ))}
-              <div className="px-4 sm:px-5 py-2.5 text-xs" style={{ color: 'var(--ink-3)' }}>
-                Ces informations viennent du registre des entreprises. Une erreur ? Écrivez-nous à contact@everlease.fr.
-              </div>
-            </dl>
-          ) : (
+        {!company && (
+          <Card title="Société">
             <div className="px-4 sm:px-5 py-6 text-sm" style={{ color: 'var(--ink-3)' }}>
               Votre société n’est pas encore renseignée. <Link href="/app/onboarding" className="underline" style={{ color: 'var(--ink)' }}>Compléter mon inscription</Link>
             </div>
-          )}
-        </Card>
-
-        {company && !partner && (
-          <Card title="Pièces du dossier" right={progress.total > 0 ? <span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>{progress.done}/{progress.total} validées</span> : null}>
-            <p className="px-4 sm:px-5 pt-3 text-xs" style={{ color: 'var(--ink-3)', lineHeight: 1.6 }}>
-              Votre conseiller les vérifie avant de présenter votre dossier aux financeurs. Elles ne sont demandées qu’une fois et servent à tous vos dossiers.
-            </p>
-            <ul className="divide-y divide-[var(--line)]">
-              {dossierRows.map(row => <PieceRow key={row.kind} row={row} companyId={company.id} />)}
-            </ul>
           </Card>
         )}
 
-        {company && !partner && contractRows.length > 0 && (
-          <Card title="Mise en place du contrat">
-            <p className="px-4 sm:px-5 pt-3 text-xs" style={{ color: 'var(--ink-3)', lineHeight: 1.6 }}>
-              Le financeur a accepté votre dossier. Ces deux pièces servent à établir le contrat et sont effacées de nos serveurs {SENSITIVE_RETENTION_DAYS} jours après sa mise en place.
-            </p>
-            <ul className="divide-y divide-[var(--line)]">
-              {contractRows.map(row => <PieceRow key={row.kind} row={row} companyId={company.id} />)}
-            </ul>
-          </Card>
+        {company && partner && identityCard}
+
+        {company && !partner && (
+          <>
+            <ProfileHero state={state} />
+            <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr] items-start">
+              <div className="grid gap-4 min-w-0">
+                {state.toDo.length > 0 && (
+                  <Card title="À faire" right={<span className="ev-tag ev-tag--warning"><span className="ev-tag__dot" />À compléter</span>}>
+                    <ul className="divide-y divide-[var(--line)]">
+                      {state.toDo.map(row => <PieceRow key={row.key} row={row} companyId={company.id} mode="todo" />)}
+                    </ul>
+                  </Card>
+                )}
+                {groupCard('societe', 'Pièces société')}
+                {groupCard('comptes', 'Comptes')}
+                {contractRows.length > 0 && (
+                  <Card title="Mise en place du contrat">
+                    <p className="px-4 sm:px-5 pt-3 text-xs" style={{ color: 'var(--ink-3)', lineHeight: 1.6 }}>
+                      Le financeur a accepté votre dossier. Ces deux pièces servent à établir le contrat et sont effacées de nos serveurs {SENSITIVE_RETENTION_DAYS} jours après sa mise en place.
+                    </p>
+                    <ul className="divide-y divide-[var(--line)]">
+                      {contractRows.map(row => <PieceRow key={row.key} row={row} companyId={company.id} />)}
+                    </ul>
+                  </Card>
+                )}
+              </div>
+              <div className="grid gap-4 min-w-0">
+                {identityCard}
+                <ActivityCard
+                  activity={{ description: profile?.description ?? null, headcount: profile?.headcount ?? null, main_clients: profile?.main_clients ?? null, seasonality: profile?.seasonality ?? null }}
+                  action={saveActivityAction}
+                  footnote="Renseignée par notre équipe après votre appel. Vous pouvez la corriger."
+                />
+                {groupCard('banque', 'Banque')}
+              </div>
+            </div>
+          </>
         )}
 
         <Card title="Vos coordonnées">
