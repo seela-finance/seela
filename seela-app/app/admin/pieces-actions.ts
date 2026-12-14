@@ -8,6 +8,7 @@ import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAG
 import { isPieceKind, PIECE_INFO } from '@/lib/pieces'
 import { dispensePiece, reviewPiece } from '@/lib/pieces-store'
 import { emailClientPieceRefused, sendEmail } from '@/lib/email'
+import { ActivityError, parseActivity, parseCriteria } from '@/lib/profile'
 
 export type PieceReviewState = { ok: boolean; message: string } | null
 
@@ -53,15 +54,60 @@ export async function dispensePieceAction(_: PieceReviewState, form: FormData): 
   if (!can(admin.role, 'decide_requests')) return { ok: false, message: 'Votre rôle ne permet pas cette action.' }
   if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
   const companyId = field(form, 'companyId'), kind = field(form, 'kind'), note = field(form, 'note')
+  const year = /^\d{4}$/.test(field(form, 'year')) ? Number(field(form, 'year')) : null
   if (!isUuid(companyId) || !isPieceKind(kind)) return { ok: false, message: 'Pièce inconnue.' }
   if (note.length < 3) return { ok: false, message: 'Indiquez pourquoi cette pièce n’est pas requise.' }
   try {
-    await dispensePiece(createAdminClient(), companyId, kind, admin.userId, note)
-    await logAdminEvent(admin, { action: 'Pièce dispensée', after: { company_id: companyId, piece: kind }, note })
+    await dispensePiece(createAdminClient(), companyId, kind, admin.userId, note, year)
+    await logAdminEvent(admin, { action: 'Pièce dispensée', after: { company_id: companyId, piece: kind, year }, note })
     refresh(companyId)
-    return { ok: true, message: `${PIECE_INFO[kind].label} : dispense enregistrée.` }
+    return { ok: true, message: `${PIECE_INFO[kind].label}${year ? ` ${year}` : ''} : dispense enregistrée.` }
   } catch (err) {
     console.error('[pièces]', err)
     return { ok: false, message: 'Enregistrement impossible, réessayez.' }
+  }
+}
+
+/** Publier l'analyse du profil : étape 3 pour le client, et 4 si des types de financeur sont cochés. */
+export async function publishProfileAction(_: PieceReviewState, form: FormData): Promise<PieceReviewState> {
+  const admin = await requireAdmin()
+  if (!can(admin.role, 'decide_requests')) return { ok: false, message: 'Votre rôle ne permet pas cette action.' }
+  if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
+  const companyId = field(form, 'companyId')
+  if (!isUuid(companyId)) return { ok: false, message: 'Société introuvable.' }
+  const withdraw = field(form, 'withdraw') === '1'
+  const criteria = withdraw ? [] : parseCriteria(form)
+  try {
+    const { error } = await createAdminClient().from('companies').update(withdraw
+      ? { profile_reviewed_at: null, profile_reviewed_by: null, profile_criteria: null }
+      : { profile_reviewed_at: new Date().toISOString(), profile_reviewed_by: admin.userId, profile_criteria: criteria }).eq('id', companyId)
+    if (error) throw new Error(error.message)
+    await logAdminEvent(admin, { action: withdraw ? 'Analyse du profil retirée' : 'Analyse du profil publiée', after: { company_id: companyId, criteria } })
+    refresh(companyId)
+    return { ok: true, message: withdraw ? 'Analyse retirée du profil du client.' : criteria.length ? 'Publié : le client voit les types de financeur cochés.' : 'Publié : le client voit que son profil est analysé.' }
+  } catch (err) {
+    console.error('[profil]', err)
+    return { ok: false, message: 'Publication impossible : la migration du lot 3 est-elle appliquée ?' }
+  }
+}
+
+/** Activité de la société, renseignée après l'appel. */
+export async function saveActivityAdminAction(_: PieceReviewState, form: FormData): Promise<PieceReviewState> {
+  const admin = await requireAdmin()
+  if (!can(admin.role, 'add_notes')) return { ok: false, message: 'Votre rôle ne permet pas cette action.' }
+  if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
+  const companyId = field(form, 'companyId')
+  if (!isUuid(companyId)) return { ok: false, message: 'Société introuvable.' }
+  try {
+    const activity = parseActivity(form)
+    const { error } = await createAdminClient().from('companies').update(activity).eq('id', companyId)
+    if (error) throw new Error(error.message)
+    await logAdminEvent(admin, { action: 'Activité de la société modifiée', after: { company_id: companyId, ...activity } })
+    refresh(companyId)
+    return { ok: true, message: 'Activité enregistrée.' }
+  } catch (err) {
+    if (err instanceof ActivityError) return { ok: false, message: err.message }
+    console.error('[profil]', err)
+    return { ok: false, message: 'Enregistrement impossible : la migration du lot 3 est-elle appliquée ?' }
   }
 }

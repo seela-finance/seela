@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { test as setup, expect } from '@playwright/test'
 import { AUTH_DIR, CONTEXT_FILE, stagingAdmin, stateFile, testEmail, type Role, type RunContext } from './support/staging'
+import { requiredSlots } from '../lib/pieces'
 
 // Crée les comptes éphémères du run (mots de passe aléatoires, jamais écrits ni affichés)
 // et un leaser de test réservé au client du run, puis connecte chaque compte par la vraie page /auth.
@@ -94,12 +95,14 @@ setup('comptes et leaser de test sur staging', async ({ browser }) => {
 
   // Pièces du dossier validées pour le client du run : le parcours principal transmet au financeur sans dérogation
   const { data: clientContact } = await db.from('contacts').select('company_id').eq('user_id', users.client.id).single()
-  for (const kind of ['kbis', 'liasse', 'situation']) {
+  const { data: clientCompany } = await db.from('companies').select('creation_year').eq('id', clientContact!.company_id).single()
+  for (const s of requiredSlots({ creation_year: clientCompany?.creation_year ?? null }, 'dossier')) {
     const { error } = await db.from('company_documents').insert({
-      company_id: clientContact!.company_id, kind, status: 'validee', path: `${users.client.id}/pieces/seed-${kind}.pdf`,
-      file_name: `seed-${kind}.pdf`, mime_type: 'application/pdf', size_bytes: 1, uploaded_by: users.client.id, reviewed_by: users.admin.id, reviewed_at: new Date().toISOString(),
+      company_id: clientContact!.company_id, kind: s.kind, status: 'validee', path: `${users.client.id}/pieces/seed-${s.key}.pdf`,
+      period_end: s.year ? `${s.year}-12-31` : null,
+      file_name: `seed-${s.key}.pdf`, mime_type: 'application/pdf', size_bytes: 1, uploaded_by: users.client.id, reviewed_by: users.admin.id, reviewed_at: new Date().toISOString(),
     })
-    if (error) throw new Error(`Pièce ${kind} : ${error.message}`)
+    if (error) throw new Error(`Pièce ${s.key} : ${error.message}`)
   }
 
   mkdirSync(AUTH_DIR, { recursive: true })

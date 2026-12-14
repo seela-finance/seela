@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { readContext, stagingAdmin, stateFile, type Role } from '../support/staging'
 
-// « Mon compte » et les pièces du dossier (docs/pieces-et-compte.md) : le client dépose, l'équipe refuse puis valide,
+// « Mon profil » et les pièces du profil (docs/pieces-et-compte.md, lot 3) : le client dépose, l'équipe refuse puis valide,
 // le client voit l'état et le motif. Le compte « intruder » n'a aucune pièce au départ.
 
 const SCREENS = 'test-results/screens'
@@ -24,7 +24,7 @@ async function shot(page: Page, name: string) {
   if (size) await page.setViewportSize(size)
 }
 
-test('mon compte : le client dépose une pièce, l’équipe la refuse puis la valide, le tableau de bord suit', async ({ browser }) => {
+test('mon profil : le client dépose une pièce, l’équipe la refuse puis la valide, le tableau de bord suit', async ({ browser }) => {
   test.setTimeout(240_000)
   const run = readContext()
   const db = stagingAdmin()
@@ -34,28 +34,36 @@ test('mon compte : le client dépose une pièce, l’équipe la refuse puis la v
 
   await test.step('tableau de bord : la bannière compte les pièces manquantes', async () => {
     await client.goto('/app/dashboard')
-    await expect(client.getByText(/Pièces du dossier : 0\/3/)).toBeVisible()
+    await expect(client.getByText(/Pièces du dossier : 0\/6/)).toBeVisible()
     await client.getByRole('link', { name: 'Déposer mes pièces' }).click()
     await expect(client).toHaveURL(/\/app\/compte$/)
   })
 
-  await test.step('mon compte : société en lecture, trois pièces à déposer, dépôt du Kbis', async () => {
-    await expect(client.getByRole('heading', { name: 'Mon compte' })).toBeVisible()
-    await expect(client.getByText('À déposer')).toHaveCount(3)
-    await shot(client, '40-mon-compte')
-    await client.getByLabel('Déposer : Extrait Kbis').setInputFiles({ name: 'kbis.pdf', mimeType: 'application/pdf', buffer: PDF })
-    await expect(client.getByText('En vérification')).toBeVisible({ timeout: 30_000 })
-    await expect(client.getByText('kbis.pdf')).toBeVisible()
-    const { data: docs } = await db.from('company_documents').select('kind, status, path').eq('company_id', companyId)
+  const toDo = client.locator('section').filter({ has: client.getByRole('heading', { name: 'À faire' }) })
+  const societe = client.locator('section').filter({ has: client.getByRole('heading', { name: 'Pièces société' }) })
+
+  await test.step('mon profil : jauge, six éléments à faire, dépôt du Kbis lu par Claude', async () => {
+    await expect(client.getByRole('heading', { name: 'Mon profil', level: 1 })).toBeVisible()
+    await expect(client.getByText('Il reste 6 éléments à fournir, environ 12 minutes.')).toBeVisible()
+    await expect(client.getByText('0 / 6')).toBeVisible()
+    await expect(client.locator('[aria-current="step"]')).toHaveText('Profil à compléter')
+    await shot(client, '40-mon-profil')
+    await toDo.getByLabel('Déposer : Extrait Kbis').setInputFiles({ name: 'kbis.pdf', mimeType: 'application/pdf', buffer: PDF })
+    await expect(societe.getByText('En vérification')).toBeVisible({ timeout: 45_000 })
+    await expect(societe.getByText(/kbis\.pdf · lue : Lecture E2E/)).toBeVisible()
+    await expect(client.getByText('Il reste 5 éléments à fournir, environ 10 minutes.')).toBeVisible()
+    const { data: docs } = await db.from('company_documents').select('kind, status, path, ai_check').eq('company_id', companyId)
     expect(docs).toEqual([expect.objectContaining({ kind: 'kbis', status: 'en_verification', path: expect.stringMatching(new RegExp(`^companies/${companyId}/pieces/kbis-`)) })])
+    expect((docs![0].ai_check as { summary?: string } | null)?.summary).toBe('Lecture E2E : pièce lisible')
   })
 
   const admin = await pageAs(browser, 'admin')
-  await test.step('l’équipe refuse avec un motif, le client le voit et redépose', async () => {
+  await test.step('l’équipe voit la lecture de Claude, refuse avec un motif ; le client le voit et redépose', async () => {
     await admin.goto(`/admin/crm/societes/${companyId}`)
     const kbis = admin.getByRole('listitem').filter({ hasText: 'Extrait Kbis' })
     await expect(kbis.getByText('En vérification')).toBeVisible()
     await expect(kbis.getByRole('link', { name: 'kbis.pdf' })).toBeVisible()
+    await expect(kbis.getByText(/Lecture Claude/)).toBeVisible()
     await kbis.getByRole('button', { name: 'Refuser' }).click()
     await kbis.getByPlaceholder(/Motif pour le client/).fill('Document illisible, merci de scanner en PDF.')
     await kbis.getByRole('button', { name: 'Confirmer le refus' }).click()
@@ -63,14 +71,14 @@ test('mon compte : le client dépose une pièce, l’équipe la refuse puis la v
     await shot(admin, '41-admin-pieces')
 
     await client.reload()
-    const row = client.getByRole('listitem').filter({ hasText: 'Extrait Kbis' })
-    await expect(row.getByText('Refusée')).toBeVisible()
-    await expect(row.getByText('Motif : Document illisible, merci de scanner en PDF.')).toBeVisible()
-    await row.getByLabel('Déposer : Extrait Kbis').setInputFiles({ name: 'kbis-v2.pdf', mimeType: 'application/pdf', buffer: PDF })
-    await expect(row.getByText('En vérification')).toBeVisible({ timeout: 30_000 })
+    await expect(toDo.getByText('Extrait Kbis : Document illisible, merci de scanner en PDF')).toBeVisible()
+    await expect(societe.getByText('Refusée')).toBeVisible()
+    await expect(societe.getByText('Motif : Document illisible, merci de scanner en PDF.')).toBeVisible()
+    await toDo.getByLabel('Déposer : Extrait Kbis').setInputFiles({ name: 'kbis-v2.pdf', mimeType: 'application/pdf', buffer: PDF })
+    await expect(societe.getByText('En vérification')).toBeVisible({ timeout: 45_000 })
   })
 
-  await test.step('l’équipe valide, dispense la situation ; le client voit 2/3', async () => {
+  await test.step('l’équipe valide, dispense la situation ; le client voit 2/6', async () => {
     await admin.reload()
     const kbis = admin.getByRole('listitem').filter({ hasText: 'Extrait Kbis' })
     await kbis.getByRole('button', { name: 'Valider' }).click()
@@ -83,10 +91,39 @@ test('mon compte : le client dépose une pièce, l’équipe la refuse puis la v
     await expect(situation.getByText('Non requise')).toBeVisible()
 
     await client.goto('/app/dashboard')
-    await expect(client.getByText(/Pièces du dossier : 2\/3/)).toBeVisible()
+    await expect(client.getByText(/Pièces du dossier : 2\/6/)).toBeVisible()
     await client.goto('/app/compte')
-    await expect(client.getByText('2/3 validées')).toBeVisible()
+    await expect(client.getByText('2 / 6')).toBeVisible()
+    await expect(societe.getByText(/valable jusqu'au/)).toBeVisible()
     await expect(client.getByText('Non requise')).toBeVisible()
+  })
+
+  await test.step('l’équipe renseigne l’activité et publie l’analyse ; le client corrige l’activité', async () => {
+    await admin.reload()
+    const activity = admin.locator('section').filter({ has: admin.getByRole('heading', { name: 'Activité', exact: true }) })
+    await activity.getByRole('button', { name: 'Modifier' }).click()
+    await activity.getByLabel('Description').fill('Boulangerie, deux points de vente')
+    await activity.getByLabel('Effectif (salariés)').fill('14')
+    await activity.getByRole('button', { name: 'Enregistrer l’activité' }).click()
+    await expect(activity.getByText('Activité enregistrée.')).toBeVisible()
+    const profil = admin.locator('section').filter({ has: admin.getByRole('heading', { name: 'Profil du client' }) })
+    await expect(profil.getByText(/étape 1 · Profil à compléter/)).toBeVisible()
+    await profil.getByLabel('Banque').check()
+    await profil.getByRole('button', { name: 'Publier l’analyse' }).click()
+    await expect(profil.getByText('Publié : le client voit les types de financeur cochés.')).toBeVisible()
+    const { data: co } = await db.from('companies').select('profile_criteria, headcount').eq('id', companyId).single()
+    expect(co).toMatchObject({ profile_criteria: ['banque'], headcount: 14 })
+
+    await client.reload()
+    const mine = client.locator('section').filter({ has: client.getByRole('heading', { name: 'Activité', exact: true }) })
+    await expect(mine.getByText('Boulangerie, deux points de vente')).toBeVisible()
+    await expect(mine.getByText('14 salariés')).toBeVisible()
+    // Profil incomplet : l'étape 4 n'apparaît pas encore, même publiée
+    await expect(client.getByText(/correspond aux critères/)).toHaveCount(0)
+    await mine.getByRole('button', { name: 'Modifier' }).click()
+    await mine.getByLabel('Saisonnalité').fill('Pic en décembre')
+    await mine.getByRole('button', { name: 'Enregistrer l’activité' }).click()
+    await expect(mine.getByText('Pic en décembre')).toBeVisible()
   })
 
   await test.step('la transmission d’un dossier sans pièces exige une dérogation motivée', async () => {
@@ -98,7 +135,7 @@ test('mon compte : le client dépose une pièce, l’équipe la refuse puis la v
       request_id: req!.id, leaser_name: run.leaser.name, monthly_payment: 155, duration_months: 36, status: 'client_confirmed', selected: true,
     }).select('id').single()
     await admin.goto(`/admin/dossiers/${req!.id}`)
-    await expect(admin.getByText('Pièces manquantes : Liasse fiscale')).toBeVisible()
+    await expect(admin.getByText(/Pièces manquantes : .*Liasse fiscale \d{4}/).first()).toBeVisible()
     await admin.getByRole('button', { name: 'Transmettre quand même' }).click()
     await expect(admin.getByText(/Cochez « Transmettre quand même »/)).toBeVisible()
     const { data: still } = await db.from('offers').select('status').eq('id', offer!.id).single()

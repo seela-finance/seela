@@ -7,6 +7,8 @@ import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
 import { isAcceptedPiecePath, isPieceKind, PIECE_INFO } from '@/lib/pieces'
 import { registerPiece, removeOwnPiece } from '@/lib/pieces-store'
 import { emailTeamPieceDeposited, sendEmail } from '@/lib/email'
+import { readAndStorePiece } from '@/lib/piece-reader'
+import { ActivityError, parseActivity } from '@/lib/profile'
 
 export type PieceActionResult = { ok: true } | { ok: false; message: string }
 const FAIL: PieceActionResult = { ok: false, message: 'Enregistrement impossible, réessayez.' }
@@ -25,7 +27,7 @@ async function me() {
  * Le fichier est déjà dans le bucket privé, sous le dossier du client (RLS du stockage) : on enregistre la pièce
  * et on prévient l'équipe. Le chemin doit rester sous `companies/<société>/pieces/` (ou l'ancien `<user>/pieces/`).
  */
-export async function registerPieceAction(input: { kind: string; path: string; fileName: string; mimeType: string; size: number }): Promise<PieceActionResult> {
+export async function registerPieceAction(input: { kind: string; year?: number | null; path: string; fileName: string; mimeType: string; size: number }): Promise<PieceActionResult> {
   try {
     const ctx = await me()
     if (!ctx) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
@@ -35,9 +37,15 @@ export async function registerPieceAction(input: { kind: string; path: string; f
     if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(input.mimeType)) return { ok: false, message: 'Format non supporté (PDF, JPG ou PNG).' }
     if (!(input.size > 0 && input.size <= MAX_DOCUMENT_BYTES)) return { ok: false, message: 'Fichier trop volumineux (20 Mo max).' }
 
-    await registerPiece(ctx.db, {
-      company_id: ctx.companyId, kind: input.kind, path: input.path,
+    const year = input.kind === 'liasse' && Number.isInteger(input.year) && input.year! > 1990 && input.year! < 2100 ? input.year! : null
+    const piece = await registerPiece(ctx.db, {
+      company_id: ctx.companyId, kind: input.kind, path: input.path, period_end: year ? `${year}-12-31` : null,
       file_name: String(input.fileName ?? '').slice(0, 200) || null, mime_type: input.mimeType, size_bytes: Math.round(input.size), uploaded_by: ctx.user.id,
+    })
+    // Claude lit la pièce tout de suite (bonne pièce, bonne société, bonne période) ; sans effet bloquant
+    const { data: co } = await ctx.db.from('companies').select('siren').eq('id', ctx.companyId).maybeSingle()
+    await readAndStorePiece(ctx.db, { id: piece.id, path: input.path, mimeType: input.mimeType }, {
+      kind: input.kind, year, companyName: ctx.companyName, siren: (co as { siren?: string | null } | null)?.siren ?? null, today: new Date().toISOString().slice(0, 10),
     })
     // Une liasse déposée : le score et l'analyse crédit savent que les comptes sont là
     if (input.kind === 'liasse') await ctx.db.from('companies').update({ financial_docs_uploaded: true }).eq('id', ctx.companyId)
@@ -65,5 +73,23 @@ export async function removePieceAction(id: string): Promise<PieceActionResult> 
   } catch (err) {
     console.error('[compte pièce]', err)
     return FAIL
+  }
+}
+
+/** Le client corrige l'activité de sa société (renseignée par l'équipe après l'appel). */
+export async function saveActivityAction(_: { ok: boolean; message: string } | null, form: FormData): Promise<{ ok: boolean; message: string } | null> {
+  try {
+    const ctx = await me()
+    if (!ctx) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
+    if (!ctx.companyId) return { ok: false, message: 'Indiquez d’abord votre entreprise.' }
+    const activity = parseActivity(form)
+    const { error } = await ctx.db.from('companies').update(activity).eq('id', ctx.companyId)
+    if (error) throw new Error(error.message)
+    revalidatePath('/app/compte')
+    return { ok: true, message: 'Activité enregistrée.' }
+  } catch (err) {
+    if (err instanceof ActivityError) return { ok: false, message: err.message }
+    console.error('[profil activité]', err)
+    return { ok: false, message: 'Enregistrement impossible, réessayez.' }
   }
 }
