@@ -110,7 +110,10 @@ export default function PiecesCard({ companyId, rows, canEdit, title }: { compan
           <li key={row.key} className="px-4 py-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>{row.label}</p>
+                <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                  {row.label}
+                  {row.tier !== 'requis' && <span className="ml-2 text-xs font-normal" style={{ color: 'var(--ink-3)' }}>{row.tier === 'bonus' ? 'en plus' : 'hors liste'}</span>}
+                </p>
                 <p className="text-xs" style={{ color: 'var(--ink-3)' }}>
                   {row.previewUrl ? (
                     <a href={row.previewUrl} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--ink-2)' }}>{row.doc?.file_name ?? 'Ouvrir le fichier'}</a>
@@ -126,7 +129,7 @@ export default function PiecesCard({ companyId, rows, canEdit, title }: { compan
               <span className={`${TAG[row.status]} shrink-0`}><span className="ev-tag__dot" />{PIECE_STATUS_LABEL[row.status]}</span>
             </div>
             {canEdit && row.doc && row.status !== 'dispensee' && <ReviewForm row={row} companyId={companyId} />}
-            {canEdit && row.status === 'a_deposer' && <DispenseForm row={row} companyId={companyId} />}
+            {canEdit && row.status === 'a_deposer' && row.tier === 'requis' && <DispenseForm row={row} companyId={companyId} />}
           </li>
         ))}
       </ul>

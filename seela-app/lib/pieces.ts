@@ -27,9 +27,9 @@ export const PIECE_INFO: Record<PieceKind, PieceInfo> = {
   kbis: { label: 'Extrait Kbis', hint: 'De moins de 3 mois', why: 'Les financeurs vérifient que la société existe et qui la dirige.', phase: 'dossier', group: 'societe', sensitive: false, validityMonths: 3 },
   statuts: { label: 'Statuts signés', hint: 'Dernière version à jour', why: 'Ils précisent qui peut engager la société.', phase: 'dossier', group: 'societe', sensitive: false, validityMonths: null },
   liasse: { label: 'Liasse fiscale', hint: 'Bilan et compte de résultat', why: 'Vos derniers comptes montrent l’activité et la rentabilité de la société.', phase: 'dossier', group: 'comptes', sensitive: false, validityMonths: null },
-  situation: { label: 'Situation comptable intermédiaire', hint: 'De moins de 6 mois', why: 'Votre dernier exercice est clos depuis plus de 6 mois : les financeurs veulent voir l’année en cours.', phase: 'dossier', group: 'comptes', sensitive: false, validityMonths: 6 },
+  situation: { label: 'Situation comptable intermédiaire', hint: 'De moins de 6 mois', why: 'Elle montre l’année en cours, quand vos derniers comptes datent de plusieurs mois.', phase: 'dossier', group: 'comptes', sensitive: false, validityMonths: 6 },
   previsionnel: { label: 'Prévisionnel', hint: 'Sur 2 ou 3 ans', why: 'Sans comptes clos, le prévisionnel montre ce que la société prévoit.', phase: 'dossier', group: 'comptes', sensitive: false, validityMonths: null },
-  releves: { label: 'Relevés des 3 derniers mois', hint: 'Compte principal de la société', why: 'Ils montrent les encaissements réguliers de la société.', phase: 'dossier', group: 'banque', sensitive: false, validityMonths: 3 },
+  releves: { label: 'Relevés des 3 derniers mois', hint: 'Compte principal de la société', why: 'Ils montrent des encaissements réguliers et rassurent le financeur.', phase: 'dossier', group: 'banque', sensitive: false, validityMonths: 3 },
   identite: { label: 'Pièce d’identité du dirigeant', hint: 'Carte d’identité ou passeport, recto verso', why: 'Le financeur en a besoin pour établir le contrat.', phase: 'contrat', group: 'contrat', sensitive: true, validityMonths: null },
   rib: { label: 'RIB', hint: 'Compte prélevé pour les loyers', why: 'Il sert au prélèvement des loyers.', phase: 'contrat', group: 'contrat', sensitive: true, validityMonths: null },
 }
@@ -116,28 +116,48 @@ export type PieceSlot = { key: string; kind: PieceKind; year: number | null }
 const slot = (kind: PieceKind, year: number | null = null): PieceSlot => ({ key: year ? `${kind}-${year}` : kind, kind, year })
 
 /**
- * Pièces attendues pour une phase (cadrage plateforme, lot 3). Hypothèse : exercice clos au 31/12. Les deux
- * dernières liasses, une situation intermédiaire passé le 30 juin, les relevés des trois derniers mois. Une jeune
- * société remplace ses comptes par un prévisionnel. L'équipe peut dispenser une pièce.
+ * Dernier exercice dont la liasse existe. Hypothèse : clôture au 31/12, liasse déposée début mai. De janvier à
+ * avril, la dernière liasse disponible est souvent celle de l'avant-dernier exercice, sauf si le client a déjà
+ * déposé la plus récente.
  */
-export function requiredSlots(company: PieceCompany, phase: PiecePhase, now = new Date()): PieceSlot[] {
-  if (phase === 'contrat') return [slot('identite'), slot('rib')]
-  if (isYoungCompany(company, now)) return [slot('kbis'), slot('statuts'), slot('previsionnel'), slot('releves')]
+export function latestLiasseYear(docs: PieceDoc[] = [], now = new Date()): number {
   const lastClosed = now.getUTCFullYear() - 1
-  const years = [lastClosed, lastClosed - 1].filter(y => company.creation_year == null || y >= company.creation_year)
-  const afterJune = now.getUTCMonth() >= 6
-  return [slot('kbis'), slot('statuts'), ...years.map(y => slot('liasse', y)), ...(afterJune ? [slot('situation')] : []), slot('releves')]
+  if (now.getUTCMonth() >= 4) return lastClosed
+  return liveDocs(docs).some(d => d.kind === 'liasse' && yearOf(d) === lastClosed) ? lastClosed : lastClosed - 1
 }
 
-/** Natures attendues (sans doublon), pour les appels qui ne distinguent pas les exercices. */
+/**
+ * Pièces nécessaires (décision de Louis du 14/12/2026, pour alléger le profil) : la dernière liasse, ou le
+ * prévisionnel pour une jeune société. Elles seules comptent dans la jauge et bloquent la transmission. Kbis et
+ * statuts ne sont plus demandés : l'identité vient du registre, et l'équipe les demande au cas par cas (lot 4).
+ */
+export function requiredSlots(company: PieceCompany, phase: PiecePhase, now = new Date(), docs: PieceDoc[] = []): PieceSlot[] {
+  if (phase === 'contrat') return [slot('identite'), slot('rib')]
+  if (isYoungCompany(company, now)) return [slot('previsionnel')]
+  return [slot('liasse', latestLiasseYear(docs, now))]
+}
+
+/** Pièces en plus, qui aident à obtenir un accord : situation intermédiaire, relevés, liasse précédente. Jamais bloquantes. */
+export function bonusSlots(company: PieceCompany, now = new Date(), docs: PieceDoc[] = []): PieceSlot[] {
+  if (isYoungCompany(company, now)) return [slot('releves')]
+  const previous = latestLiasseYear(docs, now) - 1
+  const withPrevious = company.creation_year == null || previous >= company.creation_year
+  return [slot('situation'), slot('releves'), ...(withPrevious ? [slot('liasse', previous)] : [])]
+}
+
+/** Natures nécessaires (sans doublon), pour les appels qui ne distinguent pas les exercices. */
 export function requiredPieces(company: PieceCompany, phase: PiecePhase, now = new Date()): PieceKind[] {
   return [...new Set(requiredSlots(company, phase, now).map(s => s.kind))]
 }
+
+/** `requis` : compte dans la jauge et bloque la transmission. `bonus` : aide à obtenir un accord. `autre` : déposée hors liste. */
+export type PieceTier = 'requis' | 'bonus' | 'autre'
 
 export type ChecklistRow = {
   key: string
   kind: PieceKind
   year: number | null
+  tier: PieceTier
   label: string
   hint: string
   why: string
@@ -205,13 +225,13 @@ function matchSlots(slots: PieceSlot[], docs: PieceDoc[]): Map<string, PieceDoc>
   return found
 }
 
-function rowFor(s: PieceSlot, doc: PieceDoc | null, now: Date): ChecklistRow {
+function rowFor(s: PieceSlot, tier: PieceTier, doc: PieceDoc | null, now: Date): ChecklistRow {
   const info = PIECE_INFO[s.kind]
   const validUntil = doc && doc.status === 'validee' ? pieceValidUntil(doc) : null
   const expired = validUntil != null && validUntil < now.toISOString().slice(0, 10)
   const base = (doc && (PIECE_STATUSES as readonly string[]).includes(doc.status) ? doc.status : 'a_deposer') as PieceRowStatus
   return {
-    key: s.key, kind: s.kind, year: s.year,
+    key: s.key, kind: s.kind, year: s.year, tier,
     label: s.year ? `${info.label} ${s.year}` : info.label,
     hint: s.year ? `Exercice ${s.year} : bilan et compte de résultat` : info.hint,
     why: info.why, group: info.group,
@@ -220,30 +240,35 @@ function rowFor(s: PieceSlot, doc: PieceDoc | null, now: Date): ChecklistRow {
   }
 }
 
-/** Une ligne par pièce attendue, avec son état. Les pièces déposées hors liste (ex. liasse d'une jeune société) s'ajoutent. */
+/** Une ligne par pièce nécessaire, puis en plus, avec son état. Les pièces déposées hors liste (Kbis, statuts…) s'ajoutent. */
 export function pieceChecklist(company: PieceCompany, docs: PieceDoc[], phase: PiecePhase, now = new Date()): ChecklistRow[] {
-  const slots = requiredSlots(company, phase, now)
+  const required = requiredSlots(company, phase, now, docs)
+  const bonus = phase === 'dossier' ? bonusSlots(company, now, docs) : []
+  const slots = [...required, ...bonus]
   const found = matchSlots(slots, docs)
   const used = new Set([...found.values()].map(d => d.id))
-  const requiredKinds = new Set(slots.map(s => s.kind))
-  const extra = [...latestByKind(docs).values()]
-    .filter(d => !used.has(d.id) && isPieceKind(d.kind) && PIECE_INFO[d.kind].phase === phase && !requiredKinds.has(d.kind as PieceKind))
-    .map(d => slot(d.kind as PieceKind, d.kind === 'liasse' ? yearOf(d) : null))
-  return [...slots.map(s => rowFor(s, found.get(s.key) ?? null, now)), ...extra.map(s => rowFor(s, latestByKind(docs).get(s.kind) ?? null, now))]
+  const listedKinds = new Set(slots.map(s => s.kind))
+  const latest = latestByKind(docs)
+  const extra = [...latest.values()]
+    .filter(d => !used.has(d.id) && isPieceKind(d.kind) && PIECE_INFO[d.kind].phase === phase && !listedKinds.has(d.kind as PieceKind))
+    .map(d => slot(d.kind as PieceKind))
+  return [
+    ...required.map(s => rowFor(s, 'requis', found.get(s.key) ?? null, now)),
+    ...bonus.map(s => rowFor(s, 'bonus', found.get(s.key) ?? null, now)),
+    ...extra.map(s => rowFor(s, 'autre', latest.get(s.kind) ?? null, now)),
+  ]
 }
 
 const isDone = (r: ChecklistRow) => r.status === 'validee' || r.status === 'dispensee'
 
-/** Pièces attendues de la phase `dossier` qui ne sont ni validées (et à jour) ni dispensées : elles bloquent la transmission. */
+/** Pièces nécessaires de la phase `dossier` qui ne sont ni validées (et à jour) ni dispensées : elles bloquent la transmission. */
 export function missingForTransmission(company: PieceCompany, docs: PieceDoc[], now = new Date()): ChecklistRow[] {
-  const keys = new Set(requiredSlots(company, 'dossier', now).map(s => s.key))
-  return pieceChecklist(company, docs, 'dossier', now).filter(r => keys.has(r.key) && !isDone(r))
+  return pieceChecklist(company, docs, 'dossier', now).filter(r => r.tier === 'requis' && !isDone(r))
 }
 
-/** « 2 pièces sur 3 » : jauge du profil, bannière du tableau de bord, suivi du partenaire. */
+/** « 1 pièce sur 1 » : jauge du profil, bannière du tableau de bord, suivi du partenaire. Pièces nécessaires seulement. */
 export function pieceProgress(company: PieceCompany, docs: PieceDoc[], phase: PiecePhase, now = new Date()): { done: number; total: number } {
-  const keys = new Set(requiredSlots(company, phase, now).map(s => s.key))
-  const rows = pieceChecklist(company, docs, phase, now).filter(r => keys.has(r.key))
+  const rows = pieceChecklist(company, docs, phase, now).filter(r => r.tier === 'requis')
   return { done: rows.filter(isDone).length, total: rows.length }
 }
 
