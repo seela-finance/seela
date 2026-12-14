@@ -47,12 +47,11 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await admin.goto('/admin')
       await admin.getByRole('link', { name: 'Nouveau dossier' }).click()
       await expect(admin.getByRole('heading', { name: 'Nouveau dossier' })).toBeVisible()
-      await admin.getByLabel('SIREN').fill(siren)
-      await admin.getByLabel('Prénom et nom').fill('Marie Test')
-      await admin.getByLabel('Email').fill(run.users.assisted.email)
-      await admin.getByLabel('Matériel').fill('Four mixte et chambre de pousse')
-      await admin.getByLabel('Montant HT').fill('140 000')
-      await admin.getByLabel('Durée souhaitée').selectOption('60')
+      await admin.getByLabel('SIREN', { exact: true }).fill(siren)
+      await admin.getByLabel('Prénom et nom', { exact: true }).fill('Marie Test')
+      await admin.getByLabel('Email', { exact: true }).fill(run.users.assisted.email)
+      await admin.getByLabel('Matériel', { exact: true }).fill('Four mixte et chambre de pousse')
+      await admin.getByLabel('Montant HT', { exact: true }).fill('140 000')
       // Au-delà de 100 000 € HT : situation cochée d'office, ses pièces s'ajoutent à la liste
       await expect(admin.getByRole('checkbox', { name: /Montant supérieur à 100 000/ })).toBeChecked()
       await expect(admin.getByTestId('pieces-prevues')).toContainText('Plan de financement')
@@ -99,6 +98,9 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await shot(client, '42-invitation-dossier-assiste')
       await client.getByRole('button', { name: 'Accéder à mon dossier' }).click()
       await expect(client).toHaveURL(new RegExp(`/app/offres/${requestId}$`), { timeout: 30_000 })
+      // Sans société, le client rejoint celle du dossier
+      const { data: contacts } = await db.from('contacts').select('company_id').eq('user_id', run.users.assisted.id)
+      expect(contacts).toEqual([expect.objectContaining({ company_id: companyId })])
       await expect(client.getByText(/Il reste 4 pièces à déposer/)).toBeVisible()
       await expect(client.getByTestId('progression')).toHaveText('1 / 5')
       // Le parcours de saisie et la soumission directe sont fermés à un dossier préparé par l'équipe

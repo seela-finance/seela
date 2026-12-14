@@ -164,7 +164,8 @@ export async function invitedCompany(): Promise<InvitedCompany | null> {
     if (!ctx) return null
     const { data } = await ctx.db.from('financing_requests')
       .select('company_id, client_joined_at, companies ( id, name, siren, legal_form, address, creation_year )')
-      .eq('user_id', ctx.user.id).not('partner_company_id', 'is', null).not('client_joined_at', 'is', null)
+            // Dossier monté par un distributeur, ou préparé par notre équipe (lot 4)
+      .eq('user_id', ctx.user.id).or('partner_company_id.not.is.null,assisted_at.not.is.null').not('client_joined_at', 'is', null)
       .order('client_joined_at', { ascending: false }).limit(1)
     const row = (data?.[0] ?? null) as unknown as { companies: InvitedCompany | null } | null
     return row?.companies ?? null

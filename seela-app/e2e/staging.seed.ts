@@ -130,4 +130,7 @@ setup('comptes et leaser de test sur staging', async ({ browser }) => {
     await ctx.storageState({ path: stateFile(role) })
     await ctx.close()
   }
+  // La première connexion passe par l'onboarding, qui rattache le compte à une fiche provisoire (domaine de l'email,
+  // partagée entre les runs) : le client du dossier assisté repart sans société
+  await db.from('contacts').update({ company_id: null }).eq('user_id', users.assisted.id)
 })
