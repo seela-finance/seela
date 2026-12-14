@@ -99,7 +99,7 @@ const NAV_MAIN = [
 const NAV_ACCOUNT = {
   href: '/app/compte',
   activeOn: '/app/compte',
-  label: 'Mon compte',
+  label: 'Mon profil',
   badge: false,
   plus: false,
   icon: (

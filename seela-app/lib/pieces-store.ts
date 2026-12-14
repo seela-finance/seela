@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { PieceDoc, PieceKind, PieceStatus } from '@/lib/pieces'
 
-export const PIECE_COLUMNS = 'id, kind, status, path, file_name, review_note, created_at, reviewed_at, deleted_at'
+export const PIECE_COLUMNS = 'id, kind, status, path, file_name, review_note, created_at, reviewed_at, deleted_at, period_end, valid_until, ai_check'
 
 /** Pièces d'une société, les plus anciennes d'abord (lib/pieces.ts garde la dernière de chaque nature). */
 export async function loadCompanyPieces(db: SupabaseClient, companyId: string): Promise<PieceDoc[]> {
@@ -18,6 +18,8 @@ export async function loadCompanyPieces(db: SupabaseClient, companyId: string): 
 /** Enregistre un dépôt (fichier déjà dans le bucket, sous le dossier du client). */
 export async function registerPiece(db: SupabaseClient, values: {
   company_id: string; kind: PieceKind; path: string; file_name: string | null; mime_type: string | null; size_bytes: number | null; uploaded_by: string; request_id?: string | null
+  /** Liasse : fin de l'exercice attendu, corrigée ensuite par la lecture de Claude. */
+  period_end?: string | null
 }): Promise<PieceDoc> {
   const { data, error } = await db.from('company_documents').insert({ ...values, status: 'en_verification' }).select(PIECE_COLUMNS).single()
   if (error) throw new Error(`Pièce : enregistrement impossible (${error.message})`)
@@ -34,9 +36,9 @@ export async function reviewPiece(db: SupabaseClient, id: string, status: Exclud
 }
 
 /** Dispense d'une pièce requise (pas de fichier) : la transmission n'est plus bloquée par elle. */
-export async function dispensePiece(db: SupabaseClient, companyId: string, kind: PieceKind, reviewer: string, note: string): Promise<void> {
+export async function dispensePiece(db: SupabaseClient, companyId: string, kind: PieceKind, reviewer: string, note: string, year: number | null = null): Promise<void> {
   const { error } = await db.from('company_documents').insert({
-    company_id: companyId, kind, status: 'dispensee', path: null, uploaded_by: null, reviewed_by: reviewer, reviewed_at: new Date().toISOString(), review_note: note,
+    company_id: companyId, kind, period_end: year ? `${year}-12-31` : null, status: 'dispensee', path: null, uploaded_by: null, reviewed_by: reviewer, reviewed_at: new Date().toISOString(), review_note: note,
   })
   if (error) throw new Error(`Pièce : dispense impossible (${error.message})`)
 }

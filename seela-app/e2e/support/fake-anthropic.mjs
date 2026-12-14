@@ -27,6 +27,20 @@ export const CREDIT_MEMO = {
   placement: { financeur_recommande: null, strategie: 'Présenter au financeur éligible une fois les comptes reçus.' },
 }
 
+// Lecture d'une pièce déposée (lot 3) : pièce lisible, aucun problème signalé
+export const PIECE_READING = {
+  detected_kind: null, company_name: 'Société E2E', siren: null, document_date: null, period_end: null,
+  summary: 'Lecture E2E : pièce lisible', issues: [],
+}
+
+const toolName = body => {
+  try {
+    return JSON.parse(body).tools?.[0]?.name ?? null
+  } catch {
+    return null
+  }
+}
+
 const isCreditAnalyst = body => {
   try {
     return JSON.stringify(JSON.parse(body).system ?? '').includes('analyste crédit')
@@ -42,6 +56,13 @@ createServer((req, res) => {
     res.setHeader('content-type', 'application/json')
     if (req.method === 'GET') return res.end('{"ok":true}')
     const credit = isCreditAnalyst(body)
+    if (toolName(body) === 'enregistrer_lecture') {
+      return res.end(JSON.stringify({
+        id: 'msg_e2e', type: 'message', role: 'assistant', model: 'fake',
+        content: [{ type: 'tool_use', id: 'toolu_e2e_lecture', name: 'enregistrer_lecture', input: PIECE_READING }],
+        stop_reason: 'tool_use', stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 },
+      }))
+    }
     res.end(JSON.stringify({
       id: 'msg_e2e',
       type: 'message',
