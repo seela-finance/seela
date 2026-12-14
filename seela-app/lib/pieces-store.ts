@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { PieceDoc, PieceKind, PieceStatus } from '@/lib/pieces'
 
-export const PIECE_COLUMNS = 'id, kind, status, path, file_name, review_note, created_at, reviewed_at, deleted_at, period_end, valid_until, ai_check'
+export const PIECE_COLUMNS = 'id, kind, status, path, file_name, review_note, created_at, reviewed_at, deleted_at, period_end, valid_until, ai_check, request_piece_id'
 
 /** Pièces d'une société, les plus anciennes d'abord (lib/pieces.ts garde la dernière de chaque nature). */
 export async function loadCompanyPieces(db: SupabaseClient, companyId: string): Promise<PieceDoc[]> {
@@ -17,7 +17,7 @@ export async function loadCompanyPieces(db: SupabaseClient, companyId: string): 
 
 /** Enregistre un dépôt (fichier déjà dans le bucket, sous le dossier du client). */
 export async function registerPiece(db: SupabaseClient, values: {
-  company_id: string; kind: PieceKind; path: string; file_name: string | null; mime_type: string | null; size_bytes: number | null; uploaded_by: string; request_id?: string | null
+  company_id: string; kind: PieceKind; path: string; file_name: string | null; mime_type: string | null; size_bytes: number | null; uploaded_by: string; request_id?: string | null; request_piece_id?: string | null
   /** Liasse : fin de l'exercice attendu, corrigée ensuite par la lecture de Claude. */
   period_end?: string | null
 }): Promise<PieceDoc> {

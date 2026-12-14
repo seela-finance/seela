@@ -27,4 +27,5 @@ export const CONTENT_UPDATED = {
   solutions: '2026-12-10',
   sectors: '2026-12-10',
   metiers: '2026-12-10',
+  simulateur: '2026-12-15',
 } as const

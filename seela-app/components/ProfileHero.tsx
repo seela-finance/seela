@@ -3,7 +3,7 @@ import { PROFILE_STEPS, type ProfileState } from '@/lib/profile'
 const ARC = 251.4
 
 /** Jauge d'Aurore : arc gris, arc cobalt rempli, aiguille encre de -90° à +90°. */
-function Gauge({ value, size }: { value: number; size: number }) {
+export function Gauge({ value, size }: { value: number; size: number }) {
   const v = Math.max(0, Math.min(1, value))
   return (
     <svg viewBox="0 0 200 118" width={size} aria-hidden="true">

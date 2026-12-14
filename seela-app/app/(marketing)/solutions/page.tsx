@@ -90,6 +90,7 @@ export default function SolutionsHub() {
             title="Pas sûr du bon financement ?"
             lede="Déposez un devis : everlease analyse votre besoin et prépare votre dossier pour des financeurs adaptés."
             cta="Estimer mon financement"
+            ctaHref="/simulateur-location-financiere"
             origine={"Page Solutions"}
             flush
           />

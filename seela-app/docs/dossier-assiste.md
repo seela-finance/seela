@@ -1,0 +1,34 @@
+# Lot 4 · Dossier assisté
+
+Maquette validée par Louis le 14/12/2026. Après l'appel, l'équipe crée le dossier du client dans `/admin`, le client reçoit un lien, ne dépose que ce qui manque, et le dossier part tout seul quand la dernière pièce est validée.
+
+## Parcours
+
+1. **Création** (`/admin/dossiers/nouveau`, droit `decide_requests`) : SIREN (lecture du registre public), contact, besoin (matériel, montant HT, durée), devis reçu, situations, pièces en plus, responsable, lien de l'affaire HubSpot. Deux boutons : « Créer sans inviter » et « Créer et inviter le client ».
+2. **Invitation** : email « Votre dossier est prêt » avec la liste des pièces à déposer et un lien personnel (`/invitation/<jeton>`, 30 jours, un seul usage). Le client crée son espace avec l'email invité et rejoint la société du dossier.
+3. **Dépôt** (`/app/offres/<id>`) : tant que le dossier est en préparation, la page montre la jauge, « À faire », « Pour renforcer » et les pièces reçues. Le parcours `/app/nouveau` et la route de soumission refusent un dossier assisté.
+4. **Validation** : sur la fiche admin, l'équipe valide, refuse (email avec lien vers le dossier), retire une demande, demande une pièce de plus ou dépose un fichier reçu par email (validé d'office).
+5. **Complétude** : à la validation (ou dispense, retrait, dépôt par l'équipe) qui rend le dossier complet, il passe de `draft` à `submitted`, avec `completed_at`, puis le matching et l'analyse crédit tournent. Le client reçoit l'email « Dossier complet ».
+
+## Pièces
+
+- **Profil** : la pièce nécessaire du profil (dernière liasse, ou prévisionnel pour une jeune société), lue dans les pièces de la société, sert aussi aux dossiers suivants.
+- **Dossier** (`request_pieces`) : le devis, puis les pièces des situations, puis les ajouts de l'équipe (avec un motif montré au client). Une pièce propre au dossier (devis, plan de financement, facture d'origine, photos…, `perRequest` dans `lib/pieces.ts`) se rattache à son document par `company_documents.request_piece_id` et ne remplit jamais le profil. Une pièce du profil demandée par l'équipe (Kbis, situation…) se lit dans le profil.
+- **Situations** : montant au-delà de 100 000 € HT et société de moins de deux ans sont cochés d'office ; lease-back, occasion et caution à la main.
+
+## Relances
+
+- Relance 1 à J+2 ouvrés, relance 2 à J+5 ouvrés, à 9 h (cron `/api/cron/relances-dossiers`, 8 h UTC du lundi au vendredi). Chaque action du client (ouverture de l'espace, dépôt) repousse la suivante. Deux au plus.
+- Seulement pour un dossier assisté invité, en préparation, avec quelque chose à déposer, sans pause (`reminders_paused_at`). Les anciennes demandes n'ont ni `assisted_at` ni `invited_at` : aucune relance ne peut partir sur elles, et la migration ne remplit rien.
+- La relance 2 propose de répondre à l'email avec ses disponibilités (pas de lien d'agenda).
+
+## Hors périmètre
+
+- Pas de lecture IA du devis à la création (montant et matériel saisis par l'équipe).
+- Pas d'email dédié pour une pièce périmée : ce qui manque est couvert par les relances.
+- HubSpot : lien vers l'affaire seulement, pas de synchronisation (lot 6).
+- Pièces par financeur : repoussées.
+
+## Mise en prod
+
+La migration `20261215100000_dossier_assiste.sql` passe **avant** le code : `PIECE_COLUMNS` lit `company_documents.request_piece_id`.

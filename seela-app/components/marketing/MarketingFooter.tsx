@@ -28,6 +28,7 @@ export default function MarketingFooter() {
           <div className="foot__col">
             <div className="foot__lbl">Financement</div>
             <Link href="/solutions">Tous les financements</Link>
+            <Link href="/simulateur-location-financiere">Simulateur de loyer</Link>
             {PILLARS.map((p) => (
               <Link key={p.slug} href={`/${p.slug}`}>{PILLAR_LABELS[p.slug] ?? p.metaTitle}</Link>
             ))}

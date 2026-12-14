@@ -2,14 +2,18 @@
 // et ce qu'il manque avant de transmettre un dossier au financeur. Règles décidées avec Louis le 24/11/2026.
 // Sans dépendance serveur : testable. Lecture et écriture en base : lib/pieces-store.ts.
 
-export const PIECE_KINDS = ['kbis', 'liasse', 'situation', 'statuts', 'previsionnel', 'releves', 'identite', 'rib'] as const
+export const PIECE_KINDS = [
+  'kbis', 'liasse', 'situation', 'statuts', 'previsionnel', 'releves', 'identite', 'rib',
+  // Propres à un dossier (lot 4, lib/dossier.ts) : demandées selon sa situation ou par l'équipe
+  'devis', 'plan_financement', 'cv_dirigeant', 'apport', 'facture_origine', 'inscriptions', 'photos', 'caution_identite', 'caution_comptes', 'autre',
+] as const
 export type PieceKind = (typeof PIECE_KINDS)[number]
 
 /** `dossier` : le profil de la société, avant transmission. `contrat` : après l'accord du financeur, pour la mise en place. */
 export type PiecePhase = 'dossier' | 'contrat'
 
 /** Bloc de « Mon profil » où la pièce s'affiche. */
-export type PieceGroup = 'societe' | 'comptes' | 'banque' | 'contrat'
+export type PieceGroup = 'societe' | 'comptes' | 'banque' | 'contrat' | 'dossier'
 
 type PieceInfo = {
   label: string
@@ -21,6 +25,8 @@ type PieceInfo = {
   sensitive: boolean
   /** Durée de validité en mois à partir de la date de la pièce ; null : pas de péremption. */
   validityMonths: number | null
+  /** Pièce propre à un dossier (rattachée à la pièce demandée), jamais au profil de la société. */
+  perRequest?: boolean
 }
 
 export const PIECE_INFO: Record<PieceKind, PieceInfo> = {
@@ -32,6 +38,16 @@ export const PIECE_INFO: Record<PieceKind, PieceInfo> = {
   releves: { label: 'Relevés des 3 derniers mois', hint: 'Compte principal de la société', why: 'Ils montrent des encaissements réguliers et rassurent le financeur.', phase: 'dossier', group: 'banque', sensitive: false, validityMonths: 3 },
   identite: { label: 'Pièce d’identité du dirigeant', hint: 'Carte d’identité ou passeport, recto verso', why: 'Le financeur en a besoin pour établir le contrat.', phase: 'contrat', group: 'contrat', sensitive: true, validityMonths: null },
   rib: { label: 'RIB', hint: 'Compte prélevé pour les loyers', why: 'Il sert au prélèvement des loyers.', phase: 'contrat', group: 'contrat', sensitive: true, validityMonths: null },
+  devis: { label: 'Devis ou facture pro forma', hint: 'Au nom de la société', why: 'Le financeur finance exactement ce qui figure sur le devis.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  plan_financement: { label: 'Plan de financement', hint: 'Comment l’ensemble du projet est financé', why: 'Pour un montant important, le financeur veut voir comment tout le projet est financé.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  cv_dirigeant: { label: 'CV du dirigeant', hint: 'Parcours et expérience', why: 'Sans historique de la société, le financeur regarde l’expérience de son dirigeant.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  apport: { label: 'Apport et financements obtenus', hint: 'Apport personnel, prêts accordés', why: 'Ils montrent que le projet est déjà soutenu.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  facture_origine: { label: 'Facture d’origine ou expertise du matériel', hint: 'Avec la date d’achat', why: 'Le financeur vérifie la valeur du matériel et son âge.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  inscriptions: { label: 'État des inscriptions', hint: 'Gages et nantissements, au greffe', why: 'Le matériel ne doit pas déjà servir de garantie à un autre prêteur.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  photos: { label: 'Photos et numéros de série', hint: 'Une photo par machine, plaque visible', why: 'Elles identifient le matériel repris par le financeur.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  caution_identite: { label: 'Pièce d’identité de la caution', hint: 'Carte d’identité ou passeport, recto verso', why: 'Le financeur identifie la personne qui se porte caution.', phase: 'dossier', group: 'dossier', sensitive: true, validityMonths: null, perRequest: true },
+  caution_comptes: { label: 'Revenus de la caution', hint: 'Dernier avis d’imposition ou comptes', why: 'Le financeur vérifie que la caution peut s’engager.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
+  autre: { label: 'Pièce demandée', hint: 'Demandée par notre équipe', why: 'Notre équipe en a besoin pour votre dossier.', phase: 'dossier', group: 'dossier', sensitive: false, validityMonths: null, perRequest: true },
 }
 
 /** Temps estimé pour déposer une pièce, affiché au client. */
@@ -85,6 +101,8 @@ export type PieceDoc = {
   period_end?: string | null
   valid_until?: string | null
   ai_check?: PieceCheck | null
+  /** Pièce propre à un dossier : la pièce demandée à laquelle elle répond. */
+  request_piece_id?: string | null
 }
 
 export type PieceCompany = { creation_year: number | null }
@@ -113,7 +131,7 @@ export function isYoungCompany(company: PieceCompany, now = new Date()): boolean
 /** Une pièce attendue. Les liasses sont attendues par exercice (`year`). */
 export type PieceSlot = { key: string; kind: PieceKind; year: number | null }
 
-const slot = (kind: PieceKind, year: number | null = null): PieceSlot => ({ key: year ? `${kind}-${year}` : kind, kind, year })
+export const slot = (kind: PieceKind, year: number | null = null): PieceSlot => ({ key: year ? `${kind}-${year}` : kind, kind, year })
 
 /**
  * Dernier exercice dont la liasse existe. Hypothèse : clôture au 31/12, liasse déposée début mai. De janvier à
@@ -169,6 +187,8 @@ export type ChecklistRow = {
   validUntil: string | null
   /** Ce que Claude a signalé au dépôt, à montrer au client tant que l'équipe n'a pas tranché. */
   notice: string | null
+  /** Pièce demandée pour un dossier (lot 4) : le dépôt s'y rattache, l'équipe peut retirer la demande. */
+  requestPieceId?: string | null
 }
 
 const yearOf = (d: PieceDoc) => (d.period_end ? Number(d.period_end.slice(0, 4)) : null)
@@ -194,14 +214,14 @@ export function pieceNotice(doc: PieceDoc | null): string | null {
 }
 
 /** Documents vivants, du plus récent au plus ancien. */
-function liveDocs(docs: PieceDoc[]): PieceDoc[] {
+export function liveDocs(docs: PieceDoc[]): PieceDoc[] {
   return docs.filter(d => !d.deleted_at).sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
 
-/** Dernier document vivant de chaque nature (un refus laisse la place à un nouveau dépôt). */
+/** Dernier document vivant de chaque nature du profil (un refus laisse la place à un nouveau dépôt). */
 export function latestByKind(docs: PieceDoc[]): Map<string, PieceDoc> {
   const map = new Map<string, PieceDoc>()
-  for (const d of liveDocs(docs)) if (!map.has(d.kind)) map.set(d.kind, d)
+  for (const d of liveDocs(docs)) if (!d.request_piece_id && !map.has(d.kind)) map.set(d.kind, d)
   return map
 }
 
@@ -210,7 +230,7 @@ export function latestByKind(docs: PieceDoc[]): Map<string, PieceDoc> {
  * exercice connu (anciens dépôts) prend le plus récent exercice encore libre.
  */
 function matchSlots(slots: PieceSlot[], docs: PieceDoc[]): Map<string, PieceDoc> {
-  const live = liveDocs(docs)
+  const live = liveDocs(docs).filter(d => !d.request_piece_id)
   const found = new Map<string, PieceDoc>()
   for (const s of slots) {
     const doc = s.year ? live.find(d => d.kind === s.kind && yearOf(d) === s.year) : live.find(d => d.kind === s.kind)
@@ -225,7 +245,7 @@ function matchSlots(slots: PieceSlot[], docs: PieceDoc[]): Map<string, PieceDoc>
   return found
 }
 
-function rowFor(s: PieceSlot, tier: PieceTier, doc: PieceDoc | null, now: Date): ChecklistRow {
+export function rowFor(s: PieceSlot, tier: PieceTier, doc: PieceDoc | null, now: Date): ChecklistRow {
   const info = PIECE_INFO[s.kind]
   const validUntil = doc && doc.status === 'validee' ? pieceValidUntil(doc) : null
   const expired = validUntil != null && validUntil < now.toISOString().slice(0, 10)
@@ -250,7 +270,7 @@ export function pieceChecklist(company: PieceCompany, docs: PieceDoc[], phase: P
   const listedKinds = new Set(slots.map(s => s.kind))
   const latest = latestByKind(docs)
   const extra = [...latest.values()]
-    .filter(d => !used.has(d.id) && isPieceKind(d.kind) && PIECE_INFO[d.kind].phase === phase && !listedKinds.has(d.kind as PieceKind))
+    .filter(d => !used.has(d.id) && isPieceKind(d.kind) && PIECE_INFO[d.kind].phase === phase && !PIECE_INFO[d.kind].perRequest && !listedKinds.has(d.kind as PieceKind))
     .map(d => slot(d.kind as PieceKind))
   return [
     ...required.map(s => rowFor(s, 'requis', found.get(s.key) ?? null, now)),

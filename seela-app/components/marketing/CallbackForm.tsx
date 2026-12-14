@@ -35,6 +35,9 @@ export default function CallbackForm({
   reassurance = 'Aucune carte ni RIB demandé.',
   sentSub = <>Notre équipe vous rappelle sous 24&nbsp;h ouvrées au numéro indiqué. Si vous avez déjà un devis, gardez-le sous la main.</>,
   depositLink = true,
+  submitLabel = 'Être rappelé',
+  trackEvent = 'demande_expert',
+  onSent,
 }: {
   origine: string
   /** Ancre du formulaire, cible des boutons de la page. */
@@ -48,6 +51,12 @@ export default function CallbackForm({
   sentSub?: React.ReactNode
   /** Après l'envoi, proposer de déposer un devis dans l'application (parcours client). */
   depositLink?: boolean
+  /** Libellé du bouton d'envoi. */
+  submitLabel?: string
+  /** Événement PostHog envoyé après un envoi réussi. */
+  trackEvent?: string
+  /** Appelé après un envoi réussi (le simulateur y débloque son comparatif). */
+  onSent?: () => void
 }) {
   const [f, setF] = React.useState<Fields>(EMPTY)
   const [submitted, setSubmitted] = React.useState(false)
@@ -82,8 +91,9 @@ export default function CallbackForm({
         }),
       })
       if (!res.ok) throw new Error('request failed')
-      track('demande_expert')
+      track(trackEvent)
       setSent(true)
+      onSent?.()
     } catch {
       setNetError('Une erreur est survenue. Réessayez ou écrivez-nous à contact@everlease.fr.')
     } finally {
@@ -143,7 +153,7 @@ export default function CallbackForm({
           {netError && <div className="alert" role="alert">{netError}</div>}
           <button className="btn btn--primary" type="submit" disabled={sending}>
             <BtnGauge />
-            {sending ? 'Envoi en cours…' : 'Être rappelé'}
+            {sending ? 'Envoi en cours…' : submitLabel}
           </button>
           <p className="legal" style={{ margin: 0 }}>{reassurance} Vos coordonnées servent uniquement à vous rappeler. <Link href="/confidentialite" style={{ textDecoration: 'underline' }}>Confidentialité</Link>.</p>
         </div>

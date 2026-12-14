@@ -102,7 +102,10 @@ async function joinClientCompany(db: SupabaseClient, requestId: string, userId: 
   if ((others ?? []).length > 0) return
 
   const { data: contact } = await db.from('contacts').select('id, company_id').eq('user_id', userId).maybeSingle()
-  if (contact?.company_id) return
+  if (contact?.company_id === companyId) return
+  // Une vraie société déjà choisie reste ; seule la fiche provisoire créée à l'inscription (par le domaine de
+  // l'email, sans SIREN ni onboarding terminé, sans autre compte) cède la place à la société du dossier
+  if (contact?.company_id && !(await isProvisionalCompany(db, contact.company_id, userId))) return
   const now = new Date().toISOString()
   if (contact) {
     await db.from('contacts').update({ company_id: companyId, updated_at: now }).eq('id', contact.id)
@@ -110,6 +113,14 @@ async function joinClientCompany(db: SupabaseClient, requestId: string, userId: 
     const { data: auth } = await db.auth.admin.getUserById(userId)
     await db.from('contacts').insert({ user_id: userId, email: auth.user?.email ?? null, company_id: companyId })
   }
+}
+
+async function isProvisionalCompany(db: SupabaseClient, companyId: string, userId: string): Promise<boolean> {
+  const { data: company } = await db.from('companies').select('siren, onboarding_completed').eq('id', companyId).maybeSingle()
+  const c = company as { siren: string | null; onboarding_completed: boolean | null } | null
+  if (!c || c.siren || c.onboarding_completed) return false
+  const { data: others } = await db.from('contacts').select('id').eq('company_id', companyId).not('user_id', 'is', null).neq('user_id', userId).limit(1)
+  return (others ?? []).length === 0
 }
 
 export const PARTNER_REQUEST_COLUMNS =

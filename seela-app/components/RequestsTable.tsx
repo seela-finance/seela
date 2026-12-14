@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { RS, requestStatusInfo, requestDestination } from '@/lib/status'
+import { RS, clientStatusInfo, requestDestination } from '@/lib/status'
 import { financeurKind } from '@/lib/offers'
 
 type LineItemRow = { description: string | null; selected: boolean; quantity: number | null }
@@ -17,6 +17,8 @@ type RequestRow = {
   offers?: OfferRow[]
   line_items?: LineItemRow[]
   status: string
+  /** Dossier préparé par l'équipe (lot 4) */
+  assisted_at?: string | null
   created_at: string
 }
 
@@ -47,7 +49,7 @@ export default function RequestsTable({ requests }: { requests: RequestRow[] }) 
   return (
     <tbody>
       {requests.map((r) => {
-        const cfg = requestStatusInfo(r.status)
+        const cfg = clientStatusInfo(r.status, !!r.assisted_at)
         const selOffer = r.offers?.find(o => o.selected)
 
         const firstLine = r.line_items?.find(l => l.selected)
@@ -60,7 +62,7 @@ export default function RequestsTable({ requests }: { requests: RequestRow[] }) 
         const ref = `C-${r.id.slice(0, 4).toUpperCase()}-${r.id.slice(4, 8).toUpperCase()}`
 
         const offerCount = r.offers?.length ?? 0
-        const destination = requestDestination(r.id, r.status)
+        const destination = requestDestination(r.id, r.status, !!r.assisted_at)
 
         return (
           <tr

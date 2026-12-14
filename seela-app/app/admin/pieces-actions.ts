@@ -9,6 +9,7 @@ import { isPieceKind, PIECE_INFO } from '@/lib/pieces'
 import { dispensePiece, reviewPiece } from '@/lib/pieces-store'
 import { emailClientPieceRefused, sendEmail } from '@/lib/email'
 import { ActivityError, parseActivity, parseCriteria } from '@/lib/profile'
+import { completeCompanyDossiers } from '@/lib/dossier-store'
 
 export type PieceReviewState = { ok: boolean; message: string } | null
 
@@ -25,6 +26,8 @@ export async function reviewPieceAction(_: PieceReviewState, form: FormData): Pr
   if (!can(admin.role, 'decide_requests')) return { ok: false, message: 'Votre rôle ne permet pas cette action.' }
   if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
   const id = field(form, 'pieceId'), companyId = field(form, 'companyId'), decision = field(form, 'decision'), note = field(form, 'note')
+  // Pièce d'un dossier assisté : le client la remplace depuis son dossier
+  const requestId = field(form, 'requestId')
   if (!isUuid(id) || !isUuid(companyId)) return { ok: false, message: 'Pièce introuvable.' }
   if (decision !== 'validee' && decision !== 'refusee') return { ok: false, message: 'Décision inconnue.' }
   if (decision === 'refusee' && note.length < 3) return { ok: false, message: 'Indiquez au client pourquoi la pièce est refusée.' }
@@ -34,14 +37,18 @@ export async function reviewPieceAction(_: PieceReviewState, form: FormData): Pr
     if (!doc) return { ok: false, message: 'Pièce introuvable ou déjà effacée.' }
     // Une liasse se nomme avec son exercice (« Liasse fiscale 2025 »), dans le message et l'email au client
     const base = isPieceKind(doc.kind) ? PIECE_INFO[doc.kind].label : doc.kind
-    const label = doc.kind === 'liasse' && doc.period_end ? `${base} ${doc.period_end.slice(0, 4)}` : base
+    const asked = doc.request_piece_id ? (await db.from('request_pieces').select('label').eq('id', doc.request_piece_id).maybeSingle()).data as { label: string | null } | null : null
+    const label = asked?.label ?? (doc.kind === 'liasse' && doc.period_end ? `${base} ${doc.period_end.slice(0, 4)}` : base)
     await logAdminEvent(admin, { action: decision === 'validee' ? 'Pièce validée' : 'Pièce refusée', after: { company_id: companyId, piece: doc.kind }, note: note || null })
     if (decision === 'refusee') {
       const { data: company } = await db.from('companies').select('name, contacts ( email, user_id )').eq('id', companyId).maybeSingle()
       const c = company as unknown as { name: string; contacts: { email: string | null; user_id: string | null }[] | null } | null
       const email = c?.contacts?.find(x => x.user_id && x.email)?.email
-      if (email) await sendEmail({ ...emailClientPieceRefused({ userEmail: email, companyName: c?.name ?? 'Votre société', pieceLabel: label, note }), companyId }).catch(() => null)
+      const href = isUuid(requestId) ? `${(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr').replace(/\/+$/, '')}/app/offres/${requestId}` : undefined
+      if (email) await sendEmail({ ...emailClientPieceRefused({ userEmail: email, companyName: c?.name ?? 'Votre société', pieceLabel: label, note, href }), companyId, ...(href ? { template: 'piece_a_remplacer', requestId } : {}) }).catch(() => null)
     }
+    // Une pièce validée peut compléter un dossier assisté en préparation (lot 4)
+    if (decision === 'validee') await completeCompanyDossiers(db, companyId)
     refresh(companyId)
     return { ok: true, message: decision === 'validee' ? `${label} validée.` : `${label} refusée, le client est prévenu.` }
   } catch (err) {
@@ -60,8 +67,10 @@ export async function dispensePieceAction(_: PieceReviewState, form: FormData): 
   if (!isUuid(companyId) || !isPieceKind(kind)) return { ok: false, message: 'Pièce inconnue.' }
   if (note.length < 3) return { ok: false, message: 'Indiquez pourquoi cette pièce n’est pas requise.' }
   try {
-    await dispensePiece(createAdminClient(), companyId, kind, admin.userId, note, year)
+    const db = createAdminClient()
+    await dispensePiece(db, companyId, kind, admin.userId, note, year)
     await logAdminEvent(admin, { action: 'Pièce dispensée', after: { company_id: companyId, piece: kind, year }, note })
+    await completeCompanyDossiers(db, companyId)
     refresh(companyId)
     return { ok: true, message: `${PIECE_INFO[kind].label}${year ? ` ${year}` : ''} : dispense enregistrée.` }
   } catch (err) {

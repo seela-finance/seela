@@ -39,7 +39,7 @@ export default function SectorView({ sector }: { sector: Sector }) {
             <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>{sector.h1}</h1>
             <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{sector.tagline}</p>
             <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
-              <Link className="btn btn--accent btn--lg" href="/auth">Estimer mon financement <IconArrowRight /></Link>
+              <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
           </div>
@@ -134,6 +134,9 @@ export default function SectorView({ sector }: { sector: Sector }) {
           <p className="mk-legal" style={{ marginTop: 16 }}>
             Exemples illustratifs. Montants HT, hors assurance et services. Sous réserve d&apos;acceptation du dossier par le financeur.
           </p>
+          <Link className="btn btn--secondary" href="/simulateur-location-financiere" style={{ marginTop: 20 }}>
+            Simuler le loyer de mon équipement <IconArrowRight size={14} />
+          </Link>
         </div>
       </section>
 

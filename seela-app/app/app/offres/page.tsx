@@ -243,13 +243,23 @@ export default async function OffresPage() {
     .or('partner_company_id.is.null,client_joined_at.not.is.null')
     .order('created_at', { ascending: false })
 
+  // Dossiers préparés par notre équipe (lot 4), en attente des pièces du client
+  const { data: preparingRows } = await supabase
+    .from('financing_requests')
+    .select('id, total_amount, duration_months, created_at, status, supplier_name, document_number, line_items(description, category, selected, quantity), offers(id, leaser_name:public_name, monthly_payment, selected, status)')
+    .eq('user_id', user.id)
+    .eq('status', RS.draft)
+    .not('assisted_at', 'is', null)
+    .order('created_at', { ascending: false })
+  const preparing: RequestRow[] = (preparingRows ?? []) as RequestRow[]
+
   const all: RequestRow[] = (data ?? []) as RequestRow[]
   // Action attendue du client / traitement everlease ou leaser / en attente d'offres
   const available   = all.filter(r => r.status === RS.offers_available || r.status === RS.counter_offer)
   const processing  = all.filter(r => r.status === RS.offer_selected || r.status === RS.seela_validated)
   const submitted   = all.filter(r => r.status === RS.submitted || r.status === RS.no_match)
 
-  const totalPending = all.length
+  const totalPending = all.length + preparing.length
 
   return (
     <div>
@@ -286,6 +296,16 @@ export default async function OffresPage() {
           </div>
         ) : (
           <div className="space-y-8">
+            {preparing.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-3">
+                  <h2 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>En préparation</h2>
+                  <span className="ev-tag ev-tag--warning">À compléter</span>
+                </div>
+                <RequestTable requests={preparing} ctaLabel="Compléter le dossier" href={r => `/app/offres/${r.id}`} />
+              </div>
+            )}
+
             {available.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
