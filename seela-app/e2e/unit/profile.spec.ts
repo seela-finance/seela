@@ -9,30 +9,29 @@ const doc = (kind: string, status: string, over: Partial<PieceDoc> = {}): PieceD
   id: `${kind}-${over.period_end ?? ''}`, kind, status, path: 'p', file_name: 'f.pdf', review_note: null,
   created_at: '2026-11-01T00:00:00Z', reviewed_at: null, deleted_at: null, ...over,
 })
-const all = (status = 'validee') => [
-  doc('kbis', status), doc('statuts', status), doc('liasse', status, { period_end: '2025-12-31' }),
-  doc('liasse', status, { period_end: '2024-12-31' }), doc('situation', status), doc('releves', status),
-]
+const liasse = (status: string, year = 2025) => doc('liasse', status, { period_end: `${year}-12-31` })
 const form = (o: Record<string, string | string[]>) => {
   const f = new FormData()
   for (const [k, v] of Object.entries(o)) for (const x of [v].flat()) f.append(k, x)
   return f
 }
 
-test('étapes : à compléter, complet, analysé, critères ; une pièce périmée ramène à l’étape 1', () => {
+test('étapes : à compléter, complet, analysé, critères ; seules les pièces nécessaires comptent', () => {
   const none = profileState(pieceChecklist(OLD, [], 'dossier', NOV), null)
-  expect([none.step, none.done, none.total, none.toDo.length, none.minutes]).toEqual([1, 0, 6, 6, 12])
-  const complete = pieceChecklist(OLD, all(), 'dossier', NOV)
+  expect([none.step, none.done, none.total, none.toDo.map(r => r.key), none.minutes]).toEqual([1, 0, 1, ['liasse-2025'], 2])
+  expect(none.bonus.map(r => r.key)).toEqual(['situation', 'releves', 'liasse-2024'])
+  // La liasse validée suffit : les pièces en plus manquantes ne retiennent pas le profil
+  const complete = pieceChecklist(OLD, [liasse('validee')], 'dossier', NOV)
   expect(profileState(complete, null).step).toBe(2)
   expect(profileState(complete, { profile_reviewed_at: '2026-11-20T00:00:00Z', profile_criteria: [] }).step).toBe(3)
   const four = profileState(complete, { profile_reviewed_at: '2026-11-20T00:00:00Z', profile_criteria: ['banque', 'loueur_specialise', 'BNP'] })
   expect([four.step, four.criteria]).toEqual([4, ['Banque', 'Loueur spécialisé']])
-  // Publié mais une pièce en vérification : pas encore complet
-  const waiting = pieceChecklist(OLD, [...all().slice(1), doc('kbis', 'en_verification')], 'dossier', NOV)
-  const w = profileState(waiting, { profile_reviewed_at: '2026-11-20T00:00:00Z', profile_criteria: ['banque'] })
+  // Publié mais la liasse est encore en vérification : pas encore complet
+  const w = profileState(pieceChecklist(OLD, [liasse('en_verification')], 'dossier', NOV), { profile_reviewed_at: '2026-11-20T00:00:00Z', profile_criteria: ['banque'] })
   expect([w.step, w.toDo.length]).toEqual([1, 0])
-  const expired = pieceChecklist(OLD, [...all().slice(1), doc('kbis', 'validee', { period_end: '2026-06-01' })], 'dossier', NOV)
-  expect(profileState(expired, { profile_reviewed_at: '2026-11-20T00:00:00Z', profile_criteria: ['banque'] }).step).toBe(1)
+  // Des relevés refusés restent dans « Pour renforcer », sans faire reculer le profil
+  const refused = profileState(pieceChecklist(OLD, [liasse('validee'), doc('releves', 'refusee')], 'dossier', NOV), null)
+  expect([refused.step, refused.bonus.map(r => [r.key, r.status])]).toEqual([2, [['situation', 'a_deposer'], ['releves', 'refusee'], ['liasse-2024', 'a_deposer']]])
 })
 
 test('activité et critères : champs bornés, effectif entier, types de financeur seulement', () => {

@@ -32,7 +32,9 @@ export async function reviewPieceAction(_: PieceReviewState, form: FormData): Pr
     const db = createAdminClient()
     const doc = await reviewPiece(db, id, decision, admin.userId, decision === 'refusee' ? note : note || null)
     if (!doc) return { ok: false, message: 'Pièce introuvable ou déjà effacée.' }
-    const label = isPieceKind(doc.kind) ? PIECE_INFO[doc.kind].label : doc.kind
+    // Une liasse se nomme avec son exercice (« Liasse fiscale 2025 »), dans le message et l'email au client
+    const base = isPieceKind(doc.kind) ? PIECE_INFO[doc.kind].label : doc.kind
+    const label = doc.kind === 'liasse' && doc.period_end ? `${base} ${doc.period_end.slice(0, 4)}` : base
     await logAdminEvent(admin, { action: decision === 'validee' ? 'Pièce validée' : 'Pièce refusée', after: { company_id: companyId, piece: doc.kind }, note: note || null })
     if (decision === 'refusee') {
       const { data: company } = await db.from('companies').select('name, contacts ( email, user_id )').eq('id', companyId).maybeSingle()
