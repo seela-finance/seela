@@ -89,7 +89,7 @@ export const SOLUTIONS: Solution[] = [
     nav: 'Crédit-bail',
     name: 'Crédit-bail',
     h1: "Le crédit-bail mobilier : financer votre matériel professionnel",
-    metaTitle: "Crédit-bail mobilier et matériel professionnel : définition",
+    metaTitle: "Crédit-bail mobilier et matériel pro : définition",
     metaDescription: "Crédit-bail mobilier : financez vos équipements et devenez propriétaire au terme, à une valeur résiduelle fixée d'avance. Définition, fiscalité, loyer.",
     tagline:
       "Financez votre équipement et devenez propriétaire au terme, avec une option d'achat fixée dès la signature.",
@@ -241,7 +241,7 @@ export const SOLUTIONS: Solution[] = [
     nav: 'Lease-back (cession-bail)',
     name: 'Lease-back (cession-bail)',
     h1: "Le lease-back (cession-bail) pour libérer votre trésorerie",
-    metaTitle: "Lease-back / cession-bail : libérer la trésorerie d'un actif",
+    metaTitle: "Lease-back de matériel : la cession-bail expliquée",
     metaDescription: 'Lease-back (cession-bail) : revendez un équipement déjà acheté à un financeur, relouez-le et récupérez de la trésorerie. Définition et fonctionnement.',
     tagline:
       "Vous possédez déjà un équipement ? Vendez-le à un financeur et reprenez-le en location pour récupérer du cash immédiatement.",
