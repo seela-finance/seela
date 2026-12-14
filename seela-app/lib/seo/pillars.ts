@@ -36,8 +36,7 @@ export const PILLARS: Pillar[] = [
   {
     slug: 'financement-materiel-professionnel',
     metaTitle: 'Financement de matériel professionnel',
-    metaDescription:
-      "Financez le matériel de votre entreprise sans apport : location financière, crédit-bail, LLD, lease-back. everlease présente un seul dossier à des financeurs adaptés. Estimation en ligne.",
+    metaDescription: 'Financez le matériel de votre entreprise sans apport : location financière, crédit-bail, LLD, lease-back. Un seul dossier, des financeurs adaptés.',
     kicker: 'Financement professionnel',
     h1: 'Le financement de matériel professionnel',
     standfirst:
@@ -51,7 +50,7 @@ export const PILLARS: Pillar[] = [
     body: [
       { type: 'h2', text: 'Qu’est-ce que le financement de matériel professionnel ?' },
       { type: 'p', text: "Financer son matériel, c’est payer son **usage** dans le temps plutôt que l’acheter comptant. Un organisme financeur achète l’équipement que vous avez choisi et vous le loue sur une durée déterminée (24 à 60 mois) contre un loyer mensuel. Selon la formule, vous pouvez devenir propriétaire au terme (crédit-bail) ou simplement renouveler le matériel (location, LLD)." },
-      { type: 'h2', text: 'Les solutions de financement' },
+      { type: 'h2', text: 'Quelles formes de financement locatif ?' },
       { type: 'p', text: "Il existe plusieurs formes de financement locatif, chacune adaptée à un type de besoin : la [location financière](/solutions/location-financiere) pour le matériel qui se renouvelle, le [crédit-bail](/solutions/credit-bail) pour devenir propriétaire, la [LLD](/solutions/lld) pour un loyer tout compris, le [lease-back](/solutions/leaseback) pour transformer un matériel déjà acheté en trésorerie. Notre [comparatif des solutions](/solutions) les met face à face." },
       { type: 'h2', text: 'Comment ça se passe avec everlease' },
       { type: 'p', text: "everlease n’est pas un financeur : c’est votre **intermédiaire**. Vous déposez votre devis, nous extrayons les lignes à financer, nous structurons le dossier et nous le présentons à des financeurs adaptés. Vous recevez des propositions indicatives, puis un conseiller vous accompagne jusqu’à la mise en place. On vous explique le rôle du [courtier en financement](/courtier-financement-equipement-professionnel) en détail." },
@@ -74,8 +73,7 @@ export const PILLARS: Pillar[] = [
   {
     slug: 'leasing-materiel-professionnel',
     metaTitle: 'Leasing de matériel & équipement professionnel',
-    metaDescription:
-      "Le leasing de matériel professionnel en clair : location financière, crédit-bail et LLD comparés. Financez votre équipement sans apport, en loyers déductibles. Estimation en ligne.",
+    metaDescription: 'Leasing de matériel professionnel : location financière, crédit-bail et LLD comparés. Financez votre équipement sans apport, en loyers déductibles.',
     kicker: 'Leasing professionnel',
     h1: 'Le leasing de matériel et d’équipement professionnel',
     standfirst:
@@ -119,8 +117,7 @@ export const PILLARS: Pillar[] = [
   {
     slug: 'courtier-financement-equipement-professionnel',
     metaTitle: 'Courtier en financement de matériel professionnel',
-    metaDescription:
-      "everlease, votre courtier en financement de matériel professionnel : un seul dossier présenté à plusieurs financeurs adaptés. Location financière, crédit-bail, LLD, lease-back. Estimation en ligne.",
+    metaDescription: 'everlease, courtier en financement de matériel professionnel : un seul dossier présenté à plusieurs financeurs adaptés à votre projet.',
     kicker: 'Courtier en financement',
     h1: 'Votre courtier en financement de matériel professionnel',
     standfirst:

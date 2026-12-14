@@ -44,8 +44,7 @@ export const SECTORS: Sector[] = [
     name: 'CHR (hôtellerie, café, restauration)',
     h1: "Financer les équipements de votre établissement CHR",
     metaTitle: "Financement équipement CHR : hôtel, restaurant, café",
-    metaDescription:
-      "Financez cuisine professionnelle, literie, mobilier et agencement de votre hôtel, restaurant ou café sans vider votre trésorerie. Solutions de leasing CHR adaptées à la saisonnalité.",
+    metaDescription: 'Financez cuisine pro, literie, mobilier et agencement de votre hôtel, restaurant ou café sans vider votre trésorerie. Leasing CHR adapté à la saisonnalité.',
     tagline:
       "Cuisine professionnelle, chambres, mobilier, agencement : équipez votre hôtel, restaurant ou café sans immobiliser votre trésorerie.",
     intro:
@@ -75,7 +74,7 @@ export const SECTORS: Sector[] = [
     faq: [
       { q: "Peut-on financer une cuisine professionnelle en leasing ?", a: "Oui. Une cuisine professionnelle se finance très bien en crédit-bail ou en location financière : l'organisme achète le matériel chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. En crédit-bail, vous devenez propriétaire au terme." },
       { q: "Peut-on financer la literie et l'équipement des chambres d'un hôtel ?", a: "Oui. Literie, matelas, mobilier de chambre, téléviseurs et équipements (Wi-Fi, coffres, climatisation) se financent en crédit-bail ou en location financière. Vous rénovez vos chambres en loyers mensuels déductibles, sans puiser dans votre trésorerie, et vous gardez un parc attractif pour vos clients." },
-      { q: 'Le financement CHR tient-il compte de la saisonnalité ?', a: "Selon le contrat et le partenaire financeur, des loyers modulables ou des reports d'échéance en basse saison sont possibles. Everlease présente votre dossier à des financeurs adaptés à une activité saisonnière." },
+      { q: 'Le financement CHR tient-il compte de la saisonnalité ?', a: "Selon le contrat et le partenaire financeur, des loyers modulables ou des reports d'échéance en basse saison sont possibles. everlease présente votre dossier à des financeurs adaptés à une activité saisonnière." },
       { q: "Quel équipement d'hôtel ou de restaurant peut-on financer ?", a: "Pratiquement tout actif physique : cuisine professionnelle, matériel de froid, laverie et blanchisserie, mobilier et agencement, literie et mobilier de chambre, téléviseurs et réseau Wi-Fi, ainsi que les caisses et le PMS hôtelier. Les prestations de service (installation, conseil) ne sont en général pas finançables." },
       { q: 'Je viens d\'acheter ma cuisine ou de rénover mes chambres comptant, est-ce trop tard ?', a: "Non. Le lease-back (cession-bail) vous permet de vendre un équipement déjà installé à un financeur et de le reprendre en location : vous récupérez la trésorerie immobilisée tout en continuant à l'utiliser." },
     ],
@@ -92,8 +91,7 @@ export const SECTORS: Sector[] = [
     name: 'Santé (cabinets médicaux et dentaires)',
     h1: "Financer le matériel médical de votre cabinet",
     metaTitle: "Financement matériel médical & dentaire pour cabinets",
-    metaDescription:
-      "Financez imagerie, fauteuil dentaire, autoclave et matériel de cabinet médical en crédit-bail ou location financière. Solutions adaptées à l'installation et à l'équipement des praticiens.",
+    metaDescription: "Financez imagerie, fauteuil dentaire, autoclave et matériel de cabinet en crédit-bail ou location financière, à l'installation comme au renouvellement.",
     tagline:
       "Imagerie, fauteuil dentaire, autoclave, matériel de labo : équipez votre cabinet sans mobiliser votre épargne professionnelle.",
     intro:
@@ -138,8 +136,7 @@ export const SECTORS: Sector[] = [
     name: 'BTP et construction',
     h1: "Financer le matériel et les engins de votre entreprise du BTP",
     metaTitle: "Financement matériel BTP : engins, outillage, utilitaires",
-    metaDescription:
-      "Financez engins de chantier, échafaudages, outillage et flotte utilitaire de votre entreprise du bâtiment. Leasing BTP adapté aux délais de paiement et à l'activité par chantier.",
+    metaDescription: "Financez engins, échafaudages, outillage et utilitaires de votre entreprise du bâtiment. Leasing BTP adapté aux délais de paiement et à l'activité.",
     tagline:
       "Engins, échafaudages, outillage, utilitaires : équipez vos chantiers sans assécher une trésorerie déjà sous tension.",
     intro:
@@ -184,8 +181,7 @@ export const SECTORS: Sector[] = [
     name: 'Commerce et retail (magasins)',
     h1: "Financer l'agencement et l'équipement de votre magasin",
     metaTitle: "Financement agencement & équipement de magasin",
-    metaDescription:
-      "Financez agencement, mobilier, vitrines, caisses et matériel de votre magasin sans immobiliser votre trésorerie dans les murs. Solutions de leasing retail pour ouverture et rénovation.",
+    metaDescription: 'Financez agencement, mobilier, vitrines et caisses de votre magasin sans immobiliser votre trésorerie. Leasing retail pour une ouverture ou une rénovation.',
     tagline:
       "Agencement, mobilier, vitrines, caisses : ouvrez ou rénovez votre point de vente sans bloquer la trésorerie dans vos murs.",
     intro:
@@ -276,8 +272,7 @@ export const SECTORS: Sector[] = [
     name: 'Transport et logistique',
     h1: "Financer votre flotte et vos équipements logistiques",
     metaTitle: "Financement flotte & matériel transport-logistique",
-    metaDescription:
-      "Financez flotte utilitaire, chariots élévateurs, racks et matériel d'entrepôt en LLD ou crédit-bail. Solutions de leasing transport-logistique avec entretien inclus.",
+    metaDescription: "Financez utilitaires, chariots élévateurs, racks et matériel d'entrepôt en LLD ou crédit-bail. Leasing transport et logistique, entretien inclus.",
     tagline:
       "Flotte, chariots élévateurs, racks, manutention : équipez vos tournées et vos entrepôts avec un budget mensuel maîtrisé.",
     intro:
@@ -322,8 +317,7 @@ export const SECTORS: Sector[] = [
     name: 'Boulangerie-pâtisserie',
     h1: "Financer les équipements de votre boulangerie-pâtisserie",
     metaTitle: "Financement équipement boulangerie-pâtisserie",
-    metaDescription:
-      "Financez four, pétrin, chambre froide et vitrines de votre boulangerie-pâtisserie sans vider votre trésorerie. Crédit-bail et location financière adaptés au fournil et au magasin.",
+    metaDescription: 'Financez four, pétrin, chambre froide et vitrines de votre boulangerie-pâtisserie en crédit-bail ou location financière, sans vider votre trésorerie.',
     tagline:
       "Four, pétrin, chambre froide, vitrines : équipez votre fournil et votre laboratoire sans immobiliser votre trésorerie.",
     intro:
@@ -352,7 +346,7 @@ export const SECTORS: Sector[] = [
       { q: "Peut-on financer un four de boulangerie en leasing ?", a: "Oui. Un four professionnel se finance très bien en crédit-bail : l'établissement financier l'achète chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. Au terme, vous levez l'option d'achat pour en devenir propriétaire." },
       { q: 'Crédit-bail ou location financière pour une boulangerie ?', a: "Le crédit-bail convient au matériel de fournil durable (four, pétrin, chambre froide) que vous comptez garder et posséder. La location financière est préférable pour le matériel de magasin et d'encaissement, qui se renouvelle plus vite." },
       { q: "Peut-on financer l'équipement d'un laboratoire de pâtisserie ?", a: "Oui : tempéreuses à chocolat, batteurs, laminoirs, sorbetières, étuves et froid se financent en crédit-bail ou en location financière, au même titre que le matériel de boulangerie." },
-      { q: 'Comment financer la reprise d\'une boulangerie ?', a: "Le matériel d'une boulangerie reprise peut être financé en crédit-bail, et un matériel déjà payé peut être refinancé en lease-back pour dégager de la trésorerie. Everlease prépare le dossier et le présente à des financeurs adaptés à ce type d'opération." },
+      { q: 'Comment financer la reprise d\'une boulangerie ?', a: "Le matériel d'une boulangerie reprise peut être financé en crédit-bail, et un matériel déjà payé peut être refinancé en lease-back pour dégager de la trésorerie. everlease prépare le dossier et le présente à des financeurs adaptés à ce type d'opération." },
       { q: 'Faut-il un apport pour équiper sa boulangerie ?', a: "Non, le financement locatif couvre 100 % de la valeur du matériel. Vous préservez votre trésorerie pour la matière première, les salaires et le fonds de roulement." },
     ],
     photos: {
@@ -368,8 +362,7 @@ export const SECTORS: Sector[] = [
     name: 'Salles de sport & fitness',
     h1: "Financer l'équipement de votre salle de sport",
     metaTitle: "Financement équipement salle de sport & fitness",
-    metaDescription:
-      "Financez cardio, musculation, vestiaires et matériel de récupération de votre salle de sport sans bloquer votre trésorerie. Location financière et crédit-bail adaptés au fitness.",
+    metaDescription: 'Financez cardio, musculation, vestiaires et récupération de votre salle de sport en location financière ou crédit-bail, sans bloquer votre trésorerie.',
     tagline:
       "Cardio, musculation, vestiaires : équipez votre salle sans bloquer votre trésorerie et renouvelez le parc au rythme des tendances.",
     intro:
@@ -414,8 +407,7 @@ export const SECTORS: Sector[] = [
     name: 'Sécurité & surveillance',
     h1: "Financer vos équipements de sécurité et de surveillance",
     metaTitle: "Financement vidéosurveillance & équipement de sécurité",
-    metaDescription:
-      "Financez vidéosurveillance, alarmes et contrôle d'accès sans immobiliser de capital. Location financière adaptée au déploiement multi-sites et au renouvellement d'un parc technologique.",
+    metaDescription: "Financez vidéosurveillance, alarmes et contrôle d'accès sans immobiliser de capital. Location financière adaptée au multi-sites et au renouvellement.",
     tagline:
       "Vidéosurveillance, alarmes, contrôle d'accès : déployez vos systèmes de sécurité sans immobiliser de capital, avec un parc toujours à jour.",
     intro:
@@ -443,7 +435,7 @@ export const SECTORS: Sector[] = [
     faq: [
       { q: 'Peut-on financer une installation de vidéosurveillance ?', a: "Oui. Caméras IP, enregistreurs, stockage et supervision se financent en location financière : l'organisme achète le matériel et vous le loue contre un loyer mensuel déductible, sans apport, avec la possibilité de renouveler au terme." },
       { q: 'Pourquoi la location financière pour la sécurité ?', a: "Parce que le matériel de sécurité évolue vite : la location financière finance 100 % sans engagement de rachat, ce qui permet de garder un dispositif à jour (nouvelles caméras, IA, conformité) plutôt que de rester avec un parc dépassé acheté comptant." },
-      { q: 'Un installateur de sécurité peut-il financer le matériel de ses clients ?', a: "Oui, le financement locatif est un argument commercial pour les intégrateurs : il permet de proposer au client un loyer mensuel plutôt qu'un gros décaissement. Everlease accompagne ce type de montage." },
+      { q: 'Un installateur de sécurité peut-il financer le matériel de ses clients ?', a: "Oui, le financement locatif est un argument commercial pour les intégrateurs : il permet de proposer au client un loyer mensuel plutôt qu'un gros décaissement. everlease accompagne ce type de montage." },
       { q: 'Peut-on financer un déploiement multi-sites ?', a: "Tout à fait. Un parc déployé sur plusieurs sites se finance en une seule opération locative, en loyers étalés, sans immobiliser de trésorerie site par site." },
       { q: 'Peut-on refinancer un parc de sécurité existant ?', a: "Oui, via le lease-back : vous cédez un parc déjà installé à un financeur et le reprenez en location, ce qui restaure de la trésorerie sans interrompre la protection de vos sites." },
     ],
@@ -460,8 +452,7 @@ export const SECTORS: Sector[] = [
     name: 'Audiovisuel & production',
     h1: "Financer votre matériel audiovisuel et de production",
     metaTitle: "Financement matériel audiovisuel & production",
-    metaDescription:
-      "Financez caméras, son, éclairage et matériel de post-production sans immobiliser votre trésorerie. Location financière adaptée aux studios, sociétés de production et créateurs.",
+    metaDescription: 'Financez caméras, son, éclairage et post-production sans immobiliser votre trésorerie. Location financière pour studios, producteurs et créateurs.',
     tagline:
       "Caméras, son, éclairage, drones : équipez votre studio ou votre activité de production avec un matériel toujours à la pointe.",
     intro:

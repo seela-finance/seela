@@ -23,7 +23,7 @@ export function organizationSchema() {
     url: SITE_URL,
     logo: absoluteUrl('/everlease-icon.png'),
     description:
-      "Everlease accompagne les entreprises dans le financement locatif de leurs équipements professionnels : location financière, crédit-bail, LLD, LOA et lease-back.",
+      "everlease accompagne les entreprises dans le financement locatif de leurs équipements professionnels : location financière, crédit-bail, LLD, LOA et lease-back.",
     areaServed: 'FR',
   }
 }

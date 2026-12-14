@@ -10,7 +10,7 @@ import { JsonLd, breadcrumbSchema, organizationSchema } from '@/lib/seo/jsonld'
 // seulement (plus de 10 ans, plus de 2 000 entreprises équipées).
 const TITLE = 'Qui sommes-nous : dix ans à financer des équipements'
 const DESCRIPTION =
-  "Everlease est fondé par une équipe qui finance des équipements professionnels depuis plus de dix ans. Notre parcours, ce que nous croyons, et ce que nous faisons pour votre dossier."
+  "everlease est fondé par une équipe qui finance des équipements professionnels depuis plus de dix ans. Notre parcours et ce que nous faisons pour votre dossier."
 const PATH = '/qui-sommes-nous'
 
 export const metadata: Metadata = {
@@ -45,10 +45,10 @@ export default function AboutPage() {
                 </ul>
               </div>
               <div className="ab-text">
-                <p className="ab-lead">Everlease est né d&apos;une conviction&nbsp;: financer un équipement devrait être aussi simple que signer son devis.</p>
+                <p className="ab-lead">everlease est né d&apos;une conviction&nbsp;: financer un équipement devrait être aussi simple que signer son devis.</p>
                 <p>Avant everlease, nous avons construit une société de location d&apos;équipements pour les entreprises. Elle a grandi, s&apos;est rapprochée d&apos;un loueur indépendant, puis a été cédée.</p>
                 <p>Pendant ces années, nous avons monté des dossiers, et nous en avons instruit. Nous savons ce qu&apos;un financeur regarde, ce qui le fait hésiter et ce qui le décide.</p>
-                <p>Nous avons aussi vu ce que cela coûte à une entreprise&nbsp;: des pièces à réunir plusieurs fois, des semaines d&apos;attente, une seule proposition sur la table. Everlease retire ce travail-là.</p>
+                <p>Nous avons aussi vu ce que cela coûte à une entreprise&nbsp;: des pièces à réunir plusieurs fois, des semaines d&apos;attente, une seule proposition sur la table. everlease retire ce travail-là.</p>
               </div>
             </div>
           </div>

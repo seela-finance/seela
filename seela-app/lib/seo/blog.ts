@@ -97,8 +97,7 @@ export const ARTICLES: Article[] = [
     nav: 'Crédit-bail ou LLD : comment choisir',
     title: 'Crédit-bail ou LLD : différences, avantages et comment choisir',
     metaTitle: 'Crédit-bail ou LLD : différences et comment choisir',
-    metaDescription:
-      "Crédit-bail ou LLD pour financer votre équipement professionnel ? Option d’achat, maintenance, comptabilité, durée : le comparatif complet pour choisir la bonne formule selon votre matériel.",
+    metaDescription: "Crédit-bail ou LLD pour votre équipement professionnel ? Option d'achat, maintenance, comptabilité, durée : le comparatif pour choisir la bonne formule.",
     excerpt:
       "Le crédit-bail vous rend propriétaire au terme ; la LLD inclut la maintenance et se restitue. Voici comment trancher selon votre équipement.",
     kicker: 'Comprendre & comparer',

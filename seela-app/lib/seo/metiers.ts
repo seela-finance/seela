@@ -41,8 +41,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'salles-de-sport-fitness',
     h1: 'Financer le matériel de votre studio de Pilates ou de yoga',
     metaTitle: 'Financer le matériel de son studio de Pilates / yoga',
-    metaDescription:
-      "Reformers, Cadillac, barrels, tapis, chauffage : financez l'équipement de votre studio de Pilates ou de yoga en leasing, sans apport et en loyers déductibles. Estimation en ligne.",
+    metaDescription: "Reformers, Cadillac, barrels, chauffage : financez l'équipement de votre studio de Pilates ou de yoga en leasing, sans apport, en loyers déductibles.",
     tagline:
       "Reformers, Cadillac, barils, accessoires et agencement : ouvrez ou rééquipez votre studio sans immobiliser votre trésorerie.",
     intro:
@@ -74,8 +73,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'salles-de-sport-fitness',
     h1: 'Financer le matériel de votre box de CrossFit',
     metaTitle: 'Financer le matériel de sa box de CrossFit',
-    metaDescription:
-      "Rigs, barres, haltères, rameurs, assault bikes : financez l'équipement de votre box de CrossFit en leasing, sans apport, en loyers déductibles. Estimation en ligne.",
+    metaDescription: "Rigs, barres, haltères, rameurs, assault bikes : financez l'équipement de votre box de CrossFit en leasing, sans apport, en loyers déductibles.",
     tagline:
       "Rig, charges, cardio et sol : équipez votre box sans vider votre trésorerie au lancement ou à l'agrandissement.",
     intro:
@@ -107,8 +105,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'chr-hotellerie-restauration',
     h1: "Financer l'équipement de votre hôtel",
     metaTitle: "Financer l'équipement de son hôtel",
-    metaDescription:
-      "Literie, mobilier de chambre, TV, Wi-Fi, PMS, blanchisserie : financez la rénovation et l'équipement de votre hôtel en leasing, sans immobiliser votre trésorerie. Estimation en ligne.",
+    metaDescription: "Literie, mobilier, TV, Wi-Fi, PMS, blanchisserie : financez la rénovation et l'équipement de votre hôtel en leasing, sans immobiliser votre trésorerie.",
     tagline:
       "Literie, chambres, multimédia, blanchisserie et PMS : rénovez et équipez votre hôtel en loyers mensuels, sans puiser dans votre trésorerie.",
     intro:
@@ -141,8 +138,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'commerce-retail',
     h1: 'Financer le matériel de votre institut de beauté',
     metaTitle: 'Financer le matériel de son institut de beauté',
-    metaDescription:
-      "Cabines, appareils (lumière pulsée, cryolipolyse, HIFU), mobilier : financez l'équipement de votre institut de beauté ou centre esthétique en leasing, sans apport. Estimation en ligne.",
+    metaDescription: "Cabines, lumière pulsée, cryolipolyse, HIFU, mobilier : financez l'équipement de votre institut de beauté ou centre esthétique en leasing, sans apport.",
     tagline:
       "Appareils esthétiques, cabines et mobilier : équipez votre institut sans immobiliser votre trésorerie.",
     intro:
@@ -173,8 +169,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'commerce-retail',
     h1: 'Financer le matériel de votre salon de coiffure',
     metaTitle: 'Financer le matériel de son salon de coiffure',
-    metaDescription:
-      "Bacs, fauteuils, climazon, mobilier, agencement : financez l'équipement de votre salon de coiffure en leasing, sans apport et en loyers déductibles. Estimation en ligne.",
+    metaDescription: "Bacs, fauteuils, climazon, agencement : financez l'équipement de votre salon de coiffure en leasing, sans apport et en loyers déductibles.",
     tagline:
       "Bacs, fauteuils, mobilier et agencement : ouvrez ou rénovez votre salon sans immobiliser votre trésorerie.",
     intro:
@@ -206,8 +201,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'sante-cabinets-medicaux',
     h1: 'Financer le matériel de votre cabinet de kinésithérapie',
     metaTitle: 'Financer le matériel de son cabinet de kiné',
-    metaDescription:
-      "Tables, physiothérapie, plateau de rééducation, informatique : financez l'équipement de votre cabinet de kinésithérapie en crédit-bail ou location financière, sans apport. Estimation en ligne.",
+    metaDescription: "Tables, physiothérapie, plateau de rééducation : financez l'équipement de votre cabinet de kiné en crédit-bail ou location financière, sans apport.",
     tagline:
       "Tables, physiothérapie et plateau de rééducation : équipez votre cabinet sans mobiliser votre épargne professionnelle.",
     intro:
@@ -238,8 +232,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'sante-cabinets-medicaux',
     h1: 'Financer le matériel de votre cabinet vétérinaire',
     metaTitle: 'Financer le matériel de sa clinique vétérinaire',
-    metaDescription:
-      "Imagerie, bloc chirurgical, analyseurs, table de contention : financez l'équipement de votre cabinet ou clinique vétérinaire en crédit-bail, sans apport. Estimation en ligne.",
+    metaDescription: "Imagerie, bloc chirurgical, analyseurs, contention : financez l'équipement de votre cabinet ou clinique vétérinaire en crédit-bail, sans apport.",
     tagline:
       "Imagerie, chirurgie, laboratoire : équipez votre clinique vétérinaire sans immobiliser votre trésorerie.",
     intro:
@@ -271,8 +264,7 @@ export const METIERS: Metier[] = [
     parentSectorSlug: 'industrie-production',
     h1: 'Financer le matériel de votre garage automobile',
     metaTitle: 'Financer le matériel de son garage automobile',
-    metaDescription:
-      "Ponts élévateurs, valises de diagnostic, équilibreuse, démonte-pneus, banc géométrie : financez l'équipement de votre garage en leasing, sans apport. Estimation en ligne.",
+    metaDescription: "Ponts élévateurs, valise de diagnostic, équilibreuse, banc de géométrie : financez l'équipement de votre garage en leasing, sans apport.",
     tagline:
       "Ponts, diagnostic, pneumatique et outillage : équipez votre garage sans immobiliser votre trésorerie.",
     intro:

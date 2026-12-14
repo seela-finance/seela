@@ -11,7 +11,7 @@ import CallbackSection from '@/components/marketing/CallbackSection'
 export const metadata: Metadata = {
   title: "Solutions de financement d'équipement professionnel",
   description:
-    "Location financière, crédit-bail, LLD, LOA, lease-back : comparez les modes de financement locatif d'équipement professionnel et trouvez celui adapté à votre entreprise.",
+    "Location financière, crédit-bail, LLD, LOA, lease-back : comparez les modes de financement locatif d'équipement professionnel et choisissez le bon.",
   alternates: { canonical: '/solutions' },
   openGraph: {
     title: "Solutions de financement d'équipement professionnel",
@@ -52,7 +52,7 @@ export default function SolutionsHub() {
               <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> Modes de financement</span>
               <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>Financer vos équipements professionnels</h1>
               <p className="lp-lede" style={{ fontSize: 18, marginTop: 18, maxWidth: 660 }}>
-                Location financière, crédit-bail, LLD, LOA, lease-back : chaque mode de financement a ses atouts. Everlease vous conseille et présente votre dossier à des financeurs adaptés.
+                Location financière, crédit-bail, LLD, LOA, lease-back : chaque mode de financement a ses atouts. everlease vous conseille et présente votre dossier à des financeurs adaptés.
               </p>
             </div>
           </div>
@@ -88,7 +88,7 @@ export default function SolutionsHub() {
           <div className="lp-wrap">
           <CallbackSection
             title="Pas sûr du bon financement ?"
-            lede="Déposez un devis : Everlease analyse votre besoin et prépare votre dossier pour des financeurs adaptés."
+            lede="Déposez un devis : everlease analyse votre besoin et prépare votre dossier pour des financeurs adaptés."
             cta="Estimer mon financement"
             origine={"Page Solutions"}
             flush
