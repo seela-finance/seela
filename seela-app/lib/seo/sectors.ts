@@ -40,7 +40,7 @@ export type Sector = {
 export const SECTORS: Sector[] = [
   {
     slug: 'chr-hotellerie-restauration',
-    nav: 'CHR — Hôtellerie & restauration',
+    nav: 'Hôtellerie & restauration (CHR)',
     name: 'CHR (hôtellerie, café, restauration)',
     h1: "Financer les équipements de votre établissement CHR",
     metaTitle: "Financement équipement CHR : hôtel, restaurant, café",
@@ -87,7 +87,7 @@ export const SECTORS: Sector[] = [
   },
   {
     slug: 'sante-cabinets-medicaux',
-    nav: 'Santé — Cabinets médicaux',
+    nav: 'Santé et cabinets médicaux',
     name: 'Santé (cabinets médicaux et dentaires)',
     h1: "Financer le matériel médical de votre cabinet",
     metaTitle: "Financement matériel médical & dentaire pour cabinets",

@@ -4,6 +4,9 @@
 import Link from 'next/link'
 import { COMPARISON_DIMENSIONS, COMPARISON_ROWS, getSolution } from '@/lib/seo/solutions'
 
+// En-têtes courts du tableau (les libellés de nav sont trop longs).
+const SHORT: Record<string, string> = { lld: 'LLD', loa: 'LOA', leaseback: 'Lease-back' }
+
 export default function ComparisonTable({ highlight }: { highlight?: string }) {
   return (
     <div className="mk-table__wrap">
@@ -16,8 +19,8 @@ export default function ComparisonTable({ highlight }: { highlight?: string }) {
               const isHi = slug === highlight
               return (
                 <th key={slug} scope="col" className={isHi ? 'mk-table__hi' : undefined}>
-                  {isHi ? sol.nav.split(' — ')[0] : (
-                    <Link href={`/solutions/${slug}`} className="mk-table__collink">{sol.nav.split(' — ')[0]}</Link>
+                  {isHi ? (SHORT[slug] ?? sol.nav) : (
+                    <Link href={`/solutions/${slug}`} className="mk-table__collink">{(SHORT[slug] ?? sol.nav)}</Link>
                   )}
                 </th>
               )

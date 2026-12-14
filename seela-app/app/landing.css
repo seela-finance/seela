@@ -1184,3 +1184,72 @@
   .lp .mk-article__toc { display: none; }
   .lp .mk-article__body { max-width: none; }
 }
+
+/* ===================================================================
+   Nav : méga-menus Solutions / Secteurs (MarketingNav), design « Aurore ».
+   Panneau pleine largeur sous la barre, carte blanche à filet (pas d'ombre),
+   colonnes kicker + sous-titre, lignes picto / titre / description, carte
+   « à la une » posée sur une scène en dégradé. Seuls opacity et transform
+   s'animent ; prefers-reduced-motion saute à l'état final.
+   =================================================================== */
+.lp .nav__links .mk-nav__item > a.mega__trigger{display:inline-flex;align-items:center;gap:4px}
+.lp .mega__chev{transition:transform var(--d-fast) var(--ease);color:var(--ink-3)}
+.lp .mega__trigger.is-open{color:var(--ink)}
+.lp .mega__trigger.is-open .mega__chev{transform:rotate(180deg)}
+
+.lp .mega{position:absolute;left:0;right:0;top:100%;padding-top:8px;z-index:30;visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity var(--d-fast) var(--ease),transform var(--d-fast) var(--ease),visibility 0s linear var(--d-fast);pointer-events:none}
+.lp .mega.is-open{visibility:visible;opacity:1;transform:none;transition:opacity var(--d-fast) var(--ease),transform var(--d-fast) var(--ease),visibility 0s;pointer-events:auto}
+.lp .mega__card{display:grid;grid-template-columns:minmax(0,1fr) 320px;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--radius-lg);overflow:hidden}
+.lp .mega__cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:28px 24px 24px}
+.lp .mega__cols:has(.mega__col--wide){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.lp .mega__col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lp .mega__col + .mega__col{border-left:1px solid var(--line);padding-left:16px}
+.lp .mega__head{padding:0 12px 14px}
+.lp .mega__sub{margin:6px 0 0;font-size:13.5px;color:var(--ink-3)}
+
+.lp .mega__item{display:flex;align-items:flex-start;gap:14px;padding:10px 12px;border-radius:var(--radius);transition:background var(--d-fast) var(--ease)}
+.lp .mega__item:hover,.lp .mega__item:focus-visible{background:var(--paper)}
+.lp .mega__ic{flex:none;width:40px;height:40px;border-radius:var(--radius);background:var(--raised);color:var(--ink);display:grid;place-items:center;transition:background var(--d-fast) var(--ease),color var(--d-fast) var(--ease)}
+.lp .mega__item:hover .mega__ic{background:var(--accent-soft);color:var(--accent-ink)}
+.lp .mega__txt{display:flex;flex-direction:column;gap:2px;min-width:0;padding-top:1px}
+.lp .mega__t{font-size:15px;font-weight:500;color:var(--ink);line-height:1.3}
+.lp .mega__d{font-size:13.5px;color:var(--ink-2);line-height:1.4}
+.lp .mega__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px}
+.lp .mega__grid .mega__item{align-items:center;padding:7px 12px}
+.lp .mega__grid .mega__ic{width:34px;height:34px}
+.lp .mega__list{display:flex;flex-direction:column}
+.lp .mega__row{padding:9px 12px;font-size:15px;color:var(--ink);border-radius:var(--radius);transition:background var(--d-fast) var(--ease)}
+.lp .mega__row:hover,.lp .mega__row:focus-visible{background:var(--paper)}
+.lp .mega__all{display:inline-flex;align-items:center;gap:6px;margin:10px 12px 0;font-size:14px;font-weight:500;color:var(--accent)}
+.lp .mega__all:hover{color:var(--accent-hover)}
+
+.lp .mega__feat{background:var(--paper);border-left:1px solid var(--line);padding:24px}
+.lp .mega__featlink{display:flex;flex-direction:column;gap:8px;height:100%}
+.lp .mega__stage{border-radius:20px;padding:28px 20px;margin-bottom:10px;display:grid;place-items:center;min-height:180px}
+.lp .mega__float{width:100%;max-width:250px;padding:14px 16px;transition:transform var(--d-fast) var(--ease)}
+.lp .mega__featlink:hover .mega__float{transform:translateY(-3px)}
+.lp .mega__checks{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.lp .mega__checks span{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.lp .mega__checks svg{color:var(--ok)}
+.lp .mega__feattitle{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:-0.02em;line-height:1.15;color:var(--ink)}
+.lp .mega__go{flex:none;width:24px;height:24px;border-radius:99px;background:var(--raised);display:grid;place-items:center;transition:background var(--d-fast) var(--ease),color var(--d-fast) var(--ease),transform var(--d-fast) var(--ease)}
+.lp .mega__featlink:hover .mega__go{background:var(--accent);color:#fff;transform:translateX(2px)}
+.lp .mega__featdesc{font-size:14px;color:var(--ink-2);line-height:1.45}
+
+@media (max-width:1080px){
+  .lp .mega__card{grid-template-columns:minmax(0,1fr)}
+  .lp .mega__feat{display:none}
+}
+@media (max-width:800px){
+  .lp .mega{display:none}
+  .lp .mnav__group{border-bottom:1px solid var(--line)}
+  .lp .mnav__group summary{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;font-size:17px;cursor:pointer;list-style:none}
+  .lp .mnav__group summary::-webkit-details-marker{display:none}
+  .lp .mnav__group summary svg{transition:transform var(--d-fast) var(--ease);color:var(--ink-3)}
+  .lp .mnav__group[open] summary svg{transform:rotate(180deg)}
+  .lp .mnav__sub{display:flex;flex-direction:column;padding:0 0 10px 12px}
+  .lp .mnav .mnav__sub a{padding:9px 4px;font-size:15px;color:var(--ink-2);border-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .lp .mega,.lp .mega.is-open,.lp .mega__float,.lp .mega__go,.lp .mega__chev{transition:none}
+}
