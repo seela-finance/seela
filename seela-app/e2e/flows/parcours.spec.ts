@@ -409,7 +409,8 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
 
   await test.step('l’admin se désigne responsable du dossier', async () => {
     await admin.goto(`/admin/dossiers/${request!.id}`)
-    await admin.getByLabel('Responsable du dossier').selectOption({ label: 'Admin E2E' })
+    // Par id : deux runs de CI en parallèle créent chacun un « Admin E2E » sur le même staging
+    await admin.getByLabel('Responsable du dossier').selectOption(run.users.admin.id)
     await admin.getByRole('button', { name: 'Enregistrer le responsable' }).click()
     await expect(admin.getByRole('status').filter({ hasText: 'Admin E2E est responsable du dossier' })).toBeVisible({ timeout: 30_000 })
     const { data } = await db.from('financing_requests').select('owner_id').eq('id', request!.id).single()
