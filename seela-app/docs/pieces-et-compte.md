@@ -4,13 +4,16 @@ Décidé avec Louis le 24/11/2026. Avant : les pièces circulaient par email apr
 
 ## Les pièces
 
-Deux moments, deux listes (`lib/pieces.ts`, `requiredPieces`) :
+Deux moments (`lib/pieces.ts`). Avant transmission, deux niveaux, décidés avec Louis le 14/12/2026 pour alléger le profil :
 
-**Avant transmission au financeur** (phase `dossier`) :
-- Extrait Kbis de moins de 3 mois.
-- Liasse fiscale du dernier exercice clos.
-- Situation comptable intermédiaire si le dernier exercice clos date de plus de 6 mois. Hypothèse : clôture au 31/12, donc requise passé le 30 juin. L'équipe peut dispenser.
-- Société de moins d'un an (année de création = année en cours ou précédente) : statuts signés et prévisionnel à la place de la liasse.
+**Nécessaire** (phase `dossier`, `requiredSlots`) : compte dans la jauge de « Mon profil » et bloque la transmission (sauf dérogation motivée ou dispense).
+- La liasse fiscale du dernier exercice disponible. Hypothèse : clôture au 31/12 et liasse déposée début mai ; de janvier à avril, c'est celle de l'avant-dernier exercice, sauf si le client a déjà déposé la plus récente.
+- Société de moins de deux ans (année de création = année en cours ou précédente) : le prévisionnel à la place.
+
+**En plus** (`bonusSlots`) : bloc « Pour renforcer votre dossier », facultatif, jamais bloquant, sans dispense.
+- Situation comptable intermédiaire (6 mois de validité), relevés des 3 derniers mois (3 mois), liasse de l'exercice précédent. Jeune société : les relevés.
+
+Kbis et statuts ne sont plus demandés : l'identité vient du registre, et l'équipe les demande au cas par cas. Déjà déposés, ils restent visibles (« hors liste »).
 
 **Après l'accord du financeur** (phase `contrat`, dès `leaser_confirmed`) :
 - Pièce d'identité du dirigeant.

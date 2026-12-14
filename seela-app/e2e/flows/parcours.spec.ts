@@ -664,7 +664,11 @@ test('équipe : un admin ajoute un commercial, change son rôle puis le retire',
   const admin = await pageAs(browser, 'admin')
   const member = await pageAs(browser, 'member')
   const memberId = run.users.member.id
-  const row = admin.getByRole('listitem').filter({ hasText: 'Membre E2E' })
+  // Nom propre au run : deux runs de CI en parallèle partagent la liste de l'équipe sur le même staging
+  const memberName = `Membre E2E ${run.runId}`
+  const row = admin.getByRole('listitem').filter({ hasText: memberName })
+  // Un premier essai interrompu peut avoir laissé le membre dans l'équipe : on repart d'un compte hors équipe
+  await db.from('admins').delete().eq('user_id', memberId)
 
   // Dossier sans offre du client, pour vérifier ce que le commercial peut y faire
   const { data: request, error } = await db
@@ -684,13 +688,13 @@ test('équipe : un admin ajoute un commercial, change son rôle puis le retire',
     await expect(admin.getByRole('status').filter({ hasText: 'd’abord en créer un' })).toBeVisible({ timeout: 30_000 })
 
     await admin.getByLabel('Email du compte everlease').fill(run.users.member.email.toUpperCase())
-    await admin.getByLabel('Nom affiché').fill('Membre E2E')
+    await admin.getByLabel('Nom affiché').fill(memberName)
     await admin.getByLabel('Rôle').selectOption('commercial')
     await admin.getByRole('button', { name: 'Ajouter à l’équipe' }).click()
     await expect(admin.getByRole('status').filter({ hasText: 'a rejoint l’équipe' })).toBeVisible({ timeout: 30_000 })
     await expect(row).toContainText('Commercial')
     const { data } = await db.from('admins').select('name, role').eq('user_id', memberId).single()
-    expect(data).toEqual({ name: 'Membre E2E', role: 'commercial' })
+    expect(data).toEqual({ name: memberName, role: 'commercial' })
     await shot(admin, '23-admin-equipe')
   })
 
@@ -730,7 +734,7 @@ test('équipe : un admin ajoute un commercial, change son rôle puis le retire',
     expect((await member.goto('/admin'))?.status()).toBe(404)
     expect((await member.goto('/app/dashboard'))?.status()).toBe(200)
     const { data: events } = await db.from('admin_events').select('action').eq('profile_id', memberId).order('created_at')
-    expect(events?.map(e => e.action)).toEqual(['Membre ajouté à l’équipe', 'Rôle modifié', 'Membre retiré de l’équipe'])
+    expect(events?.map(e => e.action).slice(-3)).toEqual(['Membre ajouté à l’équipe', 'Rôle modifié', 'Membre retiré de l’équipe'])
   })
 
   await admin.context().close()

@@ -96,11 +96,14 @@ export default async function ComptePage() {
   )
 
   const groupCard = (group: PieceGroup, title: string) => {
-    const list = rows.filter(r => r.group === group)
+    // Une pièce en plus n'apparaît dans son bloc qu'une fois déposée (avant, elle est dans « Pour renforcer »)
+    const list = rows.filter(r => r.group === group && (r.tier === 'requis' || r.status !== 'a_deposer'))
     if (list.length === 0) return null
-    const done = list.filter(r => r.status === 'validee' || r.status === 'dispensee').length
+    // Le compteur ne porte que sur les pièces nécessaires : une pièce en plus ne fait pas « 0 / 1 »
+    const required = list.filter(r => r.tier === 'requis')
+    const done = required.filter(r => r.status === 'validee' || r.status === 'dispensee').length
     return (
-      <Card key={group} title={title} right={<span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>{done} / {list.length}</span>}>
+      <Card key={group} title={title} right={required.length > 0 ? <span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>{done} / {required.length}</span> : undefined}>
         <ul className="divide-y divide-[var(--line)]">
           {list.map(row => <PieceRow key={row.key} row={row} companyId={company!.id} mode="status" />)}
         </ul>
@@ -140,6 +143,16 @@ export default async function ComptePage() {
                   <Card title="À faire" right={<span className="ev-tag ev-tag--warning"><span className="ev-tag__dot" />À compléter</span>}>
                     <ul className="divide-y divide-[var(--line)]">
                       {state.toDo.map(row => <PieceRow key={row.key} row={row} companyId={company.id} mode="todo" />)}
+                    </ul>
+                  </Card>
+                )}
+                {state.bonus.length > 0 && (
+                  <Card title="Pour renforcer votre dossier" right={<span className="text-xs" style={{ color: 'var(--ink-3)' }}>Facultatif</span>}>
+                    <p className="px-4 sm:px-5 pt-3 text-xs" style={{ color: 'var(--ink-3)', lineHeight: 1.6 }}>
+                      Pas obligatoires, mais elles aident le financeur à dire oui, surtout pour un montant important.
+                    </p>
+                    <ul className="divide-y divide-[var(--line)]">
+                      {state.bonus.map(row => <PieceRow key={row.key} row={row} companyId={company.id} mode="bonus" />)}
                     </ul>
                   </Card>
                 )}

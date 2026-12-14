@@ -21,11 +21,12 @@ const fmtDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLoc
 
 /**
  * Une pièce : son état, le dépôt (bucket privé, dossier de la société) et le retrait tant qu'elle n'est pas validée.
- * `todo` : la ligne de « À faire » (pourquoi on la demande, combien de temps). `status` : la ligne d'un bloc du profil,
+ * `todo` : la ligne de « À faire » (pourquoi on la demande, combien de temps) ; `bonus` : la même, facultative. `status` : la ligne d'un bloc du profil,
  * qui montre l'état ; on y redépose seulement quand Claude a signalé un problème. `full` : état et dépôt (contrat).
  */
-export default function PieceRow({ row, companyId, mode = 'full' }: { row: ChecklistRow; companyId: string; mode?: 'todo' | 'status' | 'full' }) {
-  const todo = mode === 'todo'
+export default function PieceRow({ row, companyId, mode = 'full' }: { row: ChecklistRow; companyId: string; mode?: 'todo' | 'bonus' | 'status' | 'full' }) {
+  // « Pour renforcer votre dossier » : même ligne que « À faire », avec un bouton secondaire (rien n'y est obligatoire)
+  const todo = mode === 'todo' || mode === 'bonus'
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -108,7 +109,7 @@ export default function PieceRow({ row, companyId, mode = 'full' }: { row: Check
           <>
             {!todo && <span className={`${TAG[row.status]} shrink-0`}><span className="ev-tag__dot" />{PIECE_STATUS_LABEL[row.status]}</span>}
             <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" aria-label={`Déposer : ${row.label}`} onChange={e => { const f = e.target.files?.[0]; if (f) upload(f) }} />
-            <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`ev-btn ${todo ? 'ev-btn--primary' : 'ev-btn--ghost'} ev-btn--sm`}>
+            <button type="button" disabled={busy} onClick={() => input.current?.click()} className={`ev-btn ${mode === 'todo' ? 'ev-btn--primary' : 'ev-btn--ghost'} ev-btn--sm`}>
               {busy ? 'Envoi…' : row.status === 'a_deposer' ? 'Déposer' : 'Redéposer'}
             </button>
           </>
