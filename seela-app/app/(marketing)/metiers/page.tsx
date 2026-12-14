@@ -82,6 +82,7 @@ export default function MetiersHub() {
             title="Votre métier n'est pas listé ?"
             lede="Si c'est un actif physique professionnel, ça se finance. Déposez un devis pour vérifier votre éligibilité."
             cta="Estimer mon financement"
+            ctaHref="/simulateur-location-financiere"
             origine={"Page Métiers"}
             flush
           />

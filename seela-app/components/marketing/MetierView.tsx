@@ -31,7 +31,7 @@ export default function MetierView({ metier }: { metier: Metier }) {
             <h1 className="lp-h1" style={{ fontSize: 38, marginTop: 18 }}>{metier.h1}</h1>
             <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{metier.tagline}</p>
             <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
-              <Link className="btn btn--accent btn--lg" href="/auth">Estimer mon financement <IconArrowRight /></Link>
+              <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
           </div>
