@@ -15,7 +15,10 @@ export async function POST(req: Request) {
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     const { documentUrl, mimeType } = await req.json()
-    const { base64, type } = await fetchOwnDocument(supabase, documentUrl, mimeType, user.id)
+    // Pièce rangée sous sa société (lot 2) ou dans son ancien dossier personnel
+    const { data: companyId } = await supabase.rpc('current_company_id')
+    const owners = [user.id, ...(typeof companyId === 'string' && companyId ? [`companies/${companyId}`] : [])]
+    const { base64, type } = await fetchOwnDocument(supabase, documentUrl, mimeType, owners)
     const isPdf = type === 'application/pdf'
 
     const messages: MessageParam[] = [

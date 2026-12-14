@@ -1,10 +1,20 @@
 import { Resend } from 'resend'
 import { SENSITIVE_RETENTION_DAYS } from '@/lib/pieces'
+import { esc, renderEmail, withSignature } from '@/lib/email-layout'
+import { financeurKind } from '@/lib/offers'
+
+export { esc }
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 const EMAIL_MODE = process.env.EMAIL_MODE ?? 'development'
 const FOUNDER_EMAIL = process.env.FOUNDER_EMAIL ?? 'broutin.louis@gmail.com'
+/** Expéditeur des emails de la plateforme : le domaine principal, jamais un domaine de prospection. */
+export const EMAIL_FROM = process.env.EMAIL_FROM ?? 'everlease <equipe@everlease.fr>'
+/** Réponse par défaut quand le dossier n'a pas encore de responsable. */
+export const DEFAULT_REPLY_TO = process.env.EMAIL_REPLY_TO ?? 'contact@everlease.fr'
+
+const APP_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr').replace(/\/+$/, '')
 
 interface SendEmailParams {
   to: string | string[]
@@ -15,57 +25,107 @@ interface SendEmailParams {
   // Notifications internes (équipe) : envoyées aux vrais destinataires même hors
   // production. Le garde-fou dev ne sert qu'à ne pas spammer les vrais clients.
   alwaysSend?: boolean
+  /** Email de la plateforme au client : nom du modèle, consigné dans le journal des emails. */
+  template?: string
+  /** Dossier concerné : son responsable reçoit les réponses et signe l'email. */
+  requestId?: string
+  companyId?: string
+  replyTo?: string
 }
 
-export async function sendEmail({ to, subject, html, cc, alwaysSend = false }: SendEmailParams) {
+type Owner = { name: string | null; email: string | null }
+
+/** Responsable du dossier (financing_requests.owner_id) : nom et email. Jamais bloquant. */
+async function requestOwner(requestId: string): Promise<Owner | null> {
+  try {
+    const { createAdminClient, isServiceRoleConfigured } = await import('@/lib/supabase/admin')
+    if (!isServiceRoleConfigured()) return null
+    const db = createAdminClient()
+    const { data: req, error } = await db.from('financing_requests').select('owner_id').eq('id', requestId).maybeSingle()
+    const ownerId = (req as { owner_id?: string | null } | null)?.owner_id
+    if (error || !ownerId) return null
+    const [{ data: admin }, { data: user }] = await Promise.all([
+      db.from('admins').select('name').eq('user_id', ownerId).maybeSingle(),
+      db.auth.admin.getUserById(ownerId),
+    ])
+    return { name: (admin as { name?: string } | null)?.name ?? null, email: user?.user?.email ?? null }
+  } catch {
+    return null
+  }
+}
+
+/** Journal des emails client (table email_log). Jamais bloquant : sans la table, rien n'est consigné. */
+async function logEmail(row: {
+  request_id: string | null; company_id: string | null; template: string; recipient: string; subject: string
+  reply_to: string | null; status: 'sent' | 'failed' | 'redirected'; provider_id: string | null; error: string | null
+}) {
+  try {
+    const { createAdminClient, isServiceRoleConfigured } = await import('@/lib/supabase/admin')
+    if (!isServiceRoleConfigured()) return
+    await createAdminClient().from('email_log').insert(row)
+  } catch {
+    // journal indisponible : l'email est parti quand même
+  }
+}
+
+export async function sendEmail({ to, subject, html, cc, alwaysSend = false, template, requestId, companyId, replyTo }: SendEmailParams) {
   const live = alwaysSend || EMAIL_MODE === 'production'
   const recipient = live ? to : FOUNDER_EMAIL
+
+  // Emails client : les réponses vont au responsable du dossier, qui signe l'email
+  const owner = template && requestId ? await requestOwner(requestId) : null
+  const reply = replyTo ?? owner?.email ?? (template ? DEFAULT_REPLY_TO : undefined)
+  const body = withSignature(html, owner?.name)
 
   if (!live) {
     console.log(`[DEV] Email redirigé vers ${FOUNDER_EMAIL} (destinataire réel : ${to})`)
   }
 
+  const journal = (status: 'sent' | 'failed' | 'redirected', providerId: string | null, error: string | null) => template
+    ? logEmail({
+        request_id: requestId ?? null, company_id: companyId ?? null, template, recipient: Array.isArray(to) ? to.join(', ') : to,
+        subject, reply_to: reply ?? null, status: live ? status : 'redirected', provider_id: providerId, error,
+      })
+    : Promise.resolve()
+
   if (!resend) {
-    console.log(`[EMAIL] subject="${subject}" to="${recipient}"\n---\n${html.replace(/<[^>]+>/g, '')}`)
+    console.log(`[EMAIL] subject="${subject}" to="${recipient}"${reply ? ` reply-to="${reply}"` : ''}\n---\n${body.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/\s{2,}/g, ' ')}`)
+    await journal('sent', null, null)
     return { success: true, dev: true }
   }
 
   try {
     const result = await resend.emails.send({
-      from: 'everlease <noreply@everlease.fr>',
+      from: EMAIL_FROM,
       to: recipient,
       ...(live && cc ? { cc } : {}),
+      ...(reply ? { replyTo: reply } : {}),
       subject,
-      html,
+      html: body,
     })
     if (result.error) {
       console.error('[EMAIL] Resend error:', result.error)
+      await journal('failed', null, result.error.message ?? 'Erreur Resend')
       return { success: false, error: result.error }
     }
+    await journal('sent', result.data?.id ?? null, null)
     return { success: true, id: result.data?.id }
   } catch (err) {
     console.error('[EMAIL] Error:', err)
+    await journal('failed', null, err instanceof Error ? err.message : 'Erreur inconnue')
     return { success: false, error: err }
   }
 }
 
-// Échappe les valeurs saisies par le client ou extraites par l'IA avant de les
-// injecter dans le HTML des emails (sinon : liens/boutons piégés envoyés aux leasers).
 // Valeur insérée dans un sujet d'email (texte brut) : pas de retour à la ligne.
 function oneLine(value: string): string {
   return value.replace(/[\r\n]+/g, ' ')
 }
 
-export function esc(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
+const EUR = (n: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n))
+const offersLink = (requestId?: string) => `${APP_URL}/app/offres${requestId ? `/${requestId}` : ''}`
 
-// ── Email templates ──────────────────────────────────────────────
+// ── Emails au financeur (inchangés, refondus au lot 5) ───────────────────────
 
 export function emailLeaserValidation({
   leaserEmail,
@@ -133,223 +193,139 @@ export function emailLeaserValidation({
   }
 }
 
-export function emailClientEverleaseValidated({
-  userEmail,
-  companyName,
-  leaserName,
-  monthlyPayment,
-  durationMonths,
-  requestRef,
-}: {
-  userEmail: string
-  companyName: string
-  leaserName: string
-  monthlyPayment: number
-  durationMonths: number
-  requestRef: string
-}) {
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
 
+// ── Emails de la plateforme au client (gabarit Aurore, lib/email-layout.ts) ──
+// Objet court et concret, un seul bouton, jamais le nom d'un financeur ni un taux.
+
+export function emailClientEverleaseValidated({
+  userEmail, leaserName, monthlyPayment, durationMonths, requestRef, requestId,
+}: {
+  userEmail: string; companyName?: string; leaserName: string; monthlyPayment: number; durationMonths: number; requestRef: string; requestId?: string
+}) {
   return {
     to: userEmail,
-    subject: `[everlease] Votre dossier ${oneLine(requestRef)} est en cours d'examen chez ${oneLine(leaserName)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Votre dossier avance</p>
-    <p style="color:#6B6F76;margin:4px 0 0">Bonne nouvelle pour ${esc(companyName)}</p>
-  </div>
-  <div style="background:#E9ECFF;border:1px solid #E9ECFF;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;color:#1226B0;margin:0">
-      Votre dossier a été validé par everlease et transmis à <strong>${esc(leaserName)}</strong>.
-      Il étudie votre offre indicative de <strong>${fmt(monthlyPayment)}/mois sur ${durationMonths} mois</strong>, hors assurance et services.
-      Sous réserve d'acceptation du dossier par le financeur.
-    </p>
-  </div>
-  <p style="font-size:13px;color:#6B6F76">Réf. dossier : ${esc(requestRef)}</p>
-  <p style="font-size:13px;color:#6B6F76">Un conseiller everlease vous contacte dès que le financeur répond. En cas de question, écrivez-nous à <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif</p>
-</div>`,
+    template: 'dossier_transmis',
+    subject: 'Dossier transmis au financeur',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Votre dossier est entre les mains du financeur',
+      text: `Notre équipe a relu votre dossier et l'a transmis à un financeur partenaire (${financeurKind(leaserName)}). Il l'étudie et peut demander un complément : nous vous écrivons alors avec la pièce exacte.`,
+      highlight: { label: 'Offre étudiée', value: EUR(monthlyPayment), unit: 'HT / mois', note: `${durationMonths} loyers mensuels` },
+      cta: { label: 'Suivre mon dossier', href: offersLink(requestId) },
+      disclaimer: true,
+    }),
   }
 }
 
 export function emailClientLeaserConfirmed({
-  userEmail,
-  companyName,
-  leaserName,
-  monthlyPayment,
-  durationMonths,
-  requestRef,
+  userEmail, monthlyPayment, durationMonths, requestRef, requestId,
 }: {
-  userEmail: string
-  companyName: string
-  leaserName: string
-  monthlyPayment: number
-  durationMonths: number
-  requestRef: string
+  userEmail: string; companyName?: string; leaserName?: string; monthlyPayment: number; durationMonths: number; requestRef: string; requestId?: string
 }) {
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
-
   return {
     to: userEmail,
-    subject: `[everlease] Financement confirmé — ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Financement confirmé !</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#E3F3EC;border:1px solid #E3F3EC;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;color:#0E7C5B;margin:0">
-      <strong>${esc(leaserName)}</strong> a accepté votre dossier.
-      Votre financement de <strong>${fmt(monthlyPayment)}/mois sur ${durationMonths} mois</strong>, hors assurance et services, est confirmé.
-      Votre contrat de location est en cours de préparation.
-    </p>
-  </div>
-  <p style="font-size:13px;color:#6B6F76">Réf. dossier : ${esc(requestRef)}</p>
-  <p style="font-size:13px;color:#6B6F76">Un conseiller everlease vous rappelle sous 24 h ouvrées pour la signature du contrat. Pour toute question : <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif</p>
-</div>`,
+    template: 'financement_accepte',
+    subject: 'Votre financement est accepté',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Le financeur a accepté votre dossier',
+      text: 'Votre contrat de location est en préparation. Notre équipe vous rappelle sous 24 h ouvrées pour la signature.',
+      highlight: { label: 'Votre loyer', value: EUR(monthlyPayment), unit: 'HT / mois', note: `${durationMonths} loyers mensuels` },
+      cta: { label: 'Voir mon contrat', href: `${APP_URL}/app/contrats${requestId ? `/${requestId}` : ''}` },
+      disclaimer: true,
+    }),
   }
 }
 
 export function emailClientLeaserRefused({
-  userEmail,
-  companyName,
-  leaserName,
-  requestRef,
+  userEmail, requestRef, requestId,
 }: {
-  userEmail: string
-  companyName: string
-  leaserName: string
-  requestRef: string
+  userEmail: string; companyName?: string; leaserName?: string; requestRef: string; requestId?: string
 }) {
   return {
     to: userEmail,
-    subject: `[everlease] Mise à jour de votre dossier ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Mise à jour de votre dossier</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFF4E5;border:1px solid #FFF4E5;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;color:#8A4B00;margin:0">
-      <strong>${esc(leaserName)}</strong> n'a pas pu donner suite à votre dossier à ce stade.
-      Les autres offres que vous avez reçues restent disponibles et votre dossier peut être présenté à d'autres financeurs.
-    </p>
-  </div>
-  <p style="font-size:13px;color:#6B6F76">Réf. dossier : ${esc(requestRef)}</p>
-  <p style="font-size:13px;color:#6B6F76">Un conseiller everlease vous contacte pour étudier les alternatives. Écrivez-nous à <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif</p>
-</div>`,
+    template: 'financeur_refus',
+    subject: 'Le financeur n’a pas pu donner suite',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Le financeur n’a pas pu donner suite',
+      text: 'Vos autres offres restent disponibles, et notre équipe peut présenter votre dossier à d’autres financeurs. Elle vous recontacte pour en parler.',
+      cta: { label: 'Voir mes offres', href: offersLink(requestId) },
+    }),
   }
 }
 
 export function emailClientRequestRefused({
-  userEmail,
-  companyName,
-  message,
-  requestRef,
+  userEmail, message, requestRef,
 }: {
-  userEmail: string
-  companyName: string
+  userEmail: string; companyName?: string
   // Message rédigé par l'équipe pour le client (le motif interne n'est jamais envoyé)
-  message: string
-  requestRef: string
+  message: string; requestRef: string; requestId?: string
 }) {
   return {
     to: userEmail,
-    subject: `[everlease] Mise à jour de votre dossier ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Mise à jour de votre dossier</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFF4E5;border:1px solid #FFF4E5;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;color:#8A4B00;margin:0;white-space:pre-line">${esc(message)}</p>
-  </div>
-  <p style="font-size:13px;color:#6B6F76">Réf. dossier : ${esc(requestRef)}</p>
-  <p style="font-size:13px;color:#6B6F76">Pour toute question, écrivez-nous à <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif</p>
-</div>`,
+    template: 'dossier_refuse',
+    subject: 'Mise à jour de votre dossier',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Nous ne pouvons pas donner suite à votre dossier',
+      text: 'Notre équipe a étudié votre demande. Voici son message :',
+      quote: { text: message },
+      cta: { label: 'Ouvrir mon espace', href: `${APP_URL}/app/dashboard` },
+    }),
   }
 }
 
-const EUR = (n: number) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
-
-const MENTIONS = `<p style="font-size:12px;color:#6B6F76;margin:12px 0 0">Offre indicative, hors assurance et services. Sous réserve d'acceptation du dossier par le financeur.</p>`
-
-const FOOTER = (requestRef: string) => `
-  <p style="font-size:13px;color:#6B6F76">Réf. dossier : ${esc(requestRef)}</p>
-  <p style="font-size:13px;color:#6B6F76">Retrouvez le détail dans votre espace, rubrique « Offres ». Pour toute question : <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a></p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif</p>
-</div>`
-
 /** Offre ajoutée par l'équipe (#34). */
 export function emailClientNewOffer({
-  userEmail, companyName, leaserName, monthlyPayment, durationMonths, requestRef,
-}: { userEmail: string; companyName: string; leaserName: string; monthlyPayment: number; durationMonths: number; requestRef: string }) {
+  userEmail, monthlyPayment, durationMonths, requestRef, requestId,
+}: { userEmail: string; companyName?: string; leaserName?: string; monthlyPayment: number; durationMonths: number; requestRef: string; requestId?: string }) {
   return {
     to: userEmail,
-    subject: `[everlease] Nouvelle offre disponible — ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Nouvelle offre disponible</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0">
-      Votre conseiller everlease a obtenu une offre de <strong>${esc(leaserName)}</strong> :
-      <strong>${EUR(monthlyPayment)} HT / mois sur ${durationMonths} mois</strong>.
-    </p>
-    ${MENTIONS}
-  </div>${FOOTER(requestRef)}`,
+    template: 'nouvelle_offre',
+    subject: 'Une nouvelle offre pour votre dossier',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Une nouvelle offre pour votre dossier',
+      text: 'Notre équipe a obtenu une offre d’un financeur partenaire. Retrouvez-la avec vos autres offres pour la comparer.',
+      highlight: { label: 'Nouvelle offre', value: EUR(monthlyPayment), unit: 'HT / mois', note: `${durationMonths} loyers mensuels` },
+      cta: { label: 'Voir mes offres', href: offersLink(requestId) },
+      disclaimer: true,
+    }),
   }
 }
 
 /** Contre-proposition du financeur (#34) : ancien et nouveau loyer, message de l'équipe. */
 export function emailClientCounterOffer({
-  userEmail, companyName, leaserName, previousMonthly, monthlyPayment, durationMonths, message, requestRef,
+  userEmail, previousMonthly, monthlyPayment, durationMonths, message, requestRef, requestId,
 }: {
-  userEmail: string; companyName: string; leaserName: string; previousMonthly: number | null
-  monthlyPayment: number; durationMonths: number; message: string | null; requestRef: string
+  userEmail: string; companyName?: string; leaserName?: string; previousMonthly: number | null
+  monthlyPayment: number; durationMonths: number; message: string | null; requestRef: string; requestId?: string
 }) {
-  const before = previousMonthly && previousMonthly !== monthlyPayment
-    ? `<span style="color:#6B6F76;text-decoration:line-through">${EUR(previousMonthly)}</span> → ` : ''
+  const changed = previousMonthly != null && Number(previousMonthly) !== Number(monthlyPayment)
   return {
     to: userEmail,
-    subject: `[everlease] Contre-proposition à examiner — ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Contre-proposition à examiner</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0">
-      <strong>${esc(leaserName)}</strong> propose de nouvelles conditions :
-      ${before}<strong>${EUR(monthlyPayment)} HT / mois sur ${durationMonths} mois</strong>.
-    </p>
-    ${message ? `<p style="font-size:13px;margin:12px 0 0;white-space:pre-line">${esc(message)}</p>` : ''}
-    <p style="font-size:13px;margin:12px 0 0">Acceptez-les ou refusez-les depuis votre espace.</p>
-    ${MENTIONS}
-  </div>${FOOTER(requestRef)}`,
+    template: 'contre_proposition',
+    subject: 'Le financeur propose des conditions modifiées',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Le financeur propose des conditions modifiées',
+      text: 'Examinez les nouveaux termes depuis votre espace, puis acceptez-les ou refusez-les.',
+      rows: [
+        { label: 'Nouveau loyer', value: `${EUR(monthlyPayment)} HT / mois`, mono: true },
+        ...(changed ? [{ label: 'Loyer précédent', value: `${EUR(previousMonthly!)} HT / mois`, mono: true }] : []),
+        { label: 'Durée', value: `${durationMonths} mois`, mono: true },
+      ],
+      ...(message ? { quote: { label: 'Le mot de notre équipe', text: message } } : {}),
+      cta: { label: 'Examiner la proposition', href: offersLink(requestId) },
+      disclaimer: true,
+    }),
   }
 }
 
 /**
- * Invitation du client par un distributeur partenaire : le dossier est prêt, le client le rejoint et
- * choisit son offre. Financeur jamais nommé ; montants indicatifs avec les mentions.
+ * Invitation du client par un distributeur partenaire : le client rejoint sa demande et choisit son offre.
+ * Financeur jamais nommé ; montants indicatifs avec les mentions.
  */
 export function emailClientPartnerInvitation({
   clientEmail, partnerName, clientCompanyName, totalAmount, monthlyFrom, durationMonths, link, requestRef,
@@ -359,24 +335,18 @@ export function emailClientPartnerInvitation({
 }) {
   return {
     to: clientEmail,
-    subject: `[everlease] ${oneLine(partnerName)} vous propose de financer votre équipement en loyers`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Votre dossier de financement est prêt</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(clientCompanyName)} · préparé par ${esc(partnerName)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0 0 12px">
-      ${esc(partnerName)} a préparé avec everlease le financement locatif de votre devis de <strong>${EUR(totalAmount)} HT</strong>.
-    </p>
-    ${monthlyFrom != null ? `<p style="font-size:13px;margin:0">Exemple illustratif : à partir de <strong>${EUR(monthlyFrom)} HT / mois sur ${durationMonths} mois</strong>.</p>${MENTIONS}` : `<p style="font-size:13px;margin:0">Un conseiller everlease étudie votre dossier et vous rappelle sous 24 h ouvrées.</p>`}
-  </div>
-  <p style="margin-bottom:24px"><a href="${esc(link)}" style="display:inline-block;padding:12px 22px;background:#1F3BFF;color:#fff;border-radius:999px;text-decoration:none;font-size:14px;font-weight:500">Voir mon dossier et choisir mon offre</a><br><span style="font-size:12px;color:#6B6F76">Lien personnel, valable 30 jours, réservé à ${esc(clientEmail)}. Aucune carte ni RIB demandé.</span></p>
-  <p style="font-size:13px;color:#6B6F76">Une question ? Écrivez-nous à <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>. Réf. ${esc(requestRef)}.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif · contact@everlease.fr</p>
-</div>`,
+    template: 'invitation_partenaire',
+    subject: `${oneLine(partnerName)} vous propose de financer votre équipement en loyers`,
+    html: renderEmail({
+      kicker: `${clientCompanyName} · dossier ${requestRef}`,
+      title: `${partnerName} a préparé votre demande de financement`,
+      text: `${partnerName} a préparé avec everlease le financement locatif de votre devis de ${EUR(totalAmount)} HT. Ouvrez votre espace pour suivre votre demande et choisir votre offre.`,
+      ...(monthlyFrom != null
+        ? { highlight: { label: 'Exemple illustratif, à partir de', value: EUR(monthlyFrom), unit: 'HT / mois', note: `${durationMonths} loyers mensuels` }, disclaimer: true }
+        : {}),
+      cta: { label: 'Voir mon dossier', href: link },
+      footnote: `Lien personnel, valable 30 jours, réservé à ${clientEmail}. Aucune carte ni RIB demandé.`,
+    }),
   }
 }
 
@@ -384,8 +354,6 @@ export function emailClientPartnerInvitation({
 
 /** Adresses de l'équipe pour les notifications internes (même réglage que le formulaire expert). */
 export const TEAM_EMAILS = (process.env.LEADS_EMAIL ?? 'broutin.louis@gmail.com,aurelien.audelin@gmail.com').split(',').map(s => s.trim()).filter(Boolean)
-
-const APP_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr').replace(/\/+$/, '')
 
 /** Un client a déposé une pièce : l'équipe la contrôle depuis la fiche société. Envoyé même hors production. */
 export function emailTeamPieceDeposited({ companyName, pieceLabel, companyId }: { companyName: string; pieceLabel: string; companyId: string }) {
@@ -405,50 +373,38 @@ export function emailTeamPieceDeposited({ companyName, pieceLabel, companyId }: 
   }
 }
 
-/** Pièce refusée par l'équipe : le client voit le motif et redépose. */
-export function emailClientPieceRefused({ userEmail, companyName, pieceLabel, note }: { userEmail: string; companyName: string; pieceLabel: string; note: string }) {
+/** Pièce refusée par l'équipe : le client voit le motif et dépose un nouveau document. */
+export function emailClientPieceRefused({ userEmail, pieceLabel, note }: { userEmail: string; companyName?: string; pieceLabel: string; note: string }) {
   return {
     to: userEmail,
-    subject: `[everlease] Une pièce de votre dossier est à redéposer — ${oneLine(pieceLabel)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Une pièce est à redéposer</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0 0 8px">Votre conseiller n'a pas pu retenir <strong>${esc(pieceLabel)}</strong> :</p>
-    <p style="font-size:13px;margin:0;white-space:pre-line;border-left:3px solid #141517;padding-left:12px">${esc(note)}</p>
-  </div>
-  <p style="margin-bottom:24px"><a href="${APP_URL}/app/compte" style="display:inline-block;padding:12px 22px;background:#1F3BFF;color:#fff;border-radius:999px;text-decoration:none;font-size:14px;font-weight:500">Redéposer la pièce</a></p>
-  <p style="font-size:13px;color:#6B6F76">Une question ? Écrivez-nous à <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif · contact@everlease.fr</p>
-</div>`,
+    template: 'piece_a_remplacer',
+    subject: `Pièce à remplacer : ${oneLine(pieceLabel)}`,
+    html: renderEmail({
+      title: `${pieceLabel} : pièce à remplacer`,
+      text: 'Notre équipe a relu le document déposé et ne peut pas le retenir en l’état. Les financeurs en ont besoin pour étudier votre dossier.',
+      quote: { label: 'Motif', text: note },
+      cta: { label: 'Remplacer la pièce', href: `${APP_URL}/app/compte` },
+    }),
   }
 }
 
 /** Le financeur a accepté : il reste la pièce d'identité et le RIB pour mettre le contrat en place. */
-export function emailClientContractPieces({ userEmail, companyName, requestRef }: { userEmail: string; companyName: string; requestRef: string }) {
+export function emailClientContractPieces({ userEmail, requestRef }: { userEmail: string; companyName?: string; requestRef: string; requestId?: string }) {
   return {
     to: userEmail,
-    subject: `[everlease] Dernière étape avant votre contrat — ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Dernière étape avant votre contrat</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0 0 8px">Le financeur a accepté votre dossier. Pour établir le contrat, il lui faut :</p>
-    <ul style="font-size:13px;margin:0;padding-left:18px"><li>la pièce d'identité du dirigeant (recto verso) ;</li><li>un RIB pour le prélèvement des loyers.</li></ul>
-    <p style="font-size:12px;color:#6B6F76;margin:12px 0 0">Ces documents sont effacés de nos serveurs ${SENSITIVE_RETENTION_DAYS} jours après la mise en place du contrat.</p>
-  </div>
-  <p style="margin-bottom:24px"><a href="${APP_URL}/app/compte" style="display:inline-block;padding:12px 22px;background:#1F3BFF;color:#fff;border-radius:999px;text-decoration:none;font-size:14px;font-weight:500">Déposer mes pièces</a></p>
-  <p style="font-size:13px;color:#6B6F76">Réf. ${esc(requestRef)}. Une question ? <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif · contact@everlease.fr</p>
-</div>`,
+    template: 'pieces_contrat',
+    subject: 'Dernière étape avant votre contrat',
+    html: renderEmail({
+      kicker: `Dossier ${requestRef}`,
+      title: 'Dernière étape avant votre contrat',
+      text: 'Le financeur a accepté votre dossier. Pour établir le contrat, il lui faut deux pièces :',
+      steps: [
+        { label: 'Pièce d’identité du dirigeant', hint: 'Recto verso, une photo suffit' },
+        { label: 'RIB de la société', hint: 'Pour le prélèvement des loyers' },
+      ],
+      cta: { label: 'Déposer les pièces', href: `${APP_URL}/app/compte` },
+      footnote: `Ces documents sont effacés de nos serveurs ${SENSITIVE_RETENTION_DAYS} jours après la mise en place du contrat.`,
+    }),
   }
 }
 
@@ -478,25 +434,19 @@ export function emailTeamContractRequest({ companyName, requestRef, requestId, k
 }
 
 /** L'équipe a répondu : le client lit la réponse sur sa fiche contrat. */
-export function emailClientContractRequestAnswered({ userEmail, companyName, requestRef, requestId, kindLabel, answer }: {
-  userEmail: string; companyName: string; requestRef: string; requestId: string; kindLabel: string; answer: string
+export function emailClientContractRequestAnswered({ userEmail, requestRef, requestId, kindLabel, answer }: {
+  userEmail: string; companyName?: string; requestRef: string; requestId: string; kindLabel: string; answer: string
 }) {
   return {
     to: userEmail,
-    subject: `[everlease] Réponse à votre demande — ${oneLine(kindLabel)} · ${oneLine(requestRef)}`,
-    html: `
-<div style="font-family:Inter,system-ui,sans-serif;max-width:580px;margin:0 auto;color:#141517">
-  <div style="padding:32px 0 16px">
-    <p style="font-size:20px;font-weight:600;margin:0">Votre conseiller a répondu</p>
-    <p style="color:#6B6F76;margin:4px 0 0">${esc(companyName)} · ${esc(kindLabel)}</p>
-  </div>
-  <div style="background:#FFFFFF;border:1px solid #DCDEE1;border-radius:16px;padding:20px;margin-bottom:24px">
-    <p style="font-size:13px;margin:0;white-space:pre-line;border-left:3px solid #141517;padding-left:12px">${esc(answer)}</p>
-  </div>
-  <p style="margin-bottom:24px"><a href="${APP_URL}/app/contrats/${esc(requestId)}" style="display:inline-block;padding:12px 22px;background:#1F3BFF;color:#fff;border-radius:999px;text-decoration:none;font-size:14px;font-weight:500">Voir mon contrat</a></p>
-  <p style="font-size:13px;color:#6B6F76">Réf. ${esc(requestRef)}. Une question ? <a href="mailto:contact@everlease.fr" style="color:#1F3BFF">contact@everlease.fr</a>.</p>
-  <hr style="border:none;border-top:1px solid #DCDEE1;margin:24px 0">
-  <p style="font-size:11px;color:#6B6F76">everlease — Plateforme de financement locatif · contact@everlease.fr</p>
-</div>`,
+    template: 'reponse_demande',
+    subject: `Réponse à votre demande : ${oneLine(kindLabel)}`,
+    html: renderEmail({
+      kicker: `Contrat ${requestRef}`,
+      title: 'Notre équipe a répondu à votre demande',
+      text: kindLabel,
+      quote: { text: answer },
+      cta: { label: 'Voir mon contrat', href: `${APP_URL}/app/contrats/${requestId}` },
+    }),
   }
 }

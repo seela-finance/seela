@@ -19,6 +19,8 @@ import { diagnoseMatching } from '@/lib/matching'
 import RequestActions from '@/components/admin/RequestActions'
 import { AddOfferForm, CounterOfferForm, OfferPresentationForm } from '@/components/admin/OfferForms'
 import { canAddManualOffer, canCounterOffer } from '@/lib/admin-offers'
+import RequestOwnerForm from '@/components/admin/RequestOwnerForm'
+import { EMAIL_STATUS_INFO, loadEmailLog } from '@/lib/email-log'
 import RequestNote from '@/components/admin/RequestNote'
 import StartContractForm from '@/components/admin/StartContractForm'
 import PiecesSection from '@/components/admin/PiecesSection'
@@ -137,6 +139,13 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     : { data: null }
   const contractStart = (request as { contract_start_date?: string | null }).contract_start_date ?? null
   const canAddOffer = decide && canAddManualOffer(request.status)
+  // Responsable du dossier et emails envoyés au client (lot 2)
+  const [{ data: teamRows }, emailLog] = await Promise.all([
+    db.from('admins').select('user_id, name').order('created_at'),
+    loadEmailLog(db, id),
+  ])
+  const team = ((teamRows ?? []) as { user_id: string; name: string }[]).map(m => ({ id: m.user_id, name: m.name }))
+  const ownerId = (request as { owner_id?: string | null }).owner_id ?? null
   const counterTargets = offers
     .filter(o => decide && canCounterOffer(o.status, request.status))
     .map(o => ({ id: o.id, label: `${o.leaser_name ?? 'Offre'} · ${eur(o.monthly_payment, 2)} · ${o.duration_months ?? '—'} mois`, durationMonths: o.duration_months }))
@@ -404,9 +413,32 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
               ))}
             </ol>
             <p className="px-4 pb-4 text-xs" style={{ color: 'var(--ink-3)' }}>
-              Les emails envoyés depuis le back-office sont journalisés ici ; la date de soumission n&apos;est pas encore enregistrée.
+              Les emails au client sont listés dans « Emails au client » ; la date de soumission n&apos;est pas encore enregistrée.
             </p>
             <RequestNote requestId={request.id} />
+          </Section>
+
+          {/* Emails de la plateforme au client et responsable du dossier */}
+          <Section title="Emails au client" right={emailLog.length ? <span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>{emailLog.length}</span> : null}>
+            <RequestOwnerForm requestId={request.id} ownerId={ownerId} team={team} canEdit={decide} />
+            {emailLog.length === 0 ? (
+              <p className="px-4 py-4 text-sm" style={{ color: 'var(--ink-3)' }}>Aucun email envoyé au client depuis la mise en place du journal.</p>
+            ) : (
+              <ul className="divide-y divide-[var(--line)]">
+                {emailLog.map(e => (
+                  <li key={e.id} className="px-4 py-3 grid gap-x-3 gap-y-1 sm:grid-cols-[1fr_auto] items-start">
+                    <div className="min-w-0">
+                      <p className="text-sm" style={{ color: 'var(--ink)' }}>{e.subject}</p>
+                      <p className="text-xs truncate" style={{ color: 'var(--ink-3)' }}>
+                        {fmtDateTime(e.created_at)} · {e.recipient}{e.reply_to ? ` · réponses à ${e.reply_to}` : ''}
+                      </p>
+                      {e.error && <p className="text-xs mt-0.5" style={{ color: 'var(--danger)' }}>{e.error}</p>}
+                    </div>
+                    <span className={`ev-tag ${EMAIL_STATUS_INFO[e.status]?.tag ?? ''} justify-self-start sm:justify-self-end`}>{EMAIL_STATUS_INFO[e.status]?.label ?? e.status}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
 
           {/* Pièces : contrôle avant transmission, puis identité et RIB pour le contrat */}
