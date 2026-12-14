@@ -37,7 +37,7 @@ export async function reviewPieceAction(_: PieceReviewState, form: FormData): Pr
       const { data: company } = await db.from('companies').select('name, contacts ( email, user_id )').eq('id', companyId).maybeSingle()
       const c = company as unknown as { name: string; contacts: { email: string | null; user_id: string | null }[] | null } | null
       const email = c?.contacts?.find(x => x.user_id && x.email)?.email
-      if (email) await sendEmail(emailClientPieceRefused({ userEmail: email, companyName: c?.name ?? 'Votre société', pieceLabel: label, note })).catch(() => null)
+      if (email) await sendEmail({ ...emailClientPieceRefused({ userEmail: email, companyName: c?.name ?? 'Votre société', pieceLabel: label, note }), companyId }).catch(() => null)
     }
     refresh(companyId)
     return { ok: true, message: decision === 'validee' ? `${label} validée.` : `${label} refusée, le client est prévenu.` }

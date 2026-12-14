@@ -407,6 +407,15 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
   const offerOf = async () => (await db.from('offers').select('id, status, source, monthly_payment, duration_months, previous_terms, client_message, conditions, frais_dossier').eq('request_id', request!.id).single()).data!
   const statusOf = async () => (await db.from('financing_requests').select('status').eq('id', request!.id).single()).data?.status
 
+  await test.step('l’admin se désigne responsable du dossier', async () => {
+    await admin.goto(`/admin/dossiers/${request!.id}`)
+    await admin.getByLabel('Responsable du dossier').selectOption({ label: 'Admin E2E' })
+    await admin.getByRole('button', { name: 'Enregistrer le responsable' }).click()
+    await expect(admin.getByRole('status').filter({ hasText: 'Admin E2E est responsable du dossier' })).toBeVisible({ timeout: 30_000 })
+    const { data } = await db.from('financing_requests').select('owner_id').eq('id', request!.id).single()
+    expect(data?.owner_id).toBe(run.users.admin.id)
+  })
+
   await test.step('l’admin ajoute une offre hors grille sur un dossier sans offre', async () => {
     await admin.goto(`/admin/dossiers/${request!.id}`)
     await admin.getByRole('button', { name: 'Ajouter une offre' }).click()
@@ -423,6 +432,15 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
     expect(await statusOf()).toBe(RS.offers_available)
   })
 
+  await test.step('l’email au client est consigné, réponses au responsable', async () => {
+    await admin.reload()
+    const journal = admin.locator('section').filter({ has: admin.getByRole('heading', { name: 'Emails au client' }) })
+    await expect(journal.getByText('Une nouvelle offre pour votre dossier')).toBeVisible()
+    await expect(journal.getByText(`réponses à ${run.users.admin.email}`)).toBeVisible()
+    const { data: log } = await db.from('email_log').select('template, reply_to, status').eq('request_id', request!.id)
+    expect(log).toEqual([expect.objectContaining({ template: 'nouvelle_offre', reply_to: run.users.admin.email })])
+  })
+
   await test.step('l’admin présente l’offre : conditions de loyer et recommandation', async () => {
     await admin.getByRole('button', { name: 'Présenter une offre au client' }).click()
     await admin.getByLabel('Premier loyer majoré HT (€)').fill('451')
@@ -431,7 +449,7 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
     await admin.getByLabel(/Réponse instantanée/).check()
     await admin.getByLabel(/Recommander cette offre/).check()
     await admin.getByLabel('Pourquoi celle-ci').fill('Accord déjà donné\nAucun dépôt de garantie')
-    await admin.getByRole('button', { name: 'Enregistrer' }).click()
+    await admin.getByRole('button', { name: 'Enregistrer', exact: true }).click()
     await expect(admin.getByRole('status').filter({ hasText: 'Offre mise à jour' })).toBeVisible({ timeout: 30_000 })
     const { data } = await db.from('offers').select('recommended, instant_response, first_rent_amount, end_of_contract, purchase_option_pct').eq('request_id', request!.id).single()
     expect(data).toMatchObject({ recommended: true, instant_response: true, end_of_contract: 'option_achat' })

@@ -46,6 +46,20 @@ export type PieceDoc = {
 
 export type PieceCompany = { creation_year: number | null }
 
+/**
+ * Dossier de stockage des pièces d'une société (bucket privé `documents`) : rangées par société depuis le lot 2,
+ * pour que l'équipe puisse déposer à la place du client. Les pièces déjà déposées restent sous `<user_id>/pieces/`.
+ */
+export function pieceFolder(companyId: string): string {
+  return `companies/${companyId}/pieces/`
+}
+
+/** Chemin accepté pour une pièce déposée par le client : sa société, ou son ancien dossier personnel. */
+export function isAcceptedPiecePath(path: unknown, owner: { userId: string; companyId: string }): boolean {
+  if (typeof path !== 'string' || path.includes('..') || path.includes('\\')) return false
+  return path.startsWith(pieceFolder(owner.companyId)) || path.startsWith(`${owner.userId}/pieces/`)
+}
+
 export const isPieceKind = (v: unknown): v is PieceKind => typeof v === 'string' && (PIECE_KINDS as readonly string[]).includes(v)
 
 /** Société de moins d'un an : on ne connaît que l'année de création, on prend l'année en cours et la précédente. */

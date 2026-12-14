@@ -26,9 +26,11 @@ function isAllowedMime(type: string): type is AllowedMimeType {
 // privé : on n'en extrait que le chemin, et seulement sous le dossier du propriétaire.
 const PUBLIC_PREFIX = '/storage/v1/object/public/documents/'
 
-export function documentPath(documentUrl: unknown, ownerId: string): string | null {
+/** `ownerId` : l'utilisateur, ou plusieurs dossiers autorisés (ex. `companies/<société>` pour les pièces rangées par société). */
+export function documentPath(documentUrl: unknown, ownerId: string | string[]): string | null {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  if (!supabaseUrl || typeof documentUrl !== 'string' || !ownerId) return null
+  const owners = (Array.isArray(ownerId) ? ownerId : [ownerId]).filter(Boolean)
+  if (!supabaseUrl || typeof documentUrl !== 'string' || owners.length === 0) return null
   // new URL() normalise les `..` (y compris encodés) : on compare l'URL résolue.
   let url: URL
   try {
@@ -38,7 +40,7 @@ export function documentPath(documentUrl: unknown, ownerId: string): string | nu
   }
   // `%2F` / `%5C` (séparateurs encodés) ne sont pas normalisés par new URL() : refusés.
   if (url.origin !== new URL(supabaseUrl).origin || /%2f|%5c/i.test(url.pathname)) return null
-  if (!url.pathname.startsWith(`${PUBLIC_PREFIX}${ownerId}/`)) return null
+  if (!owners.some(owner => url.pathname.startsWith(`${PUBLIC_PREFIX}${owner}/`))) return null
   try {
     return decodeURIComponent(url.pathname.slice(PUBLIC_PREFIX.length))
   } catch {
@@ -63,7 +65,7 @@ export async function fetchOwnDocument(
   supabase: SupabaseClient,
   documentUrl: unknown,
   mimeType: unknown,
-  userId: string,
+  userId: string | string[],
 ): Promise<{ base64: string; type: AllowedMimeType }> {
   const path = documentPath(documentUrl, userId)
   if (!path) throw new DocumentError('Document invalide', 400)

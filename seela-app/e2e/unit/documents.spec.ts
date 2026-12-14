@@ -30,3 +30,12 @@ test('refuse une autre origine, une URL invalide ou un propriétaire vide', () =
   expect(documentPath(42, OWNER)).toBeNull()
   expect(documentPath(url(`${OWNER}/a.pdf`), '')).toBeNull()
 })
+
+test('pièce rangée sous sa société : acceptée si le dossier de la société est autorisé', () => {
+  const company = 'companies/33333333-3333-3333-3333-333333333333'
+  const piece = url(`${company}/pieces/liasse-1.pdf`)
+  expect(documentPath(piece, OWNER)).toBeNull()
+  expect(documentPath(piece, [OWNER, company])).toBe(`${company}/pieces/liasse-1.pdf`)
+  expect(documentPath(url('companies/44444444-4444-4444-4444-444444444444/pieces/a.pdf'), [OWNER, company])).toBeNull()
+  expect(documentPath(piece, [])).toBeNull()
+})

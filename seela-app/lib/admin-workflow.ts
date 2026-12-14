@@ -61,7 +61,7 @@ export interface WorkflowStore {
   insertOffer(values: Record<string, unknown>): Promise<string | null>
 }
 
-export type Email = { to: string; subject: string; html: string; cc?: string }
+export type Email = { to: string; subject: string; html: string; cc?: string; template?: string; requestId?: string }
 
 export type WorkflowDeps = {
   store: WorkflowStore
@@ -82,7 +82,8 @@ function nowIso(deps: WorkflowDeps) {
 
 /** Envoie un email et l'inscrit au journal du dossier (destinataire, objet, succès ou échec). */
 export async function sendLogged(deps: WorkflowDeps, requestId: string, email: Email) {
-  const { success } = await deps.send(email)
+  // Le dossier rattache l'email à son responsable (réponse, signature) et au journal des emails
+  const { success } = await deps.send({ ...email, requestId })
   await deps.log({
     action: success ? 'Email envoyé' : "Échec d'envoi d'email",
     requestId,
@@ -172,6 +173,7 @@ export async function validateAndTransmit(deps: WorkflowDeps, offerId: string, n
       monthlyPayment: offer.monthly_payment,
       durationMonths: offer.duration_months,
       requestRef: requestLabel(request),
+      requestId: request.id,
     }))
   }
 }
@@ -215,7 +217,7 @@ export async function recordLeaserDecision(deps: WorkflowDeps, offerId: string, 
   })
 
   if (!ctx.profile?.email) return
-  const common = { userEmail: ctx.profile.email, companyName: ctx.profile.company_name ?? 'Entreprise', leaserName: clientFacingName(offer), requestRef: requestLabel(request) }
+  const common = { userEmail: ctx.profile.email, companyName: ctx.profile.company_name ?? 'Entreprise', leaserName: clientFacingName(offer), requestRef: requestLabel(request), requestId: request.id }
   await sendLogged(deps, request.id, decision === 'confirmed'
     ? emailClientLeaserConfirmed({ ...common, monthlyPayment: offer.monthly_payment, durationMonths: offer.duration_months })
     : emailClientLeaserRefused(common))
@@ -281,6 +283,7 @@ export async function refuseRequest(deps: WorkflowDeps, requestId: string, reaso
       companyName: ctx.profile.company_name ?? 'Entreprise',
       message: clientMessage.trim(),
       requestRef: requestLabel(request),
+      requestId: request.id,
     }))
   }
 }

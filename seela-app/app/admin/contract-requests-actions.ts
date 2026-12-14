@@ -52,9 +52,9 @@ export async function updateContractRequestAction(_: ContractRequestAdminState, 
         email = auth.user?.email ?? null
       }
       if (email) {
-        await sendEmail(emailClientContractRequestAnswered({
+        await sendEmail({ ...emailClientContractRequestAnswered({
           userEmail: email, companyName: r?.companies?.name ?? 'Votre société', requestRef: requestLabel({ id: requestId }), requestId, kindLabel: label, answer,
-        })).catch(() => null)
+        }), requestId }).catch(() => null)
       }
     }
 

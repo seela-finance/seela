@@ -83,6 +83,6 @@ async function sendInvitation(
     link: `${origin}/invitation/${inv.token}`,
     requestRef: requestLabel({ id: requestId }),
   })
-  const sent = await sendEmail(email)
+  const sent = await sendEmail({ ...email, requestId })
   if (!sent.success) console.error('[submit] invitation non envoyée', requestId)
 }
