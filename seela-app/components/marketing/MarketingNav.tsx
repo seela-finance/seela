@@ -177,7 +177,7 @@ export default function MarketingNav() {
               <MegaCol kicker="Formules" sub="Cinq façons de louer ou de financer un équipement">
                 {SOLUTION_LINKS.map((l) => <MegaItem key={l.href} link={l} onNavigate={close} />)}
               </MegaCol>
-              <MegaCol kicker="Guides" sub="Pour choisir la formule adaptée à votre projet">
+              <MegaCol kicker="Outils" sub="Pour choisir la formule adaptée à votre projet">
                 {GUIDE_LINKS.map((l) => <MegaItem key={l.href} link={l} onNavigate={close} />)}
               </MegaCol>
             </div>

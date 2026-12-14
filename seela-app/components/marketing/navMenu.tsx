@@ -5,8 +5,8 @@
 import type { ReactNode } from 'react'
 import {
   IconBook, IconCalendar, IconCamera, IconCoins, IconCompare, IconDoc, IconDumbbell,
-  IconBread, IconFactory, IconKey, IconLaptop, IconMedical, IconRefresh, IconResto,
-  IconShield, IconStore, IconTool, IconTruck, IconUser,
+  IconBread, IconFactory, IconKey, IconMedical, IconRefresh, IconResto,
+  IconShield, IconStore, IconTool, IconTruck,
 } from '@/components/landing/icons'
 import { SOLUTIONS } from '@/lib/seo/solutions'
 import { SECTORS } from '@/lib/seo/sectors'
@@ -31,9 +31,6 @@ export const SOLUTION_LINKS: MenuLink[] = SOLUTIONS.map((s) => ({
 
 export const GUIDE_LINKS: MenuLink[] = [
   { href: '/solutions', label: 'Comparer les financements', desc: 'Les cinq formules côte à côte', icon: <IconCompare size={18} /> },
-  { href: '/financement-materiel-professionnel', label: 'Financement matériel pro', desc: "Toutes les façons de s'équiper sans tout payer", icon: <IconTool size={18} /> },
-  { href: '/leasing-materiel-professionnel', label: 'Leasing matériel pro', desc: 'Fonctionnement, coûts et dossier', icon: <IconLaptop size={18} /> },
-  { href: '/courtier-financement-equipement-professionnel', label: 'Courtier en financement', desc: 'Un seul dossier, présenté aux financeurs adaptés', icon: <IconUser size={18} /> },
   { href: '/blog', label: 'Blog', desc: 'Guides pratiques pour choisir', icon: <IconBook size={18} /> },
 ]
 

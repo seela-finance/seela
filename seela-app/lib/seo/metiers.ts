@@ -178,7 +178,7 @@ export const METIERS: Metier[] = [
       { category: 'Mobilier de coiffure', examples: 'Fauteuils de coiffage, meubles, miroirs, tablettes' },
       { category: 'Lavage', examples: 'Bacs à shampoing, fauteuils de bac' },
       { category: 'Technique', examples: 'Climazons, casques, séchoirs, stérilisation' },
-      { category: 'Mobilier & agencement', examples: 'Accueil, attente, éclairage, enseigne' },
+      { category: 'Accueil & agencement', examples: "Banque d'accueil, espace d'attente, éclairage, enseigne" },
       { category: 'Encaissement', examples: 'Caisse, logiciel de rendez-vous, TPE' },
     ],
     solutionFit: [
