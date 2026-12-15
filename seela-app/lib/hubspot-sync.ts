@@ -278,3 +278,43 @@ export async function loadDealPrefill(dealId: string): Promise<DealPrefill | nul
   ])
   return dealPrefill(deal, company, contact)
 }
+
+/**
+ * Affaire ouverte du pipeline « Clients finaux » rattachée à la société de ce SIREN, encore sans dossier : le formulaire
+ * propose de s'y rattacher plutôt que d'en créer une deuxième. null sans société, sans affaire ou sans jeton.
+ */
+export async function findCompanyOpenDeal(db: SupabaseClient, siren: string): Promise<OpenDeal | null> {
+  if (!isHubspotConfigured()) return null
+  const companies = await call<{ results: HubspotRecord[] }>('POST', '/crm/v3/objects/companies/search', {
+    filterGroups: [{ filters: [{ propertyName: 'siren', operator: 'EQ', value: siren }] }],
+    properties: ['name'],
+    limit: 5,
+  })
+  for (const company of companies.results) {
+    const r = await call<{ results: HubspotRecord[] }>('POST', '/crm/v3/objects/deals/search', {
+      filterGroups: [{ filters: [
+        { propertyName: 'associations.company', operator: 'EQ', value: company.id },
+        { propertyName: 'pipeline', operator: 'EQ', value: 'default' },
+        { propertyName: 'dealstage', operator: 'IN', values: IMPORTABLE_STAGES },
+      ] }],
+      properties: ['dealname', 'dealstage', 'amount', 'createdate'],
+      sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
+      limit: 10,
+    })
+    const ids = r.results.map(d => d.id)
+    if (ids.length === 0) continue
+    const { data: linked } = await db.from('financing_requests').select('hubspot_deal_id').in('hubspot_deal_id', ids)
+    const taken = new Set(((linked ?? []) as { hubspot_deal_id: string }[]).map(x => x.hubspot_deal_id))
+    const d = r.results.find(x => !taken.has(x.id))
+    if (d) {
+      return {
+        id: d.id,
+        name: d.properties.dealname ?? `Affaire ${d.id}`,
+        stage: d.properties.dealstage ?? null,
+        amount: d.properties.amount ? Number(d.properties.amount) : null,
+        createdAt: d.properties.createdate ?? null,
+      }
+    }
+  }
+  return null
+}
