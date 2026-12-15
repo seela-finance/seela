@@ -10,6 +10,15 @@ Maquette validée par Louis le 14/12/2026. Après l'appel, l'équipe crée le do
 4. **Validation** : sur la fiche admin, l'équipe valide, refuse (email avec lien vers le dossier), retire une demande, demande une pièce de plus ou dépose un fichier reçu par email (validé d'office).
 5. **Complétude** : à la validation (ou dispense, retrait, dépôt par l'équipe) qui rend le dossier complet, il passe de `draft` à `submitted`, avec `completed_at`, puis le matching et l'analyse crédit tournent. Le client reçoit l'email « Dossier complet ».
 
+## Partir du devis reçu
+
+Maquette validée par Louis le 15/12/2026 (`docs/maquettes/nouveau-dossier-devis.html`). Un devis reçu par email devient un dossier sans ressaisie :
+
+- **Dépôt** : le haut du formulaire reçoit le devis (ou une facture). Le fichier part dans `documents/imports/<équipier>/`, Claude le lit (`lib/quote-reading.ts`, même lecture que l'app client, un appel par dépôt), puis le fichier temporaire est retiré.
+- **Pré-remplissage** (`lib/quote-prefill.ts`) : SIREN du client (jamais celui du fournisseur ; sinon recherche au registre par le nom lu), email, matériel résumé, lignes à cocher. Le montant HT suit les lignes cochées et le serveur le recalcule (`parseQuoteField`). Une facture coche « Lease-back » et devient la pièce « facture d'origine ». Les champs lus portent « lu sur le devis » ; ce que l'équipe a saisi n'est jamais écrasé.
+- **En base** : les lignes du devis (cochées ou non) dans `line_items`, fournisseur et références sur le dossier, le fichier validé d'office.
+- **Garde-fous** : « Saisir à la main » ignore la lecture et garde le fichier ; un dossier encore ouvert pour la même société est signalé ; une affaire HubSpot ouverte de la société sans dossier est proposée au rattachement (sinon l'affaire est créée, voir `docs/hubspot.md`).
+
 ## Pièces
 
 - **Profil** : la pièce nécessaire du profil (dernière liasse, ou prévisionnel pour une jeune société), lue dans les pièces de la société, sert aussi aux dossiers suivants.

@@ -100,14 +100,18 @@ export async function createAssistedDossier(db: SupabaseClient, adminId: string,
     owner_id: input.ownerId ?? adminId,
     assisted_at: now.toISOString(),
     assisted_by: adminId,
+    // Fournisseur et références du devis lu par Claude
+    ...(input.quote?.meta ?? {}),
   }).select('id').single()
   if (error?.code === '23505' && input.hubspotDealId) throw new DossierInputError('Cette affaire HubSpot a déjà un dossier : ouvrez-le depuis la liste des dossiers.')
   if (error || !request) throw new Error(`Dossier : création impossible (${error?.message})`)
   const requestId = request.id as string
 
-  const { error: lineErr } = await db.from('line_items').insert({
-    request_id: requestId, description: input.assetLabel, quantity: 1, unit_price: input.amount, total_price: input.amount, selected: true,
-  })
+  // Devis lu : ses lignes, cochées ou non ; sinon une ligne qui porte le besoin saisi
+  const lines: Record<string, unknown>[] = input.quote
+    ? input.quote.lines.map(l => ({ ...l, request_id: requestId }))
+    : [{ request_id: requestId, description: input.assetLabel, quantity: 1, unit_price: input.amount, total_price: input.amount, selected: true }]
+  const { error: lineErr } = await db.from('line_items').insert(lines)
   if (lineErr) throw new Error(`Dossier : ligne du besoin impossible (${lineErr.message})`)
 
   const pieces = initialPieces({ situations, extras: input.extras })

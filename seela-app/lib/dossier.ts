@@ -6,6 +6,8 @@ import {
   type ChecklistRow, type PieceCompany, type PieceDoc, type PieceKind,
 } from '@/lib/pieces'
 import { dealUrl, parseDealId } from '@/lib/hubspot-deals'
+import { parseQuoteField, selectedAmount, type QuoteLine } from '@/lib/quote-prefill'
+import type { DraftMeta } from '@/lib/draft-workflow'
 
 // ─── Situations du dossier ───────────────────────────────────────────────────
 
@@ -181,6 +183,8 @@ export type AssistedInput = {
   /** Affaire HubSpot du dossier (import ou lien collé) : une affaire n'a qu'un dossier. */
   hubspotDealId: string | null
   leaseBack: boolean
+  /** Devis lu par Claude : ses lignes (cochées ou non) et ses références. Le montant suit les lignes cochées. */
+  quote: { lines: QuoteLine[]; meta: DraftMeta } | null
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -221,8 +225,10 @@ export function parseAssistedInput(form: FormData, teamIds: string[]): AssistedI
   if (!EMAIL.test(email) || email.length > 200) throw new DossierInputError('Email du contact invalide.')
   const assetLabel = text(form.get('assetLabel'), 200)
   if (!assetLabel) throw new DossierInputError('Indiquez le matériel à financer.')
-  const amount = parseAmount(form.get('amount'))
-  if (amount == null) throw new DossierInputError('Montant HT invalide.')
+  const quote = parseQuoteField(form.get('quote'))
+  // Devis lu : le montant est celui des lignes cochées, recalculé ici
+  const amount = quote ? selectedAmount(quote.lines) : parseAmount(form.get('amount'))
+  if (amount == null) throw new DossierInputError(quote ? 'Cochez au moins une ligne chiffrée du devis.' : 'Montant HT invalide.')
   const durationMonths = Number(form.get('durationMonths'))
   if (!Number.isInteger(durationMonths) || durationMonths < 12 || durationMonths > 84) throw new DossierInputError('Durée entre 12 et 84 mois.')
 
@@ -241,6 +247,7 @@ export function parseAssistedInput(form: FormData, teamIds: string[]): AssistedI
     ownerId: owner,
     ...dealLink(form),
     leaseBack: situations.includes('lease_back'),
+    quote,
   }
 }
 

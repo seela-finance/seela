@@ -42,7 +42,7 @@ export default async function NewDossierPage({ searchParams }: { searchParams: P
       <div className="px-4 sm:px-6 py-6 max-w-3xl">
         <h1 className="ev-display" style={{ fontSize: 26, color: 'var(--ink)' }}>Nouveau dossier</h1>
         <p className="text-sm mt-1 mb-5" style={{ color: 'var(--ink-3)' }}>
-          Après l’appel : la société, le besoin, le devis reçu. Rien ne part au client tant que vous ne cliquez pas sur « Créer et inviter le client ».
+          Déposez le devis reçu : Claude le lit et remplit le formulaire, vous vérifiez. Rien ne part au client tant que vous ne cliquez pas sur « Créer et inviter le client ».
         </p>
 
         {hubspotError && <p className="ev-alert ev-alert--warning mb-4">{hubspotError}</p>}

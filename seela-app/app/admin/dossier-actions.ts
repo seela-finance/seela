@@ -2,14 +2,16 @@
 
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { ensureAssistedDeal, syncDealStage } from '@/lib/hubspot-sync'
+import { ensureAssistedDeal, findCompanyOpenDeal, syncDealStage, type OpenDeal } from '@/lib/hubspot-sync'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAdminEvent, requireAdmin, type Admin } from '@/lib/admin'
 import { can } from '@/lib/admin-roles'
 import { isUuid } from '@/lib/admin-request-detail'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { fetchRegistry, isSiren } from '@/lib/company-registry'
-import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
+import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES, MAX_IMAGE_BYTES } from '@/lib/documents'
+import { quotePrefill, type QuotePrefill } from '@/lib/quote-prefill'
+import { STAGE_LABEL, stageKey } from '@/lib/hubspot-deals'
 import { autoSituations, DossierInputError, parseAssistedInput, type Situation } from '@/lib/dossier'
 import {
   addRequestPiece, completeIfReady, createAssistedDossier, inviteAssistedClient, loadActiveRequestPiece, loadAssistedRequest, removeRequestPiece,
@@ -56,6 +58,87 @@ export async function lookupCompanyAction(raw: string): Promise<CompanyLookup> {
   }
 }
 
+// ─── « Nouveau dossier » à partir du devis reçu ─────────────────────────────
+
+const importFolder = (adminId: string) => `imports/${adminId}/`
+
+/** Lien d'envoi signé (5 min) pour le devis à lire, dans un dossier propre à l'équipier ; le fichier est retiré après lecture. */
+export async function quoteUploadUrlAction(input: { fileName: string; mimeType: string; size: number }): Promise<{ ok: true; path: string; token: string } | { ok: false; message: string }> {
+  const ctx = await editor()
+  if (ctx.error !== null) return { ok: false, message: ctx.error }
+  if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(input.mimeType)) return { ok: false, message: 'Format non supporté (PDF, JPG ou PNG).' }
+  if (!(input.size > 0 && input.size <= MAX_DOCUMENT_BYTES)) return { ok: false, message: 'Fichier trop volumineux (20 Mo max).' }
+  if (input.mimeType !== 'application/pdf' && input.size > MAX_IMAGE_BYTES) return { ok: false, message: 'Image trop volumineuse (5 Mo max) : envoyez un PDF.' }
+  const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80)
+  const path = `${importFolder(ctx.admin.userId)}${Date.now()}-${safeName}`
+  const { data, error } = await ctx.db.storage.from('documents').createSignedUploadUrl(path)
+  if (error || !data) return { ok: false, message: 'Envoi impossible, réessayez.' }
+  return { ok: true, path, token: data.token }
+}
+
+export type QuoteReading = { ok: true; prefill: QuotePrefill } | { ok: false; message: string }
+
+/** Lit le devis déposé avec Claude (un appel par dépôt), puis retire le fichier temporaire. */
+export async function readQuoteAction(path: string): Promise<QuoteReading> {
+  const ctx = await editor()
+  if (ctx.error !== null) return { ok: false, message: ctx.error }
+  if (typeof path !== 'string' || !path.startsWith(importFolder(ctx.admin.userId)) || path.includes('..')) return { ok: false, message: 'Devis introuvable.' }
+  const store = ctx.db.storage.from('documents')
+  try {
+    const { data: file, error } = await store.download(path)
+    if (error || !file) return { ok: false, message: 'Devis introuvable : déposez-le à nouveau.' }
+    if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(file.type) || file.size > MAX_DOCUMENT_BYTES) return { ok: false, message: 'Format non supporté (PDF, JPG ou PNG).' }
+    const base64 = Buffer.from(await file.arrayBuffer()).toString('base64')
+    const { readQuoteDocument } = await import('@/lib/quote-reading')
+    const prefill = quotePrefill(await readQuoteDocument(base64, file.type))
+    if (prefill.lines.length === 0) return { ok: false, message: 'Aucune ligne de matériel trouvée sur ce document : remplissez le formulaire à la main.' }
+    await logAdminEvent(ctx.admin, { action: 'Devis lu par Claude (nouveau dossier)', after: { lines: prefill.lines.length, kind: prefill.documentKind } })
+      .catch(err => console.error('[dossier] journal de la lecture', err))
+    return { ok: true, prefill }
+  } catch (err) {
+    console.error('[dossier] lecture du devis', err)
+    return { ok: false, message: 'Lecture impossible : remplissez le formulaire à la main, le devis reste joint.' }
+  } finally {
+    await store.remove([path]).catch(() => {})
+  }
+}
+
+/** Ce qui existe déjà pour cette société : un dossier encore ouvert, une affaire HubSpot ouverte sans dossier. */
+export type CompanyContext = {
+  openDossier: { id: string; label: string } | null
+  deal: (OpenDeal & { stageLabel: string | null }) | null
+  hubspotUnavailable: boolean
+}
+
+export async function companyContextAction(raw: string): Promise<CompanyContext | null> {
+  const ctx = await editor()
+  if (ctx.error !== null) return null
+  const siren = raw.replace(/\s+/g, '')
+  if (!isSiren(siren)) return null
+  const { db } = ctx
+  let openDossier: CompanyContext['openDossier'] = null
+  const { data: company } = await db.from('companies').select('id').eq('siren', siren).maybeSingle()
+  if (company) {
+    const { data: open } = await db.from('financing_requests').select('id, asset_label, total_amount')
+      .eq('company_id', (company as { id: string }).id)
+      .not('status', 'in', `(${RS.active},${RS.refused},${RS.leaser_confirmed})`)
+      .or(`status.neq.${RS.draft},assisted_at.not.is.null`)
+      .order('created_at', { ascending: false }).limit(1)
+    const r = (open ?? [])[0] as { id: string; asset_label: string | null; total_amount: number | string | null } | undefined
+    if (r) openDossier = { id: r.id, label: [r.asset_label, r.total_amount != null ? `${Math.round(Number(r.total_amount)).toLocaleString('fr-FR')} € HT` : null].filter(Boolean).join(' · ') || 'Dossier' }
+  }
+  let deal: CompanyContext['deal'] = null
+  let hubspotUnavailable = false
+  try {
+    const found = await findCompanyOpenDeal(db, siren)
+    if (found) { const key = stageKey(found.stage); deal = { ...found, stageLabel: key ? STAGE_LABEL[key] : null } }
+  } catch (err) {
+    console.error('[dossier] affaire HubSpot de la société', err)
+    hubspotUnavailable = true
+  }
+  return { openDossier, deal, hubspotUnavailable }
+}
+
 /** Situations cochées d'office pour ce montant et cette société (affichage du formulaire). */
 export async function autoSituationsAction(amount: number | null, creationYear: number | null): Promise<Situation[]> {
   return autoSituations({ amount, creationYear })
@@ -72,13 +155,15 @@ export async function createDossierAction(form: FormData): Promise<CreateResult>
     const { data: team } = await db.from('admins').select('user_id')
     const input = parseAssistedInput(form, ((team ?? []) as { user_id: string }[]).map(t => t.user_id))
     const created = await createAssistedDossier(db, admin.userId, input)
-    const { data: devis } = await db.from('request_pieces').select('id').eq('request_id', created.requestId).eq('kind', 'devis').maybeSingle()
+    // Le fichier reçu rejoint le devis, ou la facture d'origine pour une facture en lease-back
+    const attachKind = form.get('attachKind') === 'facture_origine' && input.leaseBack ? 'facture_origine' : 'devis'
+    const { data: devis } = await db.from('request_pieces').select('id').eq('request_id', created.requestId).eq('kind', attachKind).is('removed_at', null).maybeSingle()
     // HubSpot : l'affaire importée avance à « Dossier à monter » ; sans affaire, elle est créée
     after(async () => {
       if (!input.hubspotDealId) await ensureAssistedDeal(db, created.requestId, process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr')
       await syncDealStage(db, created.requestId)
     })
-    await logAdminEvent(admin, { requestId: created.requestId, action: 'Dossier créé par l’équipe', after: { company_id: created.companyId, amount: input.amount, situations: input.situations } })
+    await logAdminEvent(admin, { requestId: created.requestId, action: 'Dossier créé par l’équipe', after: { company_id: created.companyId, amount: input.amount, situations: input.situations, devis_lu: input.quote ? input.quote.lines.length : null } })
     revalidatePath('/admin')
     return { ok: true, requestId: created.requestId, companyId: created.companyId, devisPieceId: (devis as { id: string } | null)?.id ?? null }
   } catch (err) {
