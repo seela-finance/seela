@@ -49,6 +49,11 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await admin.goto('/admin')
       await admin.getByRole('link', { name: 'Nouveau dossier' }).click()
       await expect(admin.getByRole('heading', { name: 'Nouveau dossier' })).toBeVisible()
+      // Le devis est lu (faux modèle), puis l'équipe préfère tout saisir à la main : le fichier reste joint
+      await admin.getByLabel('Devis reçu').setInputFiles({ name: 'devis-four.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByTestId('devis-lu')).toContainText('lu par Claude', { timeout: 60_000 })
+      await admin.getByRole('button', { name: 'Saisir à la main' }).click()
+      await expect(admin.getByTestId('lignes-devis')).toHaveCount(0)
       await admin.getByLabel('SIREN', { exact: true }).fill(siren)
       await admin.getByLabel('Prénom et nom', { exact: true }).fill('Marie Test')
       await admin.getByLabel('Email', { exact: true }).fill(run.users.assisted.email)
@@ -60,7 +65,7 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await expect(admin.getByRole('checkbox', { name: /Montant supérieur à 100 000/ })).toBeChecked()
       await expect(admin.getByTestId('pieces-prevues')).toContainText('Plan de financement')
       await admin.getByText('+ Extrait Kbis').click()
-      await admin.getByLabel('Devis reçu').setInputFiles({ name: 'devis-four.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByRole('checkbox', { name: /Lease-back/ })).not.toBeChecked()
       await expect(admin.getByTestId('pieces-prevues')).not.toContainText('Devis ou facture pro forma')
       await shot(admin, '40-admin-nouveau-dossier')
       await admin.getByRole('button', { name: 'Créer et inviter le client' }).click()
@@ -235,6 +240,76 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await db.from('financing_requests').delete().eq('id', requestId)
     }
     await db.from('contacts').update({ company_id: null }).eq('user_id', run.users.assisted.id)
+    await db.from('companies').delete().eq('id', companyId).eq('source', 'E2E')
+    await admin.context().close()
+  }
+})
+
+test('nouveau dossier à partir du devis reçu : lu par Claude, lignes à cocher, références gardées', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const run = readContext()
+  const db = stagingAdmin()
+  const siren = `8${randomBytes(4).readUInt32BE(0).toString().padStart(8, '0').slice(-8)}`
+  const { data: company, error } = await db.from('companies')
+    .insert({ name: `Brasserie E2E ${run.runId}`, siren, creation_year: 2015, source: 'E2E' }).select('id').single()
+  if (error || !company) throw new Error(`Société : ${error?.message}`)
+  const companyId = company.id as string
+  const admin = await pageAs(browser, 'admin')
+  let requestId = ''
+
+  try {
+    await test.step('le devis déposé est lu et remplit le formulaire', async () => {
+      await admin.goto('/admin/dossiers/nouveau')
+      await admin.getByLabel('Devis reçu').setInputFiles({ name: 'facture-serveur.pdf', mimeType: 'application/pdf', buffer: PDF })
+      // Faux modèle (e2e/support/fake-anthropic.mjs) : une facture de Fournisseur E2E, client La Poste, trois lignes
+      await expect(admin.getByTestId('devis-lu')).toContainText('Facture n° DV-E2E-1 du 01/10/2026 · Fournisseur E2E', { timeout: 60_000 })
+      await expect(admin.getByLabel('SIREN', { exact: true })).toHaveValue('356000000')
+      await expect(admin.getByLabel('Email', { exact: true })).toHaveValue('contact@client-final.test')
+      await expect(admin.getByLabel('Matériel', { exact: true })).toHaveValue('Serveur de calcul, Écrans 27 pouces, Installation sur site')
+      await expect(admin.getByTestId('montant-lignes')).toHaveText('13 500 €')
+      await expect(admin.getByRole('checkbox', { name: /Lease-back/ })).toBeChecked()
+      // Une facture en lease-back devient la facture d'origine : le client ne la dépose pas
+      await expect(admin.getByTestId('pieces-prevues')).not.toContainText('Facture d’origine')
+      await admin.getByRole('checkbox', { name: 'Financer : Installation sur site' }).uncheck()
+      await expect(admin.getByTestId('montant-lignes')).toHaveText('12 000 €')
+      await expect(admin.getByLabel('Montant HT', { exact: true })).toHaveValue(/^12\s000$/)
+      // Le SIREN lu n'est pas celui de la société du run : l'équipe le corrige
+      await admin.getByLabel('SIREN', { exact: true }).fill(siren)
+      await admin.getByLabel('Prénom et nom', { exact: true }).fill('Paul Test')
+      await admin.getByLabel('Email', { exact: true }).fill(`e2e-${run.runId}-devis@everlease.test`)
+      await expect(admin.getByTestId('registre')).toBeVisible({ timeout: 30_000 })
+      await shot(admin, '40b-admin-nouveau-dossier-devis-lu')
+      await admin.getByRole('button', { name: 'Créer sans inviter' }).click()
+      await expect(admin).toHaveURL(/\/admin\/dossiers\/[0-9a-f-]{36}/, { timeout: 60_000 })
+      requestId = admin.url().split('/').pop()!.split('?')[0]
+    })
+
+    await test.step('en base : lignes du devis, montant des lignes cochées, références, facture d’origine validée', async () => {
+      const { data: request } = await db.from('financing_requests')
+        .select('company_id, total_amount, document_type, situations, supplier_name, document_number, document_date, invited_at').eq('id', requestId).single()
+      expect(request).toMatchObject({ company_id: companyId, document_type: 'facture', supplier_name: 'Fournisseur E2E', document_number: 'DV-E2E-1', document_date: '2026-10-01', invited_at: null })
+      expect(Number(request!.total_amount)).toBe(12000)
+      expect(request!.situations).toContain('lease_back')
+      const { data: lines } = await db.from('line_items').select('description, total_price, selected, equipment_type').eq('request_id', requestId).order('total_price', { ascending: false })
+      expect((lines ?? []).map(l => [l.description, Number(l.total_price), l.selected])).toEqual([
+        ['Serveur de calcul', 10000, true], ['Écrans 27 pouces', 2000, true], ['Installation sur site', 1500, false],
+      ])
+      expect(lines![0].equipment_type).toBe('postes-serveurs')
+      const { data: piece } = await db.from('request_pieces').select('id').eq('request_id', requestId).eq('kind', 'facture_origine').single()
+      const { data: doc } = await db.from('company_documents').select('status').eq('request_piece_id', piece!.id).single()
+      expect(doc).toMatchObject({ status: 'validee' })
+      // Le fichier temporaire lu par Claude est retiré
+      const { data: left } = await db.storage.from('documents').list(`imports/${run.users.admin.id}`)
+      expect((left ?? []).filter(f => f.name.endsWith('facture-serveur.pdf'))).toEqual([])
+    })
+  } finally {
+    const { data: files } = await db.storage.from('documents').list(`companies/${companyId}/pieces`)
+    if (files?.length) await db.storage.from('documents').remove(files.map(f => `companies/${companyId}/pieces/${f.name}`))
+    await db.from('company_documents').delete().eq('company_id', companyId)
+    if (requestId) {
+      for (const table of ['admin_events', 'email_log', 'credit_analyses']) await db.from(table).delete().eq('request_id', requestId)
+      await db.from('financing_requests').delete().eq('id', requestId)
+    }
     await db.from('companies').delete().eq('id', companyId).eq('source', 'E2E')
     await admin.context().close()
   }

@@ -21,6 +21,8 @@ Le lead, le RDV et la relation restent dans HubSpot. Une affaire qui passe « Do
 
 Ce qui manque dans HubSpot reste vide.
 
+Sans passer par la liste (devis reçu par email, SIREN saisi), le formulaire cherche l'affaire ouverte de la société (même SIREN, mêmes étapes, sans dossier) et propose de s'y rattacher, cochée d'office ; « Créer une nouvelle affaire » reste possible pour un autre projet (`findCompanyOpenDeal`, `lib/hubspot-sync.ts`). Si HubSpot ne répond pas, le formulaire le dit et l'affaire est créée comme avant.
+
 On peut aussi coller le lien d'une affaire dans le formulaire : l'id en est tiré. Sans affaire, l'app crée l'entreprise, le contact et l'affaire dans HubSpot (étape « Dossier à monter »), comme pour un dossier soumis en ligne. Un dossier soumis en ligne garde l'id de l'affaire créée.
 
 ## L'app fait avancer l'affaire

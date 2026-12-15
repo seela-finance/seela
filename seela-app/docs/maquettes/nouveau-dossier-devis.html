@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouveau dossier à partir du devis</title>
+<meta name="claude:search" content="Maquette admin everlease : créer un dossier de financement en déposant le devis reçu par email ; Claude le lit et pré-remplit société, lignes, montant, fournisseur ; rattachement à l'affaire HubSpot existante. Quatre écrans : dépôt, lecture, formulaire pré-rempli, cas particuliers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#F2F3F4;--surface:#fff;--raised:#E9EBED;--line:#DCDEE1;--line-s:#C3C6CB;--ink:#141517;--ink2:#45484D;--ink3:#6B6F76;--co:#1F3BFF;--co-h:#1630D9;--co-s:#E9ECFF;--co-i:#1226B0;--ok:#0E7C5B;--ok-s:#E3F3EC;--warn:#8A4B00;--warn-s:#FFF4E5;--dang:#B42318;--dark:#0F1012}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:18px}
+p{margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.k{font:600 11px/1.2 'JetBrains Mono',monospace;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.intro{padding:40px 0 28px;display:grid;gap:14px}
+.intro p{max-width:760px;color:var(--ink2);font-size:16px}
+.note{font-size:13px;color:var(--ink3)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:16px}
+nav.tabs a{flex:none;padding:10px 16px;border-radius:999px;border:1px solid var(--line-s);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+nav.tabs a[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
+section.view{display:none;padding:32px 0 64px}section.view.on{display:block}
+.lead{display:grid;gap:8px;margin-bottom:24px;max-width:780px}.lead p{color:var(--ink2)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card+.card{margin-top:20px}
+.card h3{margin-bottom:4px}
+.row{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.grow{flex:1 1 220px}
+.sub{font-size:13px;color:var(--ink3)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 9px;border-radius:6px;background:var(--raised);color:var(--ink2);white-space:nowrap}
+.tag.co{background:var(--co-s);color:var(--co-i)}.tag.ok{background:var(--ok-s);color:var(--ok)}.tag.warn{background:var(--warn-s);color:var(--warn)}.tag.red{background:#FDECEA;color:var(--dang)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-s);background:var(--surface);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--co);border-color:var(--co);color:#fff}.btn.p:hover{background:var(--co-h)}
+.btn.g{border-color:transparent;background:transparent;color:var(--ink2);padding:0 10px}
+.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.gauge{width:16px;height:16px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px;font-size:14px}.kv dt{color:var(--ink3)}.kv dd{margin:0}
+.callout{border-radius:12px;padding:14px 16px;font-size:14px}
+.callout.co{background:var(--co-s);color:var(--co-i)}.callout.warn{background:var(--warn-s);color:var(--warn)}
+.field{display:grid;gap:6px;margin-top:14px}.field label{font-size:13px;font-weight:500;color:var(--ink2)}
+.input,textarea{width:100%;border:1px solid var(--line-s);border-radius:6px;padding:10px 12px;font:15px/1.5 Inter,sans-serif;color:var(--ink);background:var(--surface)}
+textarea{min-height:190px;resize:vertical}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.linkbox .input{flex:1 1 260px;font-family:'JetBrains Mono',monospace;font-size:13px}
+.steps{display:grid;gap:0;margin-top:6px}
+.step{display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px;padding:8px 0;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-s);margin-top:4px}.dot.d{background:var(--ink);border-color:var(--ink)}.dot.c{border-color:var(--co);background:var(--co-s)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,16,18,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal-bg.on{display:flex}
+.modal{background:var(--surface);border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 24px 60px rgba(15,16,18,.25)}
+.modal header{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:flex-end}
+.qs{margin-top:28px}.qs ol{margin:10px 0 0;padding-left:20px;display:grid;gap:10px;color:var(--ink2)}
+.qs b{color:var(--ink)}
+/* Page financeur */
+.lp{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.lp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.03em;font-size:18px}
+.lp-hero{padding:28px 24px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.figs div{background:var(--surface);padding:16px 24px}.figs b{display:block;font:600 22px 'JetBrains Mono',monospace;margin-top:4px}
+.lp-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0}
+.lp-body>div{padding:24px}.lp-body>div+div{border-left:1px solid var(--line)}
+@media(max-width:860px){.lp-body{grid-template-columns:minmax(0,1fr)}.lp-body>div+div{border-left:0;border-top:1px solid var(--line)}}
+ul.pts{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px;color:var(--ink2)}
+.fine{font-size:12px;color:var(--ink3);padding:14px 24px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;padding:8px 10px}td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top}
+.check{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line-s);border-radius:12px;margin-top:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--co);margin-top:2px;flex:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink3)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.drop{border:1.5px dashed var(--line-s);border-radius:16px;padding:36px 20px;text-align:center;display:grid;gap:10px;justify-items:center;background:var(--surface)}
+.drop .ico{width:44px;height:44px;border-radius:10px;background:var(--co-s);display:grid;place-items:center;color:var(--co)}
+.lu{display:inline-flex;align-items:center;gap:5px;font:600 10px/1 'JetBrains Mono',monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--co-i);background:var(--co-s);padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:1px}
+.miss{border-color:#E8B66B;background:var(--warn-s)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.f3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.f2,.f3{grid-template-columns:minmax(0,1fr)}}
+.reg{margin-top:10px;border-radius:10px;background:var(--paper);padding:10px 12px;font-size:13px;color:var(--ink2)}
+.lines td.n{text-align:right;white-space:nowrap}.lines input{width:18px;height:18px;accent-color:var(--co)}
+.tot{display:flex;justify-content:space-between;gap:10px;padding:12px 10px;border-top:1px solid var(--ink);font-weight:600}
+.spin{width:40px;height:40px;border-radius:50%;border:3px solid var(--co-s);border-top-color:var(--co);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.pill{display:flex;gap:10px;align-items:flex-start;padding:14px;border:1px solid var(--line-s);border-radius:12px;cursor:pointer}.pill input{margin-top:3px;accent-color:var(--co)}
+.pill.sel{border-color:var(--co);background:#F7F8FF}
+.side{position:sticky;top:16px}
+.flow{display:grid;gap:10px;counter-reset:s}.flow li{list-style:none;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;font-size:14px;color:var(--ink2)}
+.flow li::before{counter-increment:s;content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:600 12px/22px 'JetBrains Mono',monospace;text-align:center}
+nav.tabs button{flex:none;padding:10px 16px;border-radius:999px;border:1px solid var(--line-s);color:var(--ink);background:var(--surface);font:500 14px Inter,sans-serif;cursor:pointer}
+nav.tabs button[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="intro">
+      <span class="k">Maquette · nouveau dossier · à valider</span>
+      <h1>Un devis reçu par email devient un dossier en une minute</h1>
+      <p>L'équipe dépose le devis, Claude le lit comme dans l'app client, et le formulaire se remplit : la société, les lignes, le montant, le fournisseur. L'équipe vérifie, complète le contact, et crée le dossier. L'affaire HubSpot de la société est retrouvée, ou créée s'il n'y en a pas.</p>
+      <p class="note">Sociétés, montants et contacts : données d'exemple.</p>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. DÉPART -->
+<section class="view" id="depart">
+  <div class="lead">
+    <span class="k">Écran 1 · /admin/dossiers/nouveau</span>
+    <h2>On part du devis</h2>
+    <p>Le dépôt du devis remplace le haut du formulaire actuel. Les affaires HubSpot sans dossier restent juste en dessous, pour les dossiers qui partent d'un RDV.</p>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="drop">
+        <span class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span>
+        <h3>Déposer le devis reçu</h3>
+        <p class="sub">PDF, JPG ou PNG, 20 Mo au plus. Une facture fonctionne aussi (lease-back).</p>
+        <button class="btn p" data-go="lecture">Choisir un fichier</button>
+        <button class="btn g">Remplir sans devis →</button>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <div class="row" style="padding-top:0"><div class="grow"><span class="k">Affaires HubSpot sans dossier</span></div><span class="mono sub">4</span></div>
+        <div class="row"><div class="grow"><b style="font-weight:600">Brasserie du Port</b><p class="sub">Dossier à monter</p></div><button class="btn">Créer le dossier</button></div>
+        <div class="row"><div class="grow"><b style="font-weight:600">Atelier Navarre · Plieuse CNC</b><p class="sub">Dossier envoyé · 62 000 € HT</p></div><button class="btn">Créer le dossier</button></div>
+        <div class="row"><div class="grow"><b style="font-weight:600">Salle Forme Sud</b><p class="sub">RDV planifié</p></div><button class="btn">Créer le dossier</button></div>
+      </div>
+    </div>
+    <aside class="card side">
+      <h3>Le parcours</h3>
+      <ol class="flow" style="padding:0;margin:14px 0 0">
+        <li>Déposer le devis reçu par email.</li>
+        <li>Claude le lit (environ 20 secondes).</li>
+        <li>Vérifier le formulaire pré-rempli, cocher les lignes à financer, compléter le contact.</li>
+        <li>Rattacher l'affaire HubSpot retrouvée, ou en créer une.</li>
+        <li>Créer le dossier, inviter le client ou non. Le devis devient une pièce validée.</li>
+      </ol>
+    </aside>
+  </div>
+</section>
+
+<!-- 2. LECTURE -->
+<section class="view" id="lecture">
+  <div class="lead">
+    <span class="k">Écran 2 · lecture du devis</span>
+    <h2>Claude lit le devis</h2>
+    <p>La même lecture que dans l'app client : lignes de matériel (sans services, remises ni frais), fournisseur, numéro et date, et le client destinataire.</p>
+  </div>
+  <div class="card" style="max-width:640px">
+    <div style="display:grid;gap:16px;justify-items:center;text-align:center;padding:24px 0">
+      <div class="spin" aria-hidden="true"></div>
+      <h3>Lecture de devis-brasserie-du-port.pdf</h3>
+      <p class="sub">Lignes de matériel, fournisseur, client destinataire… Vous pouvez remplir le contact en attendant.</p>
+      <button class="btn" data-go="form">Voir le résultat (maquette)</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. FORMULAIRE -->
+<section class="view" id="form">
+  <div class="lead">
+    <span class="k">Écran 3 · formulaire pré-rempli</span>
+    <h2>Vérifier, compléter, créer</h2>
+    <p>Chaque champ lu sur le devis porte la marque <span class="lu">lu sur le devis</span>. Ce que le devis ne dit pas est surligné. Le montant suit les lignes cochées.</p>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <span class="k">Devis</span>
+        <div class="row" style="padding-bottom:0"><div class="grow"><b style="font-weight:600">devis-brasserie-du-port.pdf</b><p class="sub">Devis n° D-2412-087 du 09/12/2026 · lu par Claude</p></div><span class="tag ok">Pièce validée à la création</span><button class="btn g">Changer</button></div>
+      </div>
+
+      <div class="card">
+        <span class="k">Société</span>
+        <div class="f2" style="margin-top:12px">
+          <div class="field" style="margin:0"><label>SIREN <span class="lu">lu sur le devis</span></label><input class="input mono" value="812 445 901"></div>
+          <div class="field" style="margin:0"><label>Fournisseur <span class="lu">lu sur le devis</span></label><input class="input" value="Froid Équipement Méditerranée"></div>
+        </div>
+        <p class="reg">Brasserie du Port · SAS · créée en 2017 · Marseille · dirigeant : J. Ferrand <span class="mono" style="display:block;color:var(--ink3);margin-top:2px">Comptes publiés : 2024 · CA 1 240 000 € · résultat 62 000 €</span></p>
+      </div>
+
+      <div class="card">
+        <span class="k">Lignes à financer</span>
+        <table class="lines" style="margin-top:8px">
+          <thead><tr><th style="width:30px"></th><th>Désignation</th><th class="n" style="text-align:right">Qté</th><th style="text-align:right">Total HT</th></tr></thead>
+          <tbody id="lines"></tbody>
+        </table>
+        <div class="tot"><span>Montant HT à financer</span><span class="mono" id="total"></span></div>
+        <p class="sub" style="margin-top:6px">Exclus par Claude : livraison et mise en service (1 450 € HT), extension de garantie (980 € HT).</p>
+      </div>
+
+      <div class="card">
+        <span class="k">Besoin</span>
+        <div class="f3" style="margin-top:12px">
+          <div class="field" style="margin:0"><label>Matériel <span class="lu">lu sur le devis</span></label><input class="input" value="Chambre froide, cellule de refroidissement et tireuse"></div>
+          <div class="field" style="margin:0"><label>Montant HT</label><input class="input mono" id="amount" readonly></div>
+          <div class="field" style="margin:0"><label>Durée souhaitée</label><select class="input"><option>60 mois</option></select></div>
+        </div>
+        <p class="sub" style="margin-top:10px">Devis : leasing. Une facture cocherait d'office « Lease-back ».</p>
+      </div>
+
+      <div class="card">
+        <span class="k">Contact invité</span>
+        <div class="f2" style="margin-top:12px">
+          <div class="field" style="margin:0"><label>Prénom et nom</label><input class="input miss" placeholder="À compléter"></div>
+          <div class="field" style="margin:0"><label>Email <span class="lu">lu sur le devis</span></label><input class="input" value="contact@brasserieduport.fr"></div>
+        </div>
+        <p class="sub" style="margin-top:8px">Vérifiez l'email : celui du devis est souvent l'adresse générale. Mettez celle de la personne qui a envoyé le devis.</p>
+      </div>
+
+      <div class="card">
+        <span class="k">Affaire HubSpot</span>
+        <div style="display:grid;gap:10px;margin-top:12px" id="hs">
+          <label class="pill sel"><input type="radio" name="hs" checked><span><b style="font-weight:600">Rattacher à « Brasserie du Port »</b> <span class="tag">Dossier à monter</span><br><span class="sub">Affaire ouverte trouvée sur cette société (même SIREN), créée le 02/12 par Lorenzo.</span></span></label>
+          <label class="pill"><input type="radio" name="hs"><span><b style="font-weight:600">Créer une nouvelle affaire</b><br><span class="sub">Seulement si c'est un autre projet que l'affaire ouverte.</span></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="k">Situation, pièces, responsable</span>
+        <p class="sub" style="margin-top:8px">Inchangé : situations (gros montant et jeune société cochés d'office), pièces demandées au client, responsable et relances.</p>
+      </div>
+      <div class="actions"><button class="btn">Créer sans inviter</button><button class="btn p">Créer et inviter le client</button></div>
+    </div>
+
+    <aside class="card side">
+      <h3>Ce que l'équipe vérifie</h3>
+      <ul class="pts" style="margin-top:10px">
+        <li>Le SIREN est celui du <b>client</b>, pas du fournisseur : le registre affiche le nom pour contrôle.</li>
+        <li>Les lignes cochées : on décoche ce qui ne se finance pas.</li>
+        <li>Le contact : nom et email de la personne à inviter.</li>
+        <li>L'affaire HubSpot : rattacher plutôt que dupliquer.</li>
+      </ul>
+      <div class="callout co" style="margin-top:16px">Rien ne part au client tant que vous ne cliquez pas sur « Créer et inviter le client ».</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4. CAS PARTICULIERS -->
+<section class="view" id="cas">
+  <div class="lead">
+    <span class="k">Écran 4 · cas particuliers</span>
+    <h2>Quand le devis ne dit pas tout</h2>
+  </div>
+  <div class="card">
+    <div class="row" style="padding-top:0"><div class="grow"><b style="font-weight:600">Pas de SIREN client sur le devis</b><p class="sub">Claude a lu le nom « Brasserie du Port, Marseille ». L'admin cherche dans le registre et propose les sociétés trouvées ; un clic remplit le SIREN.</p></div><span class="tag warn">À choisir</span></div>
+    <div class="row"><div class="grow"><b style="font-weight:600">Le SIREN lu est celui du fournisseur</b><p class="sub">Même SIREN que l'émetteur : le champ reste vide avec « Le SIREN lu est celui du fournisseur ».</p></div><span class="tag warn">À compléter</span></div>
+    <div class="row"><div class="grow"><b style="font-weight:600">Facture au lieu d'un devis</b><p class="sub">« Lease-back » est coché d'office, et la facture devient la pièce « facture d'origine ».</p></div><span class="tag co">Automatique</span></div>
+    <div class="row"><div class="grow"><b style="font-weight:600">Lecture impossible</b><p class="sub">Scan illisible ou document qui n'est pas un devis : message clair, le fichier reste joint, le formulaire se remplit à la main.</p></div><span class="tag">Saisie manuelle</span></div>
+    <div class="row"><div class="grow"><b style="font-weight:600">La société a déjà un dossier ouvert</b><p class="sub">Avertissement avec le lien vers ce dossier : on évite deux dossiers pour le même devis.</p></div><span class="tag warn">Avertissement</span></div>
+  </div>
+
+  <div class="qs card">
+    <h3>À trancher</h3>
+    <ol>
+      <li><b>Lignes à cocher ou montant seul ?</b> Je propose les lignes à cocher, comme dans l'app : le financeur voit le détail, et on exclut proprement services et frais.</li>
+      <li><b>Affaire HubSpot :</b> rattacher d'office à l'affaire ouverte de la même société, en laissant le choix de créer une nouvelle affaire. Je propose oui.</li>
+      <li><b>Lecture des devis au fil de l'eau :</b> un appel à Claude par devis déposé, comme pour un client. D'accord ?</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+const views=[['depart','1 · Déposer le devis'],['lecture','2 · Lecture'],['form','3 · Formulaire pré-rempli'],['cas','4 · Cas particuliers']];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=views.map(([id,l])=>`<button type="button" data-v="${id}">${l}</button>`).join('');
+function show(id){
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id===id));
+  tabs.querySelectorAll('button').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===id));
+}
+const lines=[
+ ['Chambre froide positive 12 m³, groupe logé',1,18400,true],
+ ['Cellule de refroidissement rapide 10 niveaux',1,9650,true],
+ ['Tireuse 4 becs avec refroidisseur',1,4200,true],
+ ['Laveur de verres à capot',1,2980,true],
+];
+const eur=n=>n.toLocaleString('fr-FR')+' €';
+function render(){
+  document.getElementById('lines').innerHTML=lines.map((l,i)=>`<tr><td><input type="checkbox" data-i="${i}" ${l[3]?'checked':''} aria-label="Financer : ${l[0]}"></td><td>${l[0]} <span class="lu">lu</span></td><td class="n mono">${l[1]}</td><td class="n mono">${eur(l[2])}</td></tr>`).join('');
+  const t=lines.filter(l=>l[3]).reduce((a,l)=>a+l[2],0);
+  document.getElementById('total').textContent=eur(t);document.getElementById('amount').value=eur(t);
+}
+document.addEventListener('change',e=>{
+  if(e.target.dataset.i!==undefined){lines[+e.target.dataset.i][3]=e.target.checked;render()}
+  if(e.target.name==='hs'){document.querySelectorAll('#hs .pill').forEach(p=>p.classList.toggle('sel',p.querySelector('input').checked))}
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-v]');if(t){show(t.dataset.v);return}
+  const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);scrollTo({top:0,behavior:'smooth'})}
+});
+render();show('depart');
+}
+</script>
+</body>
+</html>
