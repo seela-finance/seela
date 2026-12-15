@@ -125,13 +125,14 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
     await test.step('le client donne son accord à la transmission (lot 5)', async () => {
       await client.getByLabel(/J’autorise everlease à transmettre mon dossier/).check()
       await client.getByRole('button', { name: 'Donner mon accord' }).click()
-      await expect(client.getByText('Merci, votre accord est enregistré.')).toBeVisible({ timeout: 30_000 })
+      // La case disparaît une fois l'accord donné : la page affiche sa date
+      await expect(client.getByText(/^Donné le /)).toBeVisible({ timeout: 30_000 })
       const { data } = await db.from('financing_requests').select('consent_at, consent_version, status').eq('id', requestId).single()
       expect(data!.consent_at).not.toBeNull()
       expect(data!.consent_version).toBeTruthy()
       expect(data!.status).toBe(RS.draft)
       await client.reload()
-      await expect(client.getByText(/Votre accord/)).toBeVisible()
+      await expect(client.getByRole('button', { name: 'Donner mon accord' })).toHaveCount(0)
     })
 
     await test.step('l’équipe valide la dernière pièce : le dossier est complet et transmis', async () => {
@@ -163,6 +164,11 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await admin.getByRole('button', { name: '+ Ajouter ce financeur' }).click()
       const row = admin.getByTestId('financeur').filter({ hasText: run.leaser.name })
       await expect(row.getByText('Prêt')).toBeVisible({ timeout: 30_000 })
+      // Le financeur sans lien remonte dans « À suivre »
+      await admin.goto('/admin/a-suivre')
+      await expect(admin.getByTestId('a-suivre').filter({ hasText: companyName }).first()).toBeVisible()
+      await shot(admin, '44b-admin-a-suivre')
+      await admin.goBack()
       await row.getByRole('button', { name: 'Créer le lien' }).click()
       const url = admin.locator('#share-url')
       await expect(url).toHaveValue(/\/f\/[0-9a-f-]{36}\.[A-Za-z0-9_-]{32}$/, { timeout: 30_000 })
@@ -201,9 +207,10 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
 
       // Refus noté : le lien se ferme
       await admin.getByTestId('financeur').filter({ hasText: run.leaser.name }).getByRole('button', { name: 'Noter la réponse' }).click()
-      await admin.getByLabel('Refus').check()
-      await admin.getByLabel('Motif').fill('Hors cible E2E')
-      await admin.getByRole('button', { name: 'Enregistrer' }).click()
+      const dialog = admin.getByRole('dialog')
+      await dialog.getByRole('radio', { name: /^Refus/ }).check()
+      await dialog.getByRole('textbox', { name: 'Motif' }).fill('Hors cible E2E')
+      await dialog.getByRole('button', { name: 'Enregistrer' }).click()
       await expect(admin.getByText('Refus noté, lien fermé.')).toBeVisible({ timeout: 30_000 })
       await page.goto(new URL(shareLink).pathname)
       await expect(page.getByText('Ce lien n’est plus actif')).toBeVisible()

@@ -426,7 +426,7 @@ test('offre manuelle puis contre-proposition : le client voit l’ancien loyer b
   await test.step('l’admin ajoute une offre hors grille sur un dossier sans offre', async () => {
     await admin.goto(`/admin/dossiers/${request!.id}`)
     await admin.getByRole('button', { name: 'Ajouter une offre' }).click()
-    await admin.getByLabel('Financeur').fill(leaserName)
+    await admin.locator('input[name="leaserName"]').fill(leaserName)
     await admin.getByLabel('Loyer HT (€)').fill('410')
     await admin.getByLabel('Durée').selectOption('48')
     await admin.getByLabel('Frais de dossier (€)').fill('150')

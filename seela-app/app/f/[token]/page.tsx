@@ -96,7 +96,7 @@ function Dossier({ ctx, token }: { ctx: ShareContext; token: string }) {
               <dt className="ev-kicker">Fournisseur</dt>
               <dd className="mt-1.5 font-medium" style={{ fontSize: 17 }}>
                 {devis
-                  ? <a href="#materiel" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{request.supplier_name ?? 'Voir'}, voir le devis</a>
+                  ? <a href="#materiel" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{request.supplier_name ? `${request.supplier_name}, voir le devis` : 'Voir le devis'}</a>
                   : request.supplier_name ?? '—'}
               </dd>
             </div>

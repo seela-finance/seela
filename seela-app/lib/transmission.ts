@@ -238,6 +238,9 @@ export type MessageInput = {
   amount: number | null
   durationMonths: number | null
   pieces: string[]
+  /** Note de crédit jointe et lecture d'everlease partagée : le message n'annonce que ce que la page montre. */
+  withNote?: boolean
+  withAnalysis?: boolean
   link: string
   expiresAt: string
   senderName: string
@@ -263,13 +266,18 @@ export function leaserMessage(input: MessageInput): string {
     input.durationMonths ? `sur ${input.durationMonths} mois` : null,
   ].filter(Boolean).join(', ')
   const until = new Date(input.expiresAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
-  const pieces = input.pieces.length ? ` et les pièces (${input.pieces.join(', ')})` : ''
+  const parts = [
+    input.withNote ? 'notre note de crédit' : null,
+    input.withAnalysis ? 'notre lecture du dossier' : null,
+    input.pieces.length ? `les pièces (${input.pieces.join(', ')})` : null,
+  ].filter(Boolean) as string[]
+  const content = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts[parts.length - 1]}` : parts[0] ?? 'le dossier'
   return [
     hello,
     '',
     `Je vous transmets le dossier de ${input.companyName}${who ? ` (${who})` : ''} : ${what}.`,
     '',
-    `Tout est sur ce lien : notre note, l’analyse${pieces}.`,
+    `Tout est sur ce lien : ${content}.`,
     input.link,
     '',
     `Le lien est valable jusqu’au ${until}. Je reste disponible pour toute question.`,

@@ -83,6 +83,8 @@ async function buildMessage(db: SupabaseClient, linkId: string, senderName: stri
     amount: share.request.total_amount != null ? Number(share.request.total_amount) : null,
     durationMonths: share.request.duration_months,
     pieces: [...share.docs.materiel, ...share.docs.societe].map(d => d.label.split(' · ')[0]).slice(0, 8),
+    withNote: Boolean(share.submission.credit_note_path),
+    withAnalysis: Boolean(share.analysis),
     link: url,
     expiresAt: share.expiresAt,
     senderName: senderName.split(/\s+/)[0] || senderName,
