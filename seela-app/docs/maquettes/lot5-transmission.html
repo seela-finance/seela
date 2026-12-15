@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lot 5 · Transmission aux financeurs</title>
+<meta name="claude:search" content="Maquette du lot 5 d'everlease : transmission d'un dossier de financement aux financeurs par un lien de partage que l'équipe envoie elle-même. Quatre écrans : panneau Financeurs de la fiche admin, page vue par le financeur, vue des dossiers à suivre, consentement du client. Interface claire, cartes blanches sur papier gris, accents cobalt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#F2F3F4;--surface:#fff;--raised:#E9EBED;--line:#DCDEE1;--line-s:#C3C6CB;--ink:#141517;--ink2:#45484D;--ink3:#6B6F76;--co:#1F3BFF;--co-h:#1630D9;--co-s:#E9ECFF;--co-i:#1226B0;--ok:#0E7C5B;--ok-s:#E3F3EC;--warn:#8A4B00;--warn-s:#FFF4E5;--dang:#B42318;--dark:#0F1012}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Bricolage Grotesque',Inter,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,46px)}h2{font-size:24px}h3{font-size:18px}
+p{margin:0}
+.mono{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.k{font:600 11px/1.2 'JetBrains Mono',monospace;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.intro{padding:40px 0 28px;display:grid;gap:14px}
+.intro p{max-width:760px;color:var(--ink2);font-size:16px}
+.note{font-size:13px;color:var(--ink3)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:16px}
+nav.tabs a{flex:none;padding:10px 16px;border-radius:999px;border:1px solid var(--line-s);color:var(--ink);text-decoration:none;font-weight:500;font-size:14px}
+nav.tabs a[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
+section.view{display:none;padding:32px 0 64px}section.view.on{display:block}
+.lead{display:grid;gap:8px;margin-bottom:24px;max-width:780px}.lead p{color:var(--ink2)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.card+.card{margin-top:20px}
+.card h3{margin-bottom:4px}
+.row{display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.grow{flex:1 1 220px}
+.sub{font-size:13px;color:var(--ink3)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 9px;border-radius:6px;background:var(--raised);color:var(--ink2);white-space:nowrap}
+.tag.co{background:var(--co-s);color:var(--co-i)}.tag.ok{background:var(--ok-s);color:var(--ok)}.tag.warn{background:var(--warn-s);color:var(--warn)}.tag.red{background:#FDECEA;color:var(--dang)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-s);background:var(--surface);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--co);border-color:var(--co);color:#fff}.btn.p:hover{background:var(--co-h)}
+.btn.g{border-color:transparent;background:transparent;color:var(--ink2);padding:0 10px}
+.btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.gauge{width:16px;height:16px}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px;font-size:14px}.kv dt{color:var(--ink3)}.kv dd{margin:0}
+.callout{border-radius:12px;padding:14px 16px;font-size:14px}
+.callout.co{background:var(--co-s);color:var(--co-i)}.callout.warn{background:var(--warn-s);color:var(--warn)}
+.field{display:grid;gap:6px;margin-top:14px}.field label{font-size:13px;font-weight:500;color:var(--ink2)}
+.input,textarea{width:100%;border:1px solid var(--line-s);border-radius:6px;padding:10px 12px;font:15px/1.5 Inter,sans-serif;color:var(--ink);background:var(--surface)}
+textarea{min-height:190px;resize:vertical}
+.linkbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.linkbox .input{flex:1 1 260px;font-family:'JetBrains Mono',monospace;font-size:13px}
+.steps{display:grid;gap:0;margin-top:6px}
+.step{display:grid;grid-template-columns:18px minmax(0,1fr);gap:12px;padding:8px 0;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--line-s);margin-top:4px}.dot.d{background:var(--ink);border-color:var(--ink)}.dot.c{border-color:var(--co);background:var(--co-s)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,16,18,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal-bg.on{display:flex}
+.modal{background:var(--surface);border-radius:16px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 24px 60px rgba(15,16,18,.25)}
+.modal header{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:flex-end}
+.qs{margin-top:28px}.qs ol{margin:10px 0 0;padding-left:20px;display:grid;gap:10px;color:var(--ink2)}
+.qs b{color:var(--ink)}
+/* Page financeur */
+.lp{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.lp-top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.03em;font-size:18px}
+.lp-hero{padding:28px 24px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.figs div{background:var(--surface);padding:16px 24px}.figs b{display:block;font:600 22px 'JetBrains Mono',monospace;margin-top:4px}
+.lp-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0}
+.lp-body>div{padding:24px}.lp-body>div+div{border-left:1px solid var(--line)}
+@media(max-width:860px){.lp-body{grid-template-columns:minmax(0,1fr)}.lp-body>div+div{border-left:0;border-top:1px solid var(--line)}}
+ul.pts{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14px;color:var(--ink2)}
+.fine{font-size:12px;color:var(--ink3);padding:14px 24px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;padding:8px 10px}td{padding:12px 10px;border-top:1px solid var(--line);vertical-align:top}
+.check{display:flex;gap:12px;align-items:flex-start;padding:16px;border:1px solid var(--line-s);border-radius:12px;margin-top:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--co);margin-top:2px;flex:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink3)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="intro">
+      <span class="k">Maquette · lot 5 · à valider</span>
+      <h1>Transmettre un dossier : la plateforme crée le lien, vous l'envoyez</h1>
+      <p>Aucun email ne part vers un financeur. Pour chaque financeur, l'admin crée un lien de partage et propose un message à copier. Vous l'envoyez depuis votre boîte à votre contact chez le loueur. La plateforme suit les ouvertures et vous rappelle ce qui attend une réponse.</p>
+      <p class="note">Société, montants et contacts : données d'exemple.</p>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 1. FICHE ADMIN -->
+<section class="view" id="fiche">
+  <div class="lead">
+    <span class="k">Écran 1 · /admin/dossiers/[id]</span>
+    <h2>Le panneau « Financeurs » de la fiche dossier</h2>
+    <p>Il apparaît quand le dossier est complet et que le client a donné son accord. Une rangée par financeur ; le statut avance avec vos actions et avec les ouvertures du lien.</p>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div class="row" style="padding-top:0">
+          <div class="grow"><h3>Financeurs</h3><p class="sub">Fournil des Halles · four à sole et chambre de pousse · 84 000 € HT sur 60 mois</p></div>
+          <button class="btn" data-open="add">+ Ajouter un financeur</button>
+        </div>
+        <div id="leasers"></div>
+      </div>
+      <div class="card">
+        <h3>Historique</h3>
+        <div class="steps" style="margin-top:10px">
+          <div class="step"><span class="dot d"></span><div>Lien Corhofi ouvert, 3 pièces téléchargées <span class="sub">· 16/12 à 10:42</span></div></div>
+          <div class="step"><span class="dot d"></span><div>Lien Corhofi marqué envoyé par Louis <span class="sub">· 15/12 à 18:05</span></div></div>
+          <div class="step"><span class="dot d"></span><div>Lien Corhofi créé par Louis, valable jusqu'au 14/01 <span class="sub">· 15/12 à 18:03</span></div></div>
+          <div class="step"><span class="dot d"></span><div>Dossier complet : dernière pièce validée, accord du client donné le 12/12 <span class="sub">· 15/12 à 17:40</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <span class="k">Ce qui déclenche les rappels</span>
+        <p style="margin-top:8px;font-size:14px;color:var(--ink2)">Comme le lien part de votre boîte, la plateforme compte à partir du moment où vous cliquez sur « J'ai envoyé le lien ».</p>
+        <dl class="kv" style="margin-top:14px">
+          <dt>Non ouvert</dt><dd>après 2 jours ouvrés</dd>
+          <dt>Sans réponse</dt><dd>après 5 jours ouvrés</dd>
+          <dt>Lien expiré</dt><dd>30 jours, prolongeable</dd>
+        </dl>
+        <p class="sub" style="margin-top:12px">Le rappel apparaît dans « Dossiers à suivre ». Aucun email automatique, ni au financeur ni à vous.</p>
+      </div>
+      <div class="card">
+        <span class="k">Réponse d'un financeur</span>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Accord</dt><dd>vous saisissez l'offre (loyer, durée, conditions) ; le client la voit comme « Offre 1 »</dd>
+          <dt>Complément</dt><dd>la pièce demandée s'ajoute au dossier du client, qui la dépose ; le lien montre la nouvelle pièce</dd>
+          <dt>Refus</dt><dd>motif interne, jamais montré au client</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. PAGE FINANCEUR -->
+<section class="view" id="financeur">
+  <div class="lead">
+    <span class="k">Écran 2 · everlease.fr/f/[jeton]</span>
+    <h2>Ce que voit votre contact en ouvrant le lien</h2>
+    <p>Sans compte ni mot de passe. Le lien est personnel au financeur : il ne montre ni les autres financeurs consultés ni leurs réponses.</p>
+  </div>
+  <div class="lp">
+    <div class="lp-top">
+      <span class="logo"><svg width="30" height="15" viewBox="16 56 88 44" aria-hidden="true"><path d="M20 98 V84 a40 40 0 0 1 80 0 V98 h-14 V84 a26 26 0 0 0 -52 0 V98 Z" fill="#141517"/></svg>everlease</span>
+      <span class="sub">Dossier transmis à Corhofi · confidentiel</span>
+    </div>
+    <div class="lp-hero">
+      <span class="k">Demande de financement · réf. EV-2412-031</span>
+      <h2 style="font-size:clamp(26px,3.6vw,38px)">Fournil des Halles, four à sole et chambre de pousse</h2>
+      <p style="color:var(--ink2)">SAS · SIREN 912 345 678 · boulangerie-pâtisserie (10.71C) · créée en mars 2019 · Marseille 7e</p>
+    </div>
+    <div class="figs">
+      <div><span class="k">Montant HT</span><b>84 000 €</b></div>
+      <div><span class="k">Durée souhaitée</span><b>60 mois</b></div>
+      <div><span class="k">Type</span><b style="font-family:Inter;font-size:17px;padding-top:4px">Location financière</b></div>
+      <div><span class="k">Fournisseur</span><b style="font-family:Inter;font-size:17px;padding-top:4px"><button type="button" data-scroll="materiel" style="all:unset;cursor:pointer;color:var(--co);text-decoration:underline">Bongard, voir le devis</button></b></div>
+    </div>
+    <div class="lp-body">
+      <div>
+        <h3>Lecture d'everlease</h3>
+        <p class="sub">Analyse préparée par notre outil, relue par notre équipe.</p>
+        <p style="margin-top:12px"><span class="tag ok">Favorable sous réserve</span></p>
+        <p style="margin-top:12px;font-size:14px;color:var(--ink2)">Deuxième point de vente d'une boulangerie rentable depuis 2021. Le loyer visé représente environ 4 % du chiffre d'affaires du premier site.</p>
+        <span class="k" style="display:block;margin-top:18px">Points forts</span>
+        <ul class="pts"><li>Résultat net positif sur les deux derniers exercices</li><li>Dirigeant dans le métier depuis 14 ans</li><li>Matériel standard, revendable</li></ul>
+        <span class="k" style="display:block;margin-top:16px">Points de vigilance</span>
+        <ul class="pts"><li>Endettement en hausse après le premier site</li><li>Ouverture du second site prévue en mars 2027</li></ul>
+        <h3 style="margin-top:26px" id="materiel">Le matériel</h3>
+        <table class="stack" style="margin-top:8px">
+          <thead><tr><th class="k">Pièce</th><th class="k">Détail</th><th></th></tr></thead>
+          <tbody id="docs-mat"></tbody>
+        </table>
+        <h3 style="margin-top:26px">La société</h3>
+        <table class="stack" style="margin-top:8px">
+          <thead><tr><th class="k">Pièce</th><th class="k">Détail</th><th></th></tr></thead>
+          <tbody id="docs-soc"></tbody>
+        </table>
+        <div style="margin-top:14px"><button class="btn">Tout télécharger (zip)</button></div>
+      </div>
+      <div>
+        <h3>Note de crédit</h3>
+        <p class="sub" style="margin-top:4px">PDF préparé pour Corhofi</p>
+        <div style="margin-top:12px"><button class="btn p"><svg class="gauge" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="2"/></svg>Ouvrir la note</button></div>
+        <h3 style="margin-top:28px">Dirigeant</h3>
+        <dl class="kv" style="margin-top:10px"><dt>Nom</dt><dd>Camille Martin</dd><dt>Fonction</dt><dd>Présidente</dd></dl>
+        <h3 style="margin-top:28px">Votre contact everlease</h3>
+        <dl class="kv" style="margin-top:10px"><dt>Nom</dt><dd>Louis Broutin</dd><dt>Email</dt><dd>louis@everlease.fr</dd><dt>Téléphone</dt><dd class="mono">06 00 00 00 00</dd></dl>
+        <p class="sub" style="margin-top:14px">Pour une question ou une pièce en plus, répondez simplement à l'email de Louis.</p>
+      </div>
+    </div>
+    <div class="fine">Lien personnel, valable jusqu'au 14/01/2027. Chaque ouverture et chaque téléchargement est enregistré. Le client a autorisé everlease à transmettre ce dossier aux financeurs partenaires pour étude, le 12/12/2026.</div>
+  </div>
+</section>
+
+<!-- 3. DOSSIERS À SUIVRE -->
+<section class="view" id="suivi">
+  <div class="lead">
+    <span class="k">Écran 3 · /admin/a-suivre</span>
+    <h2>Dossiers à suivre</h2>
+    <p>Une liste par responsable de ce qui attend une action de l'équipe. Le dossier sort de la liste dès que l'action est faite.</p>
+  </div>
+  <div class="card">
+    <div class="row" style="padding-top:0"><div class="grow"><h3>Louis · 5 à traiter</h3></div><span class="tag">Tous les responsables</span></div>
+    <table class="stack">
+      <thead><tr><th class="k">Dossier</th><th class="k">Ce qui bloque</th><th class="k">Depuis</th><th class="k">Action</th></tr></thead>
+      <tbody id="follow"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4. CONSENTEMENT CLIENT -->
+<section class="view" id="client">
+  <div class="lead">
+    <span class="k">Écran 4 · /app/offres/[id] (dossier assisté)</span>
+    <h2>L'accord du client, demandé une fois</h2>
+    <p>Sur la page de son dossier, au-dessus de la liste des pièces. Tant qu'il n'a pas coché, le dossier peut être complété mais pas transmis. Pour une demande faite seule, la même case est au récapitulatif, avant « Transmettre ma demande ».</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <span class="k">Votre dossier · four à sole et chambre de pousse</span>
+      <h3 style="margin-top:8px;font-size:22px">Plus que 2 pièces à déposer</h3>
+      <label class="check"><input type="checkbox" id="cs"><span><b style="font-weight:600">J'autorise everlease à transmettre mon dossier aux financeurs partenaires pour étude.</b><br><span class="sub">Seules les pièces de ce dossier sont transmises. Vous pouvez retirer votre accord tant qu'aucun financeur n'a reçu le dossier.</span></span></label>
+      <p class="sub" id="csmsg" style="margin-top:10px">Accord non donné : votre dossier sera transmis dès votre accord et vos pièces validées.</p>
+      <div style="margin-top:18px;border-top:1px solid var(--line)">
+        <div class="row"><div class="grow">Relevés bancaires des 3 derniers mois<p class="sub">À déposer</p></div><button class="btn">Déposer</button></div>
+        <div class="row"><div class="grow">Pièce d'identité du dirigeant<p class="sub">À déposer</p></div><button class="btn">Déposer</button></div>
+        <div class="row"><div class="grow">Liasse fiscale 2025<p class="sub">Validée</p></div><span class="tag ok">Validée</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <span class="k">Ce qui change dans le lot 4</span>
+      <p style="margin-top:8px;font-size:14px;color:var(--ink2)">Aujourd'hui, un dossier assisté passe « Transmis » à la validation de la dernière pièce. Avec le lot 5, il faut aussi l'accord du client. Pour le client, « Transmis » veut dire « prêt pour les financeurs » ; l'envoi réel se fait ensuite, par vos liens.</p>
+      <p class="sub" style="margin-top:12px">L'accord est horodaté et conservé avec la version du texte. Il apparaît dans la fiche admin et en bas de la page financeur.</p>
+    </div>
+  </div>
+</section>
+
+<div class="qs card">
+  <h3>À trancher avec vous</h3>
+  <ol>
+    <li><b>L'email automatique existant.</b> Quand un client choisit une offre, « Valider et transmettre » envoie déjà un email au référent du financeur. Je propose de le passer aussi en lien à copier, pour qu'aucun email ne parte vers un financeur. À garder tel quel ?</li>
+    <li><b>Le message proposé</b> : vouvoiement par défaut, modifiable avant de copier. Tutoiement pour certains contacts (Florent, Marco) ? On peut le régler par financeur.</li>
+    <li><b>La note de crédit</b> : la page montre l'analyse de l'admin. Le PDF de /dossier-financeur se joint à la main dans le panneau. Ça vous va pour la v1 ?</li>
+  </ol>
+</div>
+<div style="height:48px"></div>
+</main>
+
+<!-- Modale lien -->
+<div class="modal-bg" id="m-link" role="dialog" aria-modal="true" aria-labelledby="ml-t">
+  <div class="modal">
+    <header><div><span class="k">Grenke · Florent</span><h3 id="ml-t" style="font-size:22px;margin-top:6px">Lien créé, à envoyer de votre boîte</h3></div><button class="btn g" data-close aria-label="Fermer">✕</button></header>
+    <p class="sub">Valable jusqu'au 14/01/2027. Vous pouvez le prolonger ou le révoquer à tout moment.</p>
+    <div class="field"><label for="lk">Lien de partage</label>
+      <div class="linkbox"><input class="input" id="lk" readonly value="https://everlease.fr/f/7Qm2-xK9p-Lw4e"><button class="btn" data-copy="lk">Copier le lien</button></div></div>
+    <div class="field"><label for="sj">Objet</label><input class="input" id="sj" value="Dossier Fournil des Halles : 84 000 € HT sur 60 mois"></div>
+    <div class="field"><label for="msg">Message proposé</label>
+<textarea id="msg">Bonjour Florent,
+
+Je vous transmets le dossier de Fournil des Halles (SAS, Marseille 7e) : un four à sole et une chambre de pousse Bongard, 84 000 € HT, en location financière sur 60 mois.
+
+Tout est sur ce lien : notre note, l'analyse et les pièces (liasses 2024 et 2025, relevés, devis, identité du dirigeant).
+https://everlease.fr/f/7Qm2-xK9p-Lw4e
+
+Le lien est valable jusqu'au 14 janvier. Je reste disponible pour toute question.
+
+Louis</textarea></div>
+    <div class="actions"><button class="btn" data-copy="msg">Copier le message</button><button class="btn p" data-sent>J'ai envoyé le lien</button></div>
+    <p class="sub" id="copied" aria-live="polite" style="margin-top:10px;text-align:right"></p>
+  </div>
+</div>
+
+<!-- Modale réponse -->
+<div class="modal-bg" id="m-resp" role="dialog" aria-modal="true" aria-labelledby="mr-t">
+  <div class="modal">
+    <header><div><span class="k">Corhofi · Marco</span><h3 id="mr-t" style="font-size:22px;margin-top:6px">Noter la réponse</h3></div><button class="btn g" data-close aria-label="Fermer">✕</button></header>
+    <div style="display:grid;gap:8px;margin-top:12px" id="resp-choices"></div>
+    <div class="field"><label for="rd">Détail</label><textarea id="rd" style="min-height:90px" placeholder="Pour un complément : quelle pièce et pourquoi. Pour un refus : le motif (interne)."></textarea></div>
+    <div class="actions"><button class="btn" data-close>Annuler</button><button class="btn p" data-close>Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- Modale ajout -->
+<div class="modal-bg" id="m-add" role="dialog" aria-modal="true" aria-labelledby="ma-t">
+  <div class="modal">
+    <header><h3 id="ma-t" style="font-size:22px">Ajouter un financeur</h3><button class="btn g" data-close aria-label="Fermer">✕</button></header>
+    <p class="sub">Les financeurs actifs dans l'admin, avec leur contact. Le canal se règle sur la fiche du financeur.</p>
+    <div style="margin-top:8px">
+      <div class="row"><div class="grow">BNP Paribas Leasing Solutions<p class="sub">Banque · lien de partage · contact à renseigner</p></div><button class="btn" data-close>Ajouter</button></div>
+      <div class="row"><div class="grow">GreenLeaze<p class="sub">Loueur indépendant · API, plus tard</p></div><span class="tag">Bientôt</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const views=[['fiche','Fiche dossier'],['financeur','Page financeur'],['suivi','Dossiers à suivre'],['client','Accord du client']];
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=views.map(([id,l])=>`<a href="#${id}" data-v="${id}">${l}</a>`).join('');
+function show(){const h=location.hash.slice(1);const id=views.some(v=>v[0]===h)?h:'fiche';
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id===id));
+  tabs.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===id));}
+addEventListener('hashchange',show);show();
+
+const leasers=[
+ {n:'Corhofi',t:'Loueur spécialisé',c:'Marco',tag:['co','Ouvert · 2 fois'],info:'Envoyé le 15/12 · ouvert le 16/12 à 10:42 · 3 pièces téléchargées',btn:['resp','Noter la réponse'],more:true},
+ {n:'Grenke',t:'Loueur spécialisé',c:'Florent',tag:['','Prêt'],info:'Contact : Florent · aucun lien créé',btn:['link','Créer le lien'],more:false},
+ {n:'Leasecom',t:'Loueur spécialisé',c:'',tag:['red','Refus'],info:'Réponse le 13/12 · « activité hors cible »',btn:null,more:false},
+];
+document.getElementById('leasers').innerHTML=leasers.map(l=>`
+ <div class="row"><div class="grow"><b style="font-weight:600">${l.n}</b> <span class="sub">· ${l.t}</span><p class="sub">${l.info}</p></div>
+ <span class="tag ${l.tag[0]}">${l.tag[1]}</span>
+ ${l.btn?`<button class="btn ${l.btn[0]==='link'?'p':''}" data-open="${l.btn[0]}">${l.btn[1]}</button>`:''}
+ ${l.more?'<button class="btn g" data-open="link">Lien</button>':''}</div>`).join('');
+
+const docRow=([a,b])=>`<tr><td>${a}</td><td class="sub">${b}</td><td style="text-align:right"><button class="btn g">Télécharger</button></td></tr>`;
+document.getElementById('docs-mat').innerHTML=[['Devis Bongard n° 2412','84 000 € HT, daté du 02/12 · four à sole, chambre de pousse']].map(docRow).join('');
+document.getElementById('docs-soc').innerHTML=[['Kbis','Moins de 3 mois'],['Liasse fiscale 2025','Validée par everlease le 10/12'],['Liasse fiscale 2024','Validée le 10/12'],['Relevés bancaires sept. à nov.','3 fichiers'],['Pièce d\'identité du dirigeant','Validée le 15/12']].map(docRow).join('');
+
+const follow=[
+ ['Fournil des Halles','Grenke : lien pas encore créé','<span class="tag warn">Dossier complet</span>','1 jour','Créer le lien'],
+ ['Atelier Navarre','Corhofi : lien non ouvert','<span class="tag warn">Relance</span>','3 j ouvrés','Copier un message de relance'],
+ ['Cellulose Sud','Grenke : pas de réponse','<span class="tag warn">Relance</span>','6 j ouvrés','Noter la réponse'],
+ ['Café Bastide','Pièce à valider : relevés bancaires','<span class="tag co">À valider</span>','aujourd\'hui','Ouvrir la pièce'],
+ ['Garage Lumière','Lien Corhofi expiré, réponse attendue','<span class="tag">Expiré</span>','2 jours','Prolonger le lien'],
+];
+document.getElementById('follow').innerHTML=follow.map(f=>`<tr><td><b style="font-weight:600">${f[0]}</b></td><td>${f[1]} ${f[2]}</td><td class="mono">${f[3]}</td><td><button class="btn g">${f[4]} →</button></td></tr>`).join('');
+
+document.getElementById('resp-choices').innerHTML=[['Accord','Saisir l\'offre ensuite (loyer, durée, conditions)'],['Complément demandé','La pièce s\'ajoute au dossier du client'],['Refus','Motif interne']].map(([a,b],i)=>`<label class="check" style="margin:0"><input type="radio" name="r" ${i?'':'checked'}><span><b style="font-weight:600">${a}</b><br><span class="sub">${b}</span></span></label>`).join('');
+
+const modals={link:'m-link',resp:'m-resp',add:'m-add'};
+document.addEventListener('click',e=>{
+  const sc=e.target.closest('[data-scroll]');if(sc){document.getElementById(sc.dataset.scroll).scrollIntoView({behavior:'smooth',block:'start'});return}
+  const o=e.target.closest('[data-open]');if(o){document.getElementById(modals[o.dataset.open]).classList.add('on');return}
+  if(e.target.closest('[data-close]')||e.target.classList.contains('modal-bg')){document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('on'));return}
+  const c=e.target.closest('[data-copy]');if(c){const v=document.getElementById(c.dataset.copy).value;
+    const done=()=>{document.getElementById('copied').textContent=c.dataset.copy==='lk'?'Lien copié.':'Message copié.'};
+    try{navigator.clipboard.writeText(v).then(done,()=>{document.getElementById(c.dataset.copy).select();done()})}catch(_){document.getElementById(c.dataset.copy).select();done()}return}
+  if(e.target.closest('[data-sent]')){document.getElementById('copied').textContent='Noté : envoyé le 15/12 à 18:05. Les rappels partent de cette date.';}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-bg').forEach(m=>m.classList.remove('on'))});
+const cs=document.getElementById('cs');cs.addEventListener('change',()=>{document.getElementById('csmsg').textContent=cs.checked?'Accord donné le 15/12/2026 à 18:12.':'Accord non donné : votre dossier sera transmis dès votre accord et vos pièces validées.'});
+}
+</script>
+</body>
+</html>

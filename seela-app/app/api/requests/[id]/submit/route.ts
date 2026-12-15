@@ -9,6 +9,7 @@ import { emailClientPartnerInvitation, sendEmail } from '@/lib/email'
 import { requestLabel } from '@/lib/request-label'
 import { pushSubmissionToHubspot } from '@/lib/hubspot-sync'
 import { OS } from '@/lib/status'
+import { CONSENT_VERSION } from '@/lib/transmission-text'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // Soumission d'un brouillon : lignes, total calculé côté serveur, statut, puis matching.
@@ -35,8 +36,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       partnerClient = client
       invitation = { token: result.token, clientEmail: client.email, clientCompanyName: result.clientCompanyName, partnerName: result.partner.companyName }
     } else {
+      // Lot 5 : accord du client à la transmission, demandé au récapitulatif
+      if ((body as Record<string, unknown> | null)?.consent !== true) {
+        throw new ClientActionError('Cochez la case pour autoriser la transmission de votre dossier.', 400)
+      }
       const result = await submitRequest(store, userId, id, payload)
       if (result === 'already') return { status: result, offers: 0 }
+      await db.from('financing_requests')
+        .update({ consent_at: new Date().toISOString(), consent_version: CONSENT_VERSION, consent_by: userId })
+        .eq('id', id).is('consent_at', null)
     }
 
     // L'analyse crédit (agent analyste) part après la réponse au client : elle ne le fait pas attendre,
