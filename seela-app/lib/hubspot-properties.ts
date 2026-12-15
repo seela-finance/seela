@@ -1,7 +1,7 @@
 // Propriétés HubSpot créées pour la synchro des dossiers (sans import : lues aussi par scripts/hubspot-setup.mts).
 // Créées sur le portail Everlease le 08/12/2026 ; le script ne sert que pour un autre portail (bac à sable).
 // Les autres propriétés écrites (siren, type, type__client_final, source_prospection, statut, partenaire_rattache,
-// type_financement, duree_de_financement_souhaite) sont celles du portail, structuré par Sumer.
+// mode_de_financement_souhaite, duree_de_financement_souhaite) sont celles du portail, structuré par Sumer.
 
 export type HubSpotPropertyDef = { name: string; label: string; type?: 'string' | 'number' | 'enumeration'; options?: string[] }
 

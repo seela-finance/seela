@@ -143,7 +143,8 @@ export function contactProperties(data: SubmissionData): Props {
   })
 }
 
-const FINANCING_TYPE: Record<string, string> = { devis: 'leasing', facture: 'lease_back' }
+// « Mode de financement souhaité » du portail (l'ancienne propriété type_financement a été retirée le 15/12/2026)
+const FINANCING_MODE: Record<string, string> = { devis: 'Location financière', facture: 'Lease-back' }
 
 /** L'affaire du dossier ; étape et pipeline ne sont posés qu'à la création (DEAL_CREATE_ONLY). */
 export function dealProperties(data: SubmissionData, origin: string): Props {
@@ -153,7 +154,7 @@ export function dealProperties(data: SubmissionData, origin: string): Props {
   return compact({
     dealname: `${data.company.name ?? data.contact.email} · ${ref}`,
     amount: num(r.total_amount),
-    type_financement: FINANCING_TYPE[r.document_type ?? ''] ?? 'a_definir',
+    mode_de_financement_souhaite: FINANCING_MODE[r.document_type ?? ''],
     duree_de_financement_souhaite: r.duration_months && DEAL_DURATIONS.includes(r.duration_months) ? `${r.duration_months} mois` : null,
     periodicite: r.periodicite && ['mensuelle', 'trimestrielle', 'annuelle'].includes(r.periodicite) ? r.periodicite : null,
     fournisseur: r.supplier_name,
@@ -230,8 +231,9 @@ export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, or
 }
 
 /**
- * Propriétés refusées par HubSpot pour une valeur hors liste (INVALID_OPTION), lues dans le corps d'une erreur 400.
- * Le portail évolue (options renommées) : on retire ces champs et on renvoie plutôt que de perdre tout le dossier.
+ * Propriétés refusées par HubSpot, lues dans le corps d'une erreur 400 : valeur hors liste (INVALID_OPTION) ou propriété
+ * absente du portail (PROPERTY_DOESNT_EXIST). Le portail évolue (options et propriétés renommées) : on retire ces champs
+ * et on renvoie plutôt que de perdre tout le dossier.
  */
 export function invalidOptionProperties(status: number, body: string): string[] {
   if (status !== 400) return []
@@ -240,7 +242,7 @@ export function invalidOptionProperties(status: number, body: string): string[] 
     const start = parsed.message?.indexOf('[') ?? -1
     if (!parsed.message || start < 0) return []
     const errors = JSON.parse(parsed.message.slice(start)) as { error?: string; name?: string }[]
-    return [...new Set(errors.filter(e => e.error === 'INVALID_OPTION' && e.name).map(e => e.name as string))]
+    return [...new Set(errors.filter(e => (e.error === 'INVALID_OPTION' || e.error === 'PROPERTY_DOESNT_EXIST') && e.name).map(e => e.name as string))]
   } catch {
     return []
   }

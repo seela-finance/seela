@@ -64,20 +64,20 @@ test('propriétés de l’entreprise et du contact', () => {
 
 test('propriétés de l’affaire : type, durée de la liste, document, référence', () => {
   expect(dealProperties(data(), ORIGIN)).toEqual({
-    dealname: 'Boulangerie Dupont · C-ABCD-1234', amount: '12500.5', type_financement: 'leasing', duree_de_financement_souhaite: '48 mois',
+    dealname: 'Boulangerie Dupont · C-ABCD-1234', amount: '12500.5', mode_de_financement_souhaite: 'Location financière', duree_de_financement_souhaite: '48 mois',
     periodicite: 'mensuelle', fournisseur: 'Fours Martin', document_devis_facture: 'Devis n° D-42 du 2026-12-01',
     reference_dossier_everlease: 'C-ABCD-1234', lien_dossier_everlease: 'https://everlease.fr/admin/dossiers/abcd1234-0000-0000-0000-000000000000',
   })
   const r = data().request
   const leaseBack = dealProperties(data({ request: { ...r, document_type: 'facture', duration_months: 63, document_number: null } }), ORIGIN)
-  expect(leaseBack).toMatchObject({ type_financement: 'lease_back', document_devis_facture: 'Facture du 2026-12-01' })
+  expect(leaseBack).toMatchObject({ mode_de_financement_souhaite: 'Lease-back', document_devis_facture: 'Facture du 2026-12-01' })
   // 63 mois n'est pas dans la liste du portail : la durée reste dans la note
   expect(leaseBack).not.toHaveProperty('duree_de_financement_souhaite')
-  expect(dealProperties(data({ request: { ...r, document_type: null } }), ORIGIN).type_financement).toBe('a_definir')
+  expect(dealProperties(data({ request: { ...r, document_type: null } }), ORIGIN)).not.toHaveProperty('mode_de_financement_souhaite')
 })
 
 test('toutes les propriétés custom envoyées sont déclarées pour le setup', () => {
-  const portal = ['siren', 'type', 'type__client_final', 'partenaire_rattache', 'type_financement', 'duree_de_financement_souhaite']
+  const portal = ['siren', 'type', 'type__client_final', 'partenaire_rattache', 'mode_de_financement_souhaite', 'duree_de_financement_souhaite']
   const standard = /^(name|domain|address|country|founded_year|numberofemployees|annualrevenue|dealname|amount)$/
   for (const [type, props] of [['companies', companyProperties(data({ partnerName: 'X' }))], ['deals', dealProperties(data(), ORIGIN)]] as const) {
     const declared = HUBSPOT_CUSTOM_PROPERTIES[type].map(p => p.name)
@@ -152,4 +152,14 @@ test('invalidOptionProperties lit les champs refusés pour une option hors liste
   expect(invalidOptionProperties(401, body)).toEqual([])
   expect(invalidOptionProperties(400, 'pas du json')).toEqual([])
   expect(invalidOptionProperties(400, JSON.stringify({ message: 'autre erreur' }))).toEqual([])
+})
+
+test('invalidOptionProperties lit aussi une propriété retirée du portail (prod du 15/12/2026)', () => {
+  const body = JSON.stringify({
+    status: 'error',
+    message: 'Property values were not valid: ' + JSON.stringify([
+      { isValid: false, message: 'Property "type_financement" does not exist', error: 'PROPERTY_DOESNT_EXIST', name: 'type_financement' },
+    ]),
+  })
+  expect(invalidOptionProperties(400, body)).toEqual(['type_financement'])
 })
