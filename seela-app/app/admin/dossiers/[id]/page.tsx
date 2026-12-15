@@ -15,6 +15,7 @@ import {
   type DetailOffer,
 } from '@/lib/admin-request-detail'
 import { canRerunMatching } from '@/lib/admin-workflow'
+import { dealUrl } from '@/lib/hubspot-deals'
 import { diagnoseMatching } from '@/lib/matching'
 import RequestActions from '@/components/admin/RequestActions'
 import { AddOfferForm, CounterOfferForm, OfferPresentationForm } from '@/components/admin/OfferForms'
@@ -215,6 +216,9 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
             <Field label="Document" value={request.document_type ? request.document_type.charAt(0).toUpperCase() + request.document_type.slice(1) : null} />
             <Field label="Créé le" value={fmtDate(request.created_at)} />
             <Field label="Source d’acquisition" value={acquisition} />
+            {(request.hubspot_deal_id || request.hubspot_deal_url) && (
+              <Field label="HubSpot" value={<a href={request.hubspot_deal_id ? dealUrl(String(request.hubspot_deal_id)) : String(request.hubspot_deal_url)} target="_blank" rel="noopener noreferrer" className="underline">Ouvrir l’affaire</a>} />
+            )}
             {partnerCompany && (
               <Field label="Apporté par" value={<Link href={`/admin/crm/societes/${partnerCompany.id}`} className="underline">{partnerCompany.name}</Link>} />
             )}

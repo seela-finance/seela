@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { syncDealStage } from '@/lib/hubspot-sync'
 import { logAdminEvent, requireAdmin } from '@/lib/admin'
 import { can, type Capability } from '@/lib/admin-roles'
 import { presentationDeps, workflowDeps } from '@/lib/admin-store'
@@ -43,7 +45,11 @@ async function run(requestId: string, action: () => Promise<void>, success: stri
     console.error('[admin action]', err)
     return { ok: false, message: 'Erreur inattendue, réessayez.' }
   } finally {
-    if (isUuid(requestId)) revalidatePath(`/admin/dossiers/${requestId}`)
+    if (isUuid(requestId)) {
+      revalidatePath(`/admin/dossiers/${requestId}`)
+      // Affaire HubSpot : offres, validation, décision du financeur, refus
+      after(() => syncDealStage(createAdminClient(), requestId))
+    }
   }
   return { ok: true, message: typeof success === 'function' ? success() : success }
 }

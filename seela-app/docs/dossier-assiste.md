@@ -26,7 +26,7 @@ Maquette validée par Louis le 14/12/2026. Après l'appel, l'équipe crée le do
 
 - Pas de lecture IA du devis à la création (montant et matériel saisis par l'équipe).
 - Pas d'email dédié pour une pièce périmée : ce qui manque est couvert par les relances.
-- HubSpot : lien vers l'affaire seulement, pas de synchronisation (lot 6).
+- HubSpot : voir docs/hubspot.md (import d'une affaire, étapes poussées par l'app).
 - Pièces par financeur : repoussées.
 
 ## Mise en prod
