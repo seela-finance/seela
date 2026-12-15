@@ -68,8 +68,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Cuisine ou chambres déjà équipées', why: "Vous avez équipé votre cuisine ou rénové vos chambres comptant ? Le lease-back transforme cet actif en trésorerie immédiate sans cesser de l'utiliser." },
     ],
     examples: [
-      { label: 'Cuisine professionnelle complète', total: '45 000 €', monthly: '≈ 1 215 €', duration: '48 mois' },
-      { label: 'Rénovation de chambres (literie, TV, mobilier)', total: '80 000 €', monthly: '≈ 1 840 €', duration: '60 mois' },
+      { label: 'Cuisine professionnelle complète', total: '45 000 €', monthly: '≈ 1 175 €', duration: '48 mois' },
+      { label: 'Rénovation de chambres (literie, TV, mobilier)', total: '80 000 €', monthly: '≈ 1 664 €', duration: '60 mois' },
     ],
     faq: [
       { q: "Peut-on financer une cuisine professionnelle en leasing ?", a: "Oui. Une cuisine professionnelle se finance très bien en crédit-bail ou en location financière : l'organisme achète le matériel chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. En crédit-bail, vous devenez propriétaire au terme." },
@@ -113,8 +113,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'lld', equipment: 'Équipements sous contrat de maintenance', why: "La LLD regroupe financement et maintenance dans un loyer unique, pratique pour des appareils dont l'entretien est critique." },
     ],
     examples: [
-      { label: 'Fauteuil dentaire équipé', total: '38 000 €', monthly: '≈ 874 €', duration: '60 mois' },
-      { label: "Cone beam (imagerie 3D)", total: '95 000 €', monthly: '≈ 2 185 €', duration: '60 mois' },
+      { label: 'Fauteuil dentaire équipé', total: '38 000 €', monthly: '≈ 809 €', duration: '60 mois' },
+      { label: "Cone beam (imagerie 3D)", total: '95 000 €', monthly: '≈ 1 976 €', duration: '60 mois' },
     ],
     faq: [
       { q: "Qu'est-ce que le crédit-bail médical ?", a: "Le crédit-bail médical est un financement locatif dédié aux équipements de santé : un établissement financier achète le matériel (imagerie, fauteuil dentaire, autoclave) et le loue au praticien, qui peut en devenir propriétaire au terme. Les loyers sont déductibles du résultat." },
@@ -158,8 +158,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Parc d\'engins déjà détenu', why: "Le lease-back libère la trésorerie immobilisée dans des engins déjà payés — utile pour passer un creux de paiement ou financer un gros chantier." },
     ],
     examples: [
-      { label: 'Mini-pelle', total: '42 000 €', monthly: '≈ 1 134 €', duration: '48 mois' },
-      { label: 'Nacelle élévatrice', total: '28 000 €', monthly: '≈ 756 €', duration: '48 mois' },
+      { label: 'Mini-pelle', total: '42 000 €', monthly: '≈ 1 096 €', duration: '48 mois' },
+      { label: 'Nacelle élévatrice', total: '28 000 €', monthly: '≈ 734 €', duration: '48 mois' },
     ],
     faq: [
       { q: 'Peut-on financer un engin de chantier en leasing ?', a: "Oui. Mini-pelles, nacelles, chariots télescopiques et autres engins se financent en crédit-bail ou en location financière : le financeur achète l'engin et vous le loue, avec option d'achat possible au terme en crédit-bail." },
@@ -203,7 +203,7 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'lld', equipment: 'Matériel d\'encaissement & monétique', why: "La LLD permet de garder un parc de caisses et TPE à jour, services et support inclus." },
     ],
     examples: [
-      { label: 'Agencement complet de magasin', total: '60 000 €', monthly: '≈ 1 380 €', duration: '60 mois' },
+      { label: 'Agencement complet de magasin', total: '60 000 €', monthly: '≈ 1 248 €', duration: '60 mois' },
       { label: 'Parc caisses & TPE', total: '12 000 €', monthly: '≈ 408 €', duration: '36 mois' },
     ],
     faq: [
@@ -249,8 +249,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'lld', equipment: 'Équipements à maintenance lourde', why: "La LLD intègre la maintenance, pertinente pour des équipements dont l'immobilisation coûte cher en production." },
     ],
     examples: [
-      { label: "Centre d'usinage CNC", total: '180 000 €', monthly: '≈ 4 140 €', duration: '60 mois' },
-      { label: 'Robot collaboratif (cobot)', total: '55 000 €', monthly: '≈ 1 485 €', duration: '48 mois' },
+      { label: "Centre d'usinage CNC", total: '180 000 €', monthly: '≈ 3 744 €', duration: '60 mois' },
+      { label: 'Robot collaboratif (cobot)', total: '55 000 €', monthly: '≈ 1 408 €', duration: '48 mois' },
     ],
     faq: [
       { q: 'Comment financer une machine-outil ou un centre d\'usinage ?', a: "Le crédit-bail est la solution de référence : l'établissement financier achète la machine et vous la loue sur 4 à 5 ans, avec une option d'achat au terme. Les loyers sont déductibles et l'investissement est aligné sur la production qu'il génère." },
@@ -294,8 +294,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Flotte ou parc de chariots déjà détenu', why: "Le lease-back dégage de la trésorerie à partir d'une flotte ou d'un parc de manutention déjà payés, sans en interrompre l'exploitation." },
     ],
     examples: [
-      { label: 'Flotte de 3 véhicules utilitaires', total: '90 000 €', monthly: '≈ 2 430 €', duration: '48 mois' },
-      { label: 'Chariot élévateur', total: '32 000 €', monthly: '≈ 864 €', duration: '48 mois' },
+      { label: 'Flotte de 3 véhicules utilitaires', total: '90 000 €', monthly: '≈ 2 304 €', duration: '48 mois' },
+      { label: 'Chariot élévateur', total: '32 000 €', monthly: '≈ 838 €', duration: '48 mois' },
     ],
     faq: [
       { q: 'Quelle solution pour financer une flotte de véhicules ?', a: "La LLD (Location Longue Durée) est la mieux adaptée à une flotte : le loyer intègre l'entretien, l'assurance et l'assistance, la flotte est renouvelée régulièrement et vous n'assumez pas le risque de revente." },
@@ -342,8 +342,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Fournil déjà équipé et payé', why: "Vous avez équipé votre fournil comptant ? Le lease-back transforme cet actif en trésorerie immédiate sans cesser de produire." },
     ],
     examples: [
-      { label: 'Four + pétrin de fournil', total: '45 000 €', monthly: '≈ 1 215 €', duration: '48 mois' },
-      { label: 'Agencement magasin & vitrines réfrigérées', total: '30 000 €', monthly: '≈ 810 €', duration: '48 mois' },
+      { label: 'Four + pétrin de fournil', total: '45 000 €', monthly: '≈ 1 175 €', duration: '48 mois' },
+      { label: 'Agencement magasin & vitrines réfrigérées', total: '30 000 €', monthly: '≈ 786 €', duration: '48 mois' },
     ],
     faq: [
       { q: "Peut-on financer un four de boulangerie en leasing ?", a: "Oui. Un four professionnel se finance très bien en crédit-bail : l'établissement financier l'achète chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport. Au terme, vous levez l'option d'achat pour en devenir propriétaire." },
@@ -390,8 +390,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Salle déjà équipée', why: "Vous avez équipé votre salle comptant ? Le lease-back dégage de la trésorerie pour ouvrir un nouveau site ou renouveler le parc." },
     ],
     examples: [
-      { label: 'Plateau cardio + musculation complet', total: '90 000 €', monthly: '≈ 2 070 €', duration: '60 mois' },
-      { label: 'Espace fonctionnel & récupération', total: '30 000 €', monthly: '≈ 810 €', duration: '48 mois' },
+      { label: 'Plateau cardio + musculation complet', total: '90 000 €', monthly: '≈ 1 872 €', duration: '60 mois' },
+      { label: 'Espace fonctionnel & récupération', total: '30 000 €', monthly: '≈ 786 €', duration: '48 mois' },
     ],
     faq: [
       { q: "Peut-on financer l'équipement d'une salle de sport en leasing ?", a: "Oui. Cardio, musculation, cross-training et matériel de récupération se financent en location financière ou en crédit-bail : l'organisme achète le matériel et vous le loue contre un loyer mensuel déductible, sans apport." },
@@ -435,8 +435,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Parc de sécurité déjà installé', why: "Le lease-back dégage de la trésorerie à partir d'un parc déjà déployé, sans en interrompre l'exploitation." },
     ],
     examples: [
-      { label: 'Vidéosurveillance multi-sites', total: '40 000 €', monthly: '≈ 1 080 €', duration: '48 mois' },
-      { label: "Contrôle d'accès + alarme", total: '18 000 €', monthly: '≈ 612 €', duration: '36 mois' },
+      { label: 'Vidéosurveillance multi-sites', total: '40 000 €', monthly: '≈ 1 044 €', duration: '48 mois' },
+      { label: "Contrôle d'accès + alarme", total: '18 000 €', monthly: '≈ 605 €', duration: '36 mois' },
     ],
     faq: [
       { q: 'Peut-on financer une installation de vidéosurveillance ?', a: "Oui. Caméras IP, enregistreurs, stockage et supervision se financent en location financière : l'organisme achète le matériel et vous le loue contre un loyer mensuel déductible, sans apport, avec la possibilité de renouveler au terme." },
@@ -480,8 +480,8 @@ export const SECTORS: Sector[] = [
       { solutionSlug: 'leaseback', equipment: 'Parc de matériel déjà acquis', why: "Le lease-back dégage de la trésorerie à partir d'un parc déjà acheté, sans en interrompre l'usage sur vos projets." },
     ],
     examples: [
-      { label: 'Kit captation (caméras, optiques, son)', total: '35 000 €', monthly: '≈ 945 €', duration: '48 mois' },
-      { label: 'Éclairage + régie de studio', total: '22 000 €', monthly: '≈ 594 €', duration: '48 mois' },
+      { label: 'Kit captation (caméras, optiques, son)', total: '35 000 €', monthly: '≈ 917 €', duration: '48 mois' },
+      { label: 'Éclairage + régie de studio', total: '22 000 €', monthly: '≈ 579 €', duration: '48 mois' },
     ],
     faq: [
       { q: 'Peut-on financer du matériel audiovisuel en leasing ?', a: "Oui. Caméras, optiques, son, éclairage et stations de post-production se financent en location financière : l'organisme achète le matériel et vous le loue contre un loyer mensuel déductible, sans apport, avec renouvellement possible au terme." },
