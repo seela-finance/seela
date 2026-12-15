@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   // l'accroche « Payez vos équipements au rythme de votre activité » reste le H1.
   title: { absolute: 'Financement locatif de matériel professionnel | everlease' },
   description:
-    "Déposez un devis : everlease prépare votre dossier de financement locatif et le présente aux financeurs adaptés. Location financière, crédit-bail, LLD.",
+    "Financez vos équipements en location à un loyer compétitif. everlease monte le dossier, vous explique le contrat et le suit jusqu'à son terme. Location financière, crédit-bail, LLD.",
 }
 
 // The nav (MarketingNav) fetches the session client-side, so the landing needs

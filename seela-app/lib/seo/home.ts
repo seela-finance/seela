@@ -16,6 +16,14 @@ export const HOME_FAQ: Faq[] = [
     q: 'En combien de temps ai-je une réponse ?',
     a: 'Notre équipe vous rappelle sous 24 h ouvrées. La réponse dépend ensuite de chaque financeur, nous ne promettons pas de délai à sa place.',
   },
+  {
+    q: 'Que se passe-t-il en fin de contrat ?',
+    a: 'Vous rachetez, restituez ou renouvelez. Nous vous demandons votre choix à temps et nous gérons la résiliation auprès du financeur.',
+  },
+  {
+    q: "Et l'assurance du matériel ?",
+    a: "Celle du financeur s'applique par défaut, ou la vôtre sur attestation. Vous savez ce que vous payez avant de signer.",
+  },
 ]
 
 // Secteurs « à la une » de la home : photo, pictogramme et page secteur.
