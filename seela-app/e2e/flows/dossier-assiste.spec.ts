@@ -277,7 +277,9 @@ test('nouveau dossier à partir du devis reçu : lu par Claude, lignes à cocher
       await admin.getByLabel('SIREN', { exact: true }).fill(siren)
       await admin.getByLabel('Prénom et nom', { exact: true }).fill('Paul Test')
       await admin.getByLabel('Email', { exact: true }).fill(`e2e-${run.runId}-devis@everlease.test`)
-      await expect(admin.getByTestId('registre')).toBeVisible({ timeout: 30_000 })
+      // Le registre suit le dernier SIREN saisi, pas celui lu sur le devis
+      await expect(admin.getByText('Lecture du registre…')).toHaveCount(0, { timeout: 30_000 })
+      await expect(admin.getByText(/LA POSTE/)).toHaveCount(0)
       await shot(admin, '40b-admin-nouveau-dossier-devis-lu')
       await admin.getByRole('button', { name: 'Créer sans inviter' }).click()
       await expect(admin).toHaveURL(/\/admin\/dossiers\/[0-9a-f-]{36}/, { timeout: 60_000 })

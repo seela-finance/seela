@@ -35,6 +35,8 @@ const frDate = (iso: string | null) => (iso ? iso.split('-').reverse().join('/')
 export default function NewDossierForm({ team, me, prefill = null }: { team: { id: string; name: string }[]; me: string; prefill?: DealPrefill | null }) {
   const router = useRouter()
   const devisInput = useRef<HTMLInputElement>(null)
+  // Dernier SIREN demandé au registre : une réponse arrivée après une autre demande est ignorée
+  const lastLookup = useRef('')
   const [siren, setSiren] = useState(prefill?.siren ?? '')
   const [company, setCompany] = useState<CompanyLookup | null>(null)
   const [looking, setLooking] = useState(Boolean(prefill?.siren))
@@ -78,9 +80,11 @@ export default function NewDossierForm({ team, me, prefill = null }: { team: { i
 
   async function lookup(value = siren) {
     const clean = value.replace(/\s+/g, '')
-    if (!/^\d{9}$/.test(clean)) { setCompany(null); setContext(null); return }
+    lastLookup.current = clean
+    if (!/^\d{9}$/.test(clean)) { setCompany(null); setContext(null); setLooking(false); return }
     setLooking(true)
     const [registry, ctx] = await Promise.all([lookupCompanyAction(clean), prefill ? Promise.resolve(null) : companyContextAction(clean)])
+    if (lastLookup.current !== clean) return
     setCompany(registry)
     setContext(ctx)
     setDealChoice('attach')
