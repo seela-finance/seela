@@ -54,7 +54,7 @@ export default function Page() {
       <JsonLd data={faqSchema(FAQ)} />
       <JsonLd data={breadcrumbSchema([{ name: 'Accueil', path: '/' }, { name: 'Simulateur de location financière', path: SIMULATOR_PATH }])} />
       <main>
-        <header className="lp-section" style={{ paddingBottom: 32 }}>
+        <header className="lp-section mk-head" style={{ paddingBottom: 32 }}>
           <div className="lp-wrap">
             <div className="mk-measure">
               <Breadcrumbs items={[{ name: 'Accueil', path: '/' }, { name: 'Simulateur de location financière' }]} />

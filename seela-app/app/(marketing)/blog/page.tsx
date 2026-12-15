@@ -49,7 +49,7 @@ export default function BlogHub() {
       ])} />
 
       <main>
-        <header className="lp-section" style={{ paddingBottom: 32 }}>
+        <header className="lp-section mk-head" style={{ paddingBottom: 32 }}>
           <div className="lp-wrap">
             <div className="mk-measure">
               <Breadcrumbs items={[{ name: 'Accueil', path: '/' }, { name: 'Blog' }]} />

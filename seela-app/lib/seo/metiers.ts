@@ -57,7 +57,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'location-financiere', equipment: 'Reformers & parc de machines', why: "La location financière finance 100 % du parc sans apport et permet de le renouveler — pratique pour un studio qui monte en gamme." },
       { solutionSlug: 'credit-bail', equipment: 'Grand matériel durable (Cadillac, barrels)', why: "Pour le matériel que vous gardez des années, le crédit-bail vous rend propriétaire au terme tout en déduisant les loyers." },
     ],
-    example: { label: 'Parc de 8 reformers + accessoires', total: '32 000 €', monthly: '≈ 864 €', duration: '48 mois' },
+    example: { label: 'Parc de 8 reformers + accessoires', total: '32 000 €', monthly: '≈ 838 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer des reformers en leasing ?', a: "Oui. Les reformers et l'ensemble du matériel de Pilates se financent en location financière ou en crédit-bail : le financeur achète les machines chez votre fournisseur et vous les loue contre un loyer mensuel déductible, sans apport." },
       { q: "J'ouvre mon studio, puis-je financer sans historique ?", a: "Une création est étudiable : le dossier s'appuie sur votre prévisionnel et votre apport personnel. everlease présente votre demande à des financeurs adaptés aux créateurs. Sous réserve d'acceptation du dossier par le financeur." },
@@ -89,7 +89,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'credit-bail', equipment: 'Rig, charges & structure durable', why: "Du matériel robuste que vous gardez : le crédit-bail vous rend propriétaire au terme, loyers déductibles." },
       { solutionSlug: 'location-financiere', equipment: 'Cardio renouvelé régulièrement', why: "Pour les machines cardio sollicitées en continu, la location financière finance 100 % et facilite le renouvellement." },
     ],
-    example: { label: 'Équipement complet de box', total: '45 000 €', monthly: '≈ 1 215 €', duration: '48 mois' },
+    example: { label: 'Équipement complet de box', total: '45 000 €', monthly: '≈ 1 175 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer un rig et des machines cardio en leasing ?', a: "Oui. Rig, charges et machines cardio se financent très bien en crédit-bail ou location financière, contre un loyer mensuel déductible et sans apport." },
       { q: "Je m'agrandis, puis-je refinancer mon matériel existant ?", a: "Oui, via le lease-back : vous cédez le matériel déjà acheté à un financeur et le relouez pour récupérer de la trésorerie, sans cesser de l'utiliser." },
@@ -122,7 +122,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'location-financiere', equipment: 'TV, Wi-Fi & PMS', why: "Matériel qui se renouvelle vite : la location financière finance 100 % sans engagement de rachat, pour des chambres toujours à jour." },
       { solutionSlug: 'lld', equipment: 'Blanchisserie à entretenir', why: "La LLD intègre la maintenance dans le loyer — pas de mauvaise surprise sur un équipement sollicité en continu." },
     ],
-    example: { label: 'Rénovation de chambres (literie, TV, mobilier)', total: '80 000 €', monthly: '≈ 1 840 €', duration: '60 mois' },
+    example: { label: 'Rénovation de chambres (literie, TV, mobilier)', total: '80 000 €', monthly: '≈ 1 664 €', duration: '60 mois' },
     faq: [
       { q: "Peut-on financer la literie et l'équipement des chambres ?", a: "Oui. Literie, mobilier, téléviseurs, Wi-Fi et climatisation se financent en crédit-bail ou location financière, en loyers mensuels déductibles et sans apport." },
       { q: 'Le financement tient-il compte de la saisonnalité hôtelière ?', a: "Selon le contrat et le financeur, des loyers modulables ou des reports en basse saison sont possibles. everlease présente votre dossier à des financeurs adaptés à une activité saisonnière." },
@@ -153,7 +153,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'credit-bail', equipment: 'Appareils esthétiques durables', why: "Matériel à forte valeur que vous gardez : le crédit-bail vous rend propriétaire au terme, loyers déductibles." },
       { solutionSlug: 'location-financiere', equipment: 'Technologies à renouveler', why: "Pour des appareils qui évoluent vite, la location financière évite l'obsolescence et finance 100 % sans rachat imposé." },
     ],
-    example: { label: 'Appareil de cryolipolyse + cabine', total: '28 000 €', monthly: '≈ 756 €', duration: '48 mois' },
+    example: { label: 'Appareil de cryolipolyse + cabine', total: '28 000 €', monthly: '≈ 734 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer un appareil de lumière pulsée ou de cryolipolyse ?', a: "Oui. Les appareils esthétiques se financent en crédit-bail ou location financière : le financeur achète l'appareil chez votre fournisseur et vous le loue contre un loyer mensuel déductible, sans apport." },
       { q: 'Quelle durée pour un appareil esthétique ?', a: "Généralement 36 à 60 mois, à caler sur la durée d'exploitation de l'appareil. Une durée plus longue réduit le loyer mensuel ; une durée plus courte réduit le coût total." },
@@ -185,7 +185,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'location-financiere', equipment: 'Agencement & postes', why: "La location financière finance 100 % de l'aménagement sans apport, idéal pour une ouverture ou une rénovation." },
       { solutionSlug: 'credit-bail', equipment: 'Mobilier durable', why: "Pour le mobilier que vous gardez, le crédit-bail vous rend propriétaire au terme tout en déduisant les loyers." },
     ],
-    example: { label: 'Agencement complet de salon', total: '30 000 €', monthly: '≈ 810 €', duration: '48 mois' },
+    example: { label: 'Agencement complet de salon', total: '30 000 €', monthly: '≈ 786 €', duration: '48 mois' },
     faq: [
       { q: "Peut-on financer l'agencement complet d'un salon ?", a: "Oui. Le mobilier, les bacs, les fauteuils et une large part de l'agencement se financent en location financière ou crédit-bail, en loyers mensuels déductibles et sans apport." },
       { q: "J'ouvre mon premier salon, est-ce possible ?", a: "Une création est étudiable sur la base de votre prévisionnel et de votre apport. everlease présente votre dossier à des financeurs adaptés aux créateurs. Sous réserve d'acceptation du dossier." },
@@ -218,7 +218,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'credit-bail', equipment: 'Tables & physiothérapie', why: "Le crédit-bail médical est le standard : matériel durable que vous gardez, propriété au terme et loyers déductibles." },
       { solutionSlug: 'location-financiere', equipment: 'Informatique de cabinet', why: "Pour le matériel informatique qui se renouvelle, la location financière évite l'obsolescence et finance 100 %." },
     ],
-    example: { label: 'Plateau de rééducation + 2 tables', total: '24 000 €', monthly: '≈ 648 €', duration: '48 mois' },
+    example: { label: 'Plateau de rééducation + 2 tables', total: '24 000 €', monthly: '≈ 631 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer un plateau de kiné en crédit-bail ?', a: "Oui. Tables, appareils de physiothérapie et matériel de rééducation se financent en crédit-bail médical ou en location financière, contre un loyer mensuel déductible et sans apport." },
       { q: "Je m'installe, puis-je financer en début d'activité ?", a: "Une installation est étudiable sur la base de votre prévisionnel. everlease présente votre dossier à des financeurs adaptés aux professions de santé qui s'installent. Sous réserve d'acceptation du dossier." },
@@ -250,7 +250,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'credit-bail', equipment: 'Imagerie, chirurgie & laboratoire', why: "Matériel durable à forte valeur que vous gardez : le crédit-bail vous rend propriétaire au terme, loyers déductibles." },
       { solutionSlug: 'location-financiere', equipment: 'Informatique & logiciel', why: "Pour le matériel informatique qui se renouvelle, la location financière finance 100 % sans rachat imposé." },
     ],
-    example: { label: 'Échographe + capteur radio numérique', total: '42 000 €', monthly: '≈ 1 134 €', duration: '48 mois' },
+    example: { label: 'Échographe + capteur radio numérique', total: '42 000 €', monthly: '≈ 1 096 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer un échographe ou une radio vétérinaire en leasing ?', a: "Oui. L'imagerie, le bloc chirurgical et les analyseurs se financent en crédit-bail vétérinaire ou location financière, contre un loyer mensuel déductible et sans apport." },
       { q: "Je crée ma clinique, est-ce finançable ?", a: "Une création est étudiable sur la base de votre prévisionnel et de votre apport. everlease présente votre dossier à des financeurs adaptés. Sous réserve d'acceptation du dossier." },
@@ -282,7 +282,7 @@ export const METIERS: Metier[] = [
       { solutionSlug: 'credit-bail', equipment: 'Ponts, banc & gros outillage', why: "Matériel durable que vous gardez des années : le crédit-bail vous rend propriétaire au terme, loyers déductibles." },
       { solutionSlug: 'location-financiere', equipment: 'Diagnostic qui évolue vite', why: "Les valises et stations évoluent avec les véhicules : la location financière finance 100 % et facilite le renouvellement." },
     ],
-    example: { label: 'Pont élévateur + diagnostic + pneumatique', total: '48 000 €', monthly: '≈ 1 296 €', duration: '48 mois' },
+    example: { label: 'Pont élévateur + diagnostic + pneumatique', total: '48 000 €', monthly: '≈ 1 253 €', duration: '48 mois' },
     faq: [
       { q: 'Peut-on financer un pont élévateur et une valise de diagnostic en leasing ?', a: "Oui. Le levage, le diagnostic, le matériel pneumatique et l'outillage se financent en crédit-bail ou location financière, contre un loyer mensuel déductible et sans apport." },
       { q: "J'ouvre mon garage, est-ce finançable sans historique ?", a: "Une création est étudiable sur la base de votre prévisionnel et de votre apport. everlease présente votre dossier à des financeurs adaptés. Sous réserve d'acceptation du dossier." },

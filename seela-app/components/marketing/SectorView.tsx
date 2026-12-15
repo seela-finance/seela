@@ -11,8 +11,9 @@ import { getSolution } from '@/lib/seo/solutions'
 import { getSector, type Sector } from '@/lib/seo/sectors'
 import { getMetiersForSector } from '@/lib/seo/metiers'
 import Breadcrumbs from './Breadcrumbs'
-import ComparisonTable from './ComparisonTable'
 import ImageSlot from './ImageSlot'
+import HeroStage from './HeroStage'
+import SolutionsStrip from './SolutionsStrip'
 import CallbackSection from './CallbackSection'
 import { hasSectorPhoto } from '@/lib/seo/sector-photos'
 
@@ -27,8 +28,8 @@ export default function SectorView({ sector }: { sector: Sector }) {
   return (
     <main>
       {/* Hero with photo */}
-      <header className="lp-section" style={{ paddingBottom: 48 }}>
-        <div className={`lp-wrap mk-hero${heroSrc ? '' : ' mk-hero--solo'}`}>
+      <header className="lp-section mk-head" style={{ paddingBottom: 56 }}>
+        <div className="lp-wrap mk-hero">
           <div className="mk-hero__text">
             <Breadcrumbs items={[
               { name: 'Accueil', path: '/' },
@@ -36,25 +37,23 @@ export default function SectorView({ sector }: { sector: Sector }) {
               { name: sector.name },
             ]} />
             <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> Secteur d&apos;activité</span>
-            <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>{sector.h1}</h1>
+            <h1 className="lp-h1 mk-h1">{sector.h1}</h1>
             <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{sector.tagline}</p>
             <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
               <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
           </div>
-          {heroSrc && (
-            <div className="mk-hero__media">
-              <ImageSlot photo={sector.photos.hero} src={heroSrc} ratio="4 / 3" />
-            </div>
-          )}
+          <div className="mk-hero__media">
+            <HeroStage example={sector.examples[0]} photo={heroSrc ? { src: heroSrc, alt: sector.photos.hero.alt } : null} />
+          </div>
         </div>
       </header>
 
       {/* Intro (answer-first) — full width of the container */}
       <section className="lp-section" style={{ paddingTop: 0 }}>
         <div className="lp-wrap">
-          <p className="lp-lede" style={{ fontSize: 17 }}>{sector.intro}</p>
+          <p className="lp-lede" style={{ fontSize: 17, maxWidth: 820 }}>{sector.intro}</p>
         </div>
       </section>
 
@@ -64,7 +63,7 @@ export default function SectorView({ sector }: { sector: Sector }) {
           <h2 className="lp-h2" style={{ fontSize: 26 }}>Quels équipements financer ?</h2>
           <div className="mk-eqgrid2">
             {sector.equipment.map((e) => (
-              <div key={e.category} className="card mk-eqcard">
+              <div key={e.category} className="mk-eqcard">
                 <div className="mk-eqcard__cat">{e.category}</div>
                 <div className="mk-eqcard__ex">{e.examples}</div>
               </div>
@@ -100,7 +99,7 @@ export default function SectorView({ sector }: { sector: Sector }) {
               const sol = getSolution(f.solutionSlug)
               if (!sol) return null
               return (
-                <div key={i} className="card mk-fit__card">
+                <div key={i} className="mk-fit__card">
                   <div className="mk-fit__equip">{f.equipment}</div>
                   <div className="mk-fit__arrow">recommandé&nbsp;:</div>
                   <Link href={`/solutions/${sol.slug}`} className="mk-fit__sol">
@@ -140,14 +139,11 @@ export default function SectorView({ sector }: { sector: Sector }) {
         </div>
       </section>
 
-      {/* Comparison */}
+      {/* Les cinq formules : rangées courtes, le tableau complet vit sur /solutions */}
       <section className="lp-section" style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div className="lp-wrap">
-          <h2 className="lp-h2" style={{ fontSize: 26 }}>Comparer les solutions de financement</h2>
-          <p className="lp-lede" style={{ fontSize: 15, marginTop: 12, marginBottom: 24, maxWidth: 640 }}>
-            Les différences entre location financière, crédit-bail, LLD, LOA et lease-back en un coup d&apos;œil.
-          </p>
-          <ComparisonTable />
+          <h2 className="lp-h2" style={{ fontSize: 26 }}>Les cinq formules de financement</h2>
+          <SolutionsStrip />
         </div>
       </section>
 
