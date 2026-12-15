@@ -1,6 +1,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { invalidOptionProperties, syncSubmission, type HubSpotClient, type Props, type SubmissionData } from '@/lib/hubspot'
+import { applyDealStage, dealPrefill, IMPORTABLE_STAGES, STAGE, type DealClient, type DealPrefill, type HubspotRecord } from '@/lib/hubspot-deals'
 
 const API = 'https://api.hubapi.com'
 
@@ -147,6 +148,12 @@ export async function loadSubmissionData(
   }
 }
 
+/** Un dossier garde l'id de son affaire : posé une fois, jamais écrasé (une affaire importée reste la sienne). */
+async function rememberDeal(db: SupabaseClient, requestId: string, dealId: string) {
+  const { error } = await db.from('financing_requests').update({ hubspot_deal_id: dealId }).eq('id', requestId).is('hubspot_deal_id', null)
+  if (error) console.error('[hubspot] id de l’affaire', requestId, error.message)
+}
+
 /** Envoie le dossier soumis à HubSpot. Sans jeton (dev, tests), ne fait rien. Une erreur est journalisée, jamais remontée au client. */
 export async function pushSubmissionToHubspot(
   db: SupabaseClient,
@@ -157,8 +164,117 @@ export async function pushSubmissionToHubspot(
   if (!isHubspotConfigured()) return
   try {
     const data = await loadSubmissionData(db, requestId, partnerClient)
-    await syncSubmission(hubspotHttpClient, data, origin)
+    const { dealId } = await syncSubmission(hubspotHttpClient, data, origin)
+    await rememberDeal(db, requestId, dealId)
   } catch (err) {
     console.error('[hubspot] synchronisation du dossier', requestId, err)
   }
+  // Le matching est passé avant : l'affaire va directement à l'étape du dossier (offres transmises, le plus souvent)
+  await syncDealStage(db, requestId)
+}
+
+// ── Affaires : lecture, import, avancement ───────────────────────────
+
+const dealClient: DealClient = {
+  async getDeal(id) {
+    try {
+      const r = await call<HubspotRecord>('GET', `/crm/v3/objects/deals/${id}?properties=dealstage,pipeline`)
+      return { stage: r.properties.dealstage ?? null, pipeline: r.properties.pipeline ?? null }
+    } catch (e) {
+      if (e instanceof HubSpotError && e.status === 404) return null
+      throw e
+    }
+  },
+  async setStage(id, stage) {
+    await call('PATCH', `/crm/v3/objects/deals/${id}`, { properties: { dealstage: stage } })
+  },
+}
+
+/**
+ * Fait avancer l'affaire du dossier selon son état (statut, liens envoyés, accord d'un financeur).
+ * Sans jeton ou sans affaire : rien. Une erreur est journalisée, jamais remontée.
+ */
+export async function syncDealStage(db: SupabaseClient, requestId: string) {
+  if (!isHubspotConfigured()) return
+  try {
+    const { data: req } = await db.from('financing_requests').select('status, hubspot_deal_id').eq('id', requestId).maybeSingle()
+    const r = req as { status: string; hubspot_deal_id: string | null } | null
+    if (!r?.hubspot_deal_id) return
+    const { data: subs } = await db.from('request_submissions').select('status, sent_at').eq('request_id', requestId)
+    const rows = (subs ?? []) as { status: string; sent_at: string | null }[]
+    const posed = await applyDealStage(dealClient, r.hubspot_deal_id, {
+      status: r.status,
+      sent: rows.some(x => x.sent_at || x.status !== 'pending'),
+      accepted: rows.some(x => x.status === 'accepted'),
+    })
+    if (posed) await db.from('financing_requests').update({ hubspot_stage: STAGE[posed] }).eq('id', requestId)
+  } catch (err) {
+    console.error('[hubspot] étape de l’affaire', requestId, err)
+  }
+}
+
+/**
+ * Dossier créé par l'équipe sans affaire : l'entreprise, le contact invité et l'affaire sont créés (ou retrouvés)
+ * dans HubSpot, comme pour un dossier soumis en ligne.
+ */
+export async function ensureAssistedDeal(db: SupabaseClient, requestId: string, origin: string) {
+  if (!isHubspotConfigured()) return
+  try {
+    const { data: req } = await db.from('financing_requests').select('hubspot_deal_id, invited_email, invited_name, asset_label').eq('id', requestId).maybeSingle()
+    const r = req as { hubspot_deal_id: string | null; invited_email: string | null; invited_name: string | null; asset_label: string | null } | null
+    if (!r || r.hubspot_deal_id || !r.invited_email) return
+    const [first, ...rest] = (r.invited_name ?? '').trim().split(/\s+/)
+    const data = await loadSubmissionData(db, requestId, { email: r.invited_email, firstName: first || null, lastName: rest.join(' ') || null, partnerName: '' })
+    data.partnerName = null
+    const { dealId } = await syncSubmission(hubspotHttpClient, data, origin, new Date(), 'créé par l’équipe everlease')
+    await rememberDeal(db, requestId, dealId)
+  } catch (err) {
+    console.error('[hubspot] affaire du dossier assisté', requestId, err)
+  }
+}
+
+export type OpenDeal = { id: string; name: string; stage: string | null; amount: number | null; createdAt: string | null }
+
+/** Affaires du pipeline « Clients finaux » encore ouvertes, sans dossier dans l'app (les plus récentes d'abord). */
+export async function loadOpenDeals(db: SupabaseClient): Promise<OpenDeal[] | null> {
+  if (!isHubspotConfigured()) return null
+  const r = await call<{ results: HubspotRecord[] }>('POST', '/crm/v3/objects/deals/search', {
+    filterGroups: [{ filters: [
+      { propertyName: 'pipeline', operator: 'EQ', value: 'default' },
+      { propertyName: 'dealstage', operator: 'IN', values: IMPORTABLE_STAGES },
+    ] }],
+    properties: ['dealname', 'dealstage', 'amount', 'createdate'],
+    sorts: [{ propertyName: 'createdate', direction: 'DESCENDING' }],
+    limit: 100,
+  })
+  const ids = r.results.map(d => d.id)
+  const { data: linked } = ids.length ? await db.from('financing_requests').select('hubspot_deal_id').in('hubspot_deal_id', ids) : { data: [] }
+  const taken = new Set(((linked ?? []) as { hubspot_deal_id: string }[]).map(x => x.hubspot_deal_id))
+  return r.results.filter(d => !taken.has(d.id)).map(d => ({
+    id: d.id,
+    name: d.properties.dealname ?? `Affaire ${d.id}`,
+    stage: d.properties.dealstage ?? null,
+    amount: d.properties.amount ? Number(d.properties.amount) : null,
+    createdAt: d.properties.createdate ?? null,
+  }))
+}
+
+/** Affaire, avec sa première entreprise et son premier contact, pour pré-remplir « Nouveau dossier ». */
+export async function loadDealPrefill(dealId: string): Promise<DealPrefill | null> {
+  if (!isHubspotConfigured()) return null
+  type WithAssoc = HubspotRecord & { associations?: Record<string, { results: { id: string }[] }> }
+  let deal: WithAssoc
+  try {
+    deal = await call<WithAssoc>('GET', `/crm/v3/objects/deals/${dealId}?properties=dealname,dealstage,pipeline,amount,duree_de_financement_souhaite&associations=companies,contacts`)
+  } catch (e) {
+    if (e instanceof HubSpotError && e.status === 404) return null
+    throw e
+  }
+  const companyId = deal.associations?.companies?.results[0]?.id
+  const contactId = deal.associations?.contacts?.results[0]?.id
+  const [company, contact] = await Promise.all([
+    companyId ? call<HubspotRecord>('GET', `/crm/v3/objects/companies/${companyId}?properties=name,siren`) : Promise.resolve(null),
+    contactId ? call<HubspotRecord>('GET', `/crm/v3/objects/contacts/${contactId}?properties=firstname,lastname,email`) : Promise.resolve(null),
+  ])
+  return dealPrefill(deal, company, contact)
 }

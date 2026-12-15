@@ -5,6 +5,7 @@ import {
   isPieceKind, isYoungCompany, latestByKind, liveDocs, pieceChecklist, piecesToDo, PIECE_INFO, rowFor, slot,
   type ChecklistRow, type PieceCompany, type PieceDoc, type PieceKind,
 } from '@/lib/pieces'
+import { dealUrl, parseDealId } from '@/lib/hubspot-deals'
 
 // ─── Situations du dossier ───────────────────────────────────────────────────
 
@@ -177,6 +178,8 @@ export type AssistedInput = {
   extras: { kind: PieceKind; label: string | null; reason: string | null }[]
   ownerId: string | null
   hubspotDealUrl: string | null
+  /** Affaire HubSpot du dossier (import ou lien collé) : une affaire n'a qu'un dossier. */
+  hubspotDealId: string | null
   leaseBack: boolean
 }
 
@@ -201,6 +204,13 @@ export function parseHubspotUrl(v: unknown): string | null {
   } catch {
     throw new DossierInputError('Le lien HubSpot doit commencer par https://app.hubspot.com/…')
   }
+}
+
+/** Affaire importée (id caché) ou lien collé : le lien est gardé tel quel, l'id en est tiré quand c'est une affaire. */
+function dealLink(form: FormData): { hubspotDealUrl: string | null; hubspotDealId: string | null } {
+  const url = parseHubspotUrl(form.get('hubspotDealUrl'))
+  const id = parseDealId(form.get('hubspotDealId')) ?? parseDealId(url)
+  return { hubspotDealUrl: url ?? (id ? dealUrl(id) : null), hubspotDealId: id }
 }
 
 /** Formulaire « Nouveau dossier » de l'admin. Les situations automatiques s'ajoutent côté serveur. */
@@ -229,7 +239,7 @@ export function parseAssistedInput(form: FormData, teamIds: string[]): AssistedI
     siren, email, assetLabel, amount, durationMonths, situations, extras,
     contactName: text(form.get('contactName'), 120),
     ownerId: owner,
-    hubspotDealUrl: parseHubspotUrl(form.get('hubspotDealUrl')),
+    ...dealLink(form),
     leaseBack: situations.includes('lease_back'),
   }
 }

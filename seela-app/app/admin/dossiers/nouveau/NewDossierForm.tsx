@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
 import { autoSituations, EXTRA_PIECES, initialPieces, parseAmount, SITUATION_INFO, SITUATIONS, type Situation } from '@/lib/dossier'
+import type { DealPrefill } from '@/lib/hubspot-deals'
 import { isYoungCompany, latestLiasseYear, PIECE_INFO, type PieceKind } from '@/lib/pieces'
 import {
   attachTeamPieceAction, createDossierAction, inviteClientAction, lookupCompanyAction, teamUploadUrlAction, type CompanyLookup,
@@ -19,13 +20,13 @@ function Kicker({ children }: { children: React.ReactNode }) {
 }
 
 /** Formulaire « Nouveau dossier » : société, contact, besoin, devis, situations, pièces, responsable. */
-export default function NewDossierForm({ team, me }: { team: { id: string; name: string }[]; me: string }) {
+export default function NewDossierForm({ team, me, prefill = null }: { team: { id: string; name: string }[]; me: string; prefill?: DealPrefill | null }) {
   const router = useRouter()
   const devisInput = useRef<HTMLInputElement>(null)
-  const [siren, setSiren] = useState('')
+  const [siren, setSiren] = useState(prefill?.siren ?? '')
   const [company, setCompany] = useState<CompanyLookup | null>(null)
-  const [looking, setLooking] = useState(false)
-  const [amount, setAmount] = useState('')
+  const [looking, setLooking] = useState(Boolean(prefill?.siren))
+  const [amount, setAmount] = useState(prefill?.amount != null ? String(prefill.amount) : '')
   const [devis, setDevis] = useState<File | null>(null)
   const [checked, setChecked] = useState<Situation[]>([])
   const [extras, setExtras] = useState<PieceKind[]>([])
@@ -55,6 +56,14 @@ export default function NewDossierForm({ team, me }: { team: { id: string; name:
     setCompany(await lookupCompanyAction(clean))
     setLooking(false)
   }
+
+  // Affaire importée avec un SIREN : le registre se lit tout de suite
+  useEffect(() => {
+    if (!prefill?.siren) return
+    let alive = true
+    lookupCompanyAction(prefill.siren).then(found => { if (alive) { setCompany(found); setLooking(false) } })
+    return () => { alive = false }
+  }, [prefill?.siren])
 
   async function submit(form: HTMLFormElement, invite: boolean) {
     setError(null)
@@ -107,12 +116,20 @@ export default function NewDossierForm({ team, me }: { team: { id: string; name:
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="ev-label">SIREN</span>
-            <input name="siren" required inputMode="numeric" className="ev-input ev-mono" value={siren} onChange={e => setSiren(e.target.value)} onBlur={lookup} placeholder="123 456 789" />
+            <input name="siren" required inputMode="numeric" className="ev-input ev-mono" value={siren} onChange={e => setSiren(e.target.value)} onBlur={() => lookup()} placeholder="123 456 789" />
           </label>
-          <label className="block">
-            <span className="ev-label">Affaire HubSpot (facultatif)</span>
-            <input name="hubspotDealUrl" type="url" className="ev-input" placeholder="Lien de l’affaire « Dossier à monter »" />
-          </label>
+          {prefill ? (
+            <div className="block">
+              <span className="ev-label">Affaire HubSpot</span>
+              <input type="hidden" name="hubspotDealId" value={prefill.dealId} />
+              <p className="ev-input truncate" style={{ color: 'var(--ink-2)' }}>{prefill.dealName}</p>
+            </div>
+          ) : (
+            <label className="block">
+              <span className="ev-label">Affaire HubSpot (facultatif)</span>
+              <input name="hubspotDealUrl" type="url" className="ev-input" placeholder="Lien de l’affaire, sinon elle est créée" />
+            </label>
+          )}
         </div>
         {looking && <p role="status" className="text-xs mt-2" style={{ color: 'var(--ink-3)' }}>Lecture du registre…</p>}
         {company && !looking && (
@@ -133,19 +150,19 @@ export default function NewDossierForm({ team, me }: { team: { id: string; name:
       <fieldset className="p-5" disabled={!!busy}>
         <Kicker>Contact invité</Kicker>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block"><span className="ev-label">Prénom et nom</span><input name="contactName" className="ev-input" /></label>
-          <label className="block"><span className="ev-label">Email</span><input name="email" type="email" required className="ev-input" /></label>
+          <label className="block"><span className="ev-label">Prénom et nom</span><input name="contactName" className="ev-input" defaultValue={prefill?.contactName ?? ''} /></label>
+          <label className="block"><span className="ev-label">Email</span><input name="email" type="email" required className="ev-input" defaultValue={prefill?.email ?? ''} /></label>
         </div>
       </fieldset>
 
       <fieldset className="p-5" disabled={!!busy}>
         <Kicker>Besoin</Kicker>
         <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-          <label className="block"><span className="ev-label">Matériel</span><input name="assetLabel" required className="ev-input" placeholder="Four mixte et chambre de pousse" /></label>
+          <label className="block"><span className="ev-label">Matériel</span><input name="assetLabel" required className="ev-input" defaultValue={prefill?.assetLabel ?? ''} placeholder="Four mixte et chambre de pousse" /></label>
           <label className="block"><span className="ev-label">Montant HT</span><input name="amount" required inputMode="decimal" className="ev-input ev-mono" value={amount} onChange={e => setAmount(e.target.value)} placeholder="68 000" /></label>
           <label className="block">
             <span className="ev-label">Durée souhaitée</span>
-            <select name="durationMonths" defaultValue="60" className="ev-input">
+            <select name="durationMonths" defaultValue={String(prefill?.durationMonths && [24, 36, 48, 60, 72, 84].includes(prefill.durationMonths) ? prefill.durationMonths : 60)} className="ev-input">
               {[24, 36, 48, 60, 72, 84].map(m => <option key={m} value={m}>{m} mois</option>)}
             </select>
           </label>

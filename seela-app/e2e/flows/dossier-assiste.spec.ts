@@ -32,6 +32,7 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
   test.setTimeout(300_000)
   const run = readContext()
   let shareLink = ''
+  const dealId = String(Date.now())
   const db = stagingAdmin()
   // Société propre au run (SIREN unique, source E2E) : l'équipe la retrouve par son SIREN, le client la rejoint
   const siren = `8${randomBytes(4).readUInt32BE(0).toString().padStart(8, '0').slice(-8)}`
@@ -53,6 +54,8 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await admin.getByLabel('Email', { exact: true }).fill(run.users.assisted.email)
       await admin.getByLabel('Matériel', { exact: true }).fill('Four mixte et chambre de pousse')
       await admin.getByLabel('Montant HT', { exact: true }).fill('140 000')
+      // Affaire HubSpot collée : le dossier en garde l'id (HubSpot n'est pas appelé en test, sans jeton)
+      await admin.getByLabel('Affaire HubSpot (facultatif)').fill(`https://app.hubspot.com/contacts/149850841/record/0-3/${dealId}`)
       // Au-delà de 100 000 € HT : situation cochée d'office, ses pièces s'ajoutent à la liste
       await expect(admin.getByRole('checkbox', { name: /Montant supérieur à 100 000/ })).toBeChecked()
       await expect(admin.getByTestId('pieces-prevues')).toContainText('Plan de financement')
@@ -67,8 +70,8 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
 
     await test.step('en base : dossier assisté, pièces demandées, devis validé, invitation envoyée', async () => {
       const { data: request } = await db.from('financing_requests')
-        .select('status, user_id, company_id, assisted_at, situations, invited_email, invited_at, total_amount, duration_months').eq('id', requestId).single()
-      expect(request).toMatchObject({ status: RS.draft, user_id: null, company_id: companyId, invited_email: run.users.assisted.email, duration_months: 60 })
+        .select('status, user_id, company_id, assisted_at, situations, invited_email, invited_at, total_amount, duration_months, hubspot_deal_id').eq('id', requestId).single()
+      expect(request).toMatchObject({ status: RS.draft, user_id: null, company_id: companyId, invited_email: run.users.assisted.email, duration_months: 60, hubspot_deal_id: dealId })
       expect(Number(request!.total_amount)).toBe(140000)
       expect(request!.assisted_at).not.toBeNull()
       expect(request!.invited_at).not.toBeNull()
