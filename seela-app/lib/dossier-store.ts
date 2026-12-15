@@ -1,7 +1,7 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import {
-  autoSituations, dossierChecklist, dossierProgress, dossierToDo, initialPieces, minutesFor,
+  autoSituations, DossierInputError, dossierChecklist, dossierProgress, dossierToDo, initialPieces, minutesFor,
   type AssistedInput, type DossierChecklist, type RequestPiece, type Situation,
 } from '@/lib/dossier'
 import { loadCompanyPieces } from '@/lib/pieces-store'
@@ -94,12 +94,14 @@ export async function createAssistedDossier(db: SupabaseClient, adminId: string,
     asset_label: input.assetLabel,
     situations,
     hubspot_deal_url: input.hubspotDealUrl,
+    hubspot_deal_id: input.hubspotDealId,
     invited_name: input.contactName,
     invited_email: input.email,
     owner_id: input.ownerId ?? adminId,
     assisted_at: now.toISOString(),
     assisted_by: adminId,
   }).select('id').single()
+  if (error?.code === '23505' && input.hubspotDealId) throw new DossierInputError('Cette affaire HubSpot a déjà un dossier : ouvrez-le depuis la liste des dossiers.')
   if (error || !request) throw new Error(`Dossier : création impossible (${error?.message})`)
   const requestId = request.id as string
 
@@ -197,6 +199,8 @@ export async function completeIfReady(db: SupabaseClient, requestId: string, now
   const [{ runMatching }, { analyzeSubmission }] = await Promise.all([import('@/lib/matching'), import('@/lib/credit-analyst')])
   await runMatching(db, requestId).catch(err => console.error('[dossier] matching', err))
   await analyzeSubmission(db, requestId).catch(err => console.error('[dossier] analyse', err))
+  // Affaire HubSpot : offres montrées au client → « Offres transmises »
+  await (await import('@/lib/hubspot-sync')).syncDealStage(db, requestId)
 
   if (request.invited_email && request.invited_at) {
     const email = emailClientDossierComplete({ to: request.invited_email, assetLabel: request.asset_label ?? 'votre équipement', link: `${APP_URL}/app/offres/${requestId}` })

@@ -169,7 +169,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt
 const eur = (n: number | null) => (n === null ? '—' : `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € HT`)
 
 /** Note HTML posée sur le contact et l'entreprise : le dossier tel que soumis. */
-export function noteBody(data: SubmissionData, origin: string): string {
+export function noteBody(data: SubmissionData, origin: string, title = 'soumis sur everlease'): string {
   const r = data.request
   const kind = r.document_type === 'facture' ? 'Lease-back (facture)' : r.document_type === 'devis' ? 'Leasing (devis)' : 'Non précisé'
   const rows: [string, string | null][] = [
@@ -185,7 +185,7 @@ export function noteBody(data: SubmissionData, origin: string): string {
   ]
   const lines = data.lines.map(l => `<li>${esc(l.description ?? 'Ligne sans description')}${l.quantity ? ` × ${l.quantity}` : ''} : ${eur(num(l.total_price))}</li>`)
   return [
-    `<p><strong>Dossier ${esc(requestLabel(r))} soumis sur everlease</strong></p>`,
+    `<p><strong>Dossier ${esc(requestLabel(r))} ${esc(title)}</strong></p>`,
     `<ul>${rows.filter(([, v]) => v).map(([k, v]) => `<li>${esc(k)} : ${esc(v!)}</li>`).join('')}</ul>`,
     lines.length ? `<p>Lignes financées :</p><ul>${lines.join('')}</ul>` : '',
     `<p><a href="${esc(adminUrl(origin, r.id))}">Ouvrir le dossier dans le back-office</a></p>`,
@@ -197,7 +197,7 @@ export function noteBody(data: SubmissionData, origin: string): string {
  * les associe, puis pose la note du dossier sur les trois fiches. Rejouable : une seconde passe met à jour sans doublon
  * et ne fait pas reculer une affaire déjà avancée dans le pipeline.
  */
-export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, origin: string, now = new Date()) {
+export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, origin: string, now = new Date(), title = 'soumis sur everlease') {
   const companyProps = companyProperties(data)
   let companyId: string | null = null
   if (companyProps.siren) companyId = await hs.findOne('companies', 'siren', companyProps.siren)
@@ -221,7 +221,7 @@ export async function syncSubmission(hs: HubSpotClient, data: SubmissionData, or
     ])
   }
 
-  await hs.create('notes', { hs_timestamp: now.toISOString(), hs_note_body: noteBody(data, origin) }, [
+  await hs.create('notes', { hs_timestamp: now.toISOString(), hs_note_body: noteBody(data, origin, title) }, [
     { id: contactId, typeId: NOTE_TO_CONTACT },
     { id: companyId, typeId: NOTE_TO_COMPANY },
     { id: dealId, typeId: NOTE_TO_DEAL },

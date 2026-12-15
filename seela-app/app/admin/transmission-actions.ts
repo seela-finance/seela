@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { syncDealStage } from '@/lib/hubspot-sync'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAdminEvent, requireAdmin, type Admin } from '@/lib/admin'
 import { can } from '@/lib/admin-roles'
@@ -28,6 +30,8 @@ async function editor(): Promise<{ error: string } | { error: null; admin: Admin
 const refresh = (requestId: string) => {
   revalidatePath(`/admin/dossiers/${requestId}`)
   revalidatePath('/admin/a-suivre')
+  // Affaire HubSpot : envoyé, accord ou refus d'un financeur
+  after(() => syncDealStage(createAdminClient(), requestId))
 }
 
 async function touch(db: SupabaseClient, submissionId: string, values: Record<string, unknown>) {

@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
+import { ensureAssistedDeal, syncDealStage } from '@/lib/hubspot-sync'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAdminEvent, requireAdmin, type Admin } from '@/lib/admin'
 import { can } from '@/lib/admin-roles'
@@ -71,6 +73,11 @@ export async function createDossierAction(form: FormData): Promise<CreateResult>
     const input = parseAssistedInput(form, ((team ?? []) as { user_id: string }[]).map(t => t.user_id))
     const created = await createAssistedDossier(db, admin.userId, input)
     const { data: devis } = await db.from('request_pieces').select('id').eq('request_id', created.requestId).eq('kind', 'devis').maybeSingle()
+    // HubSpot : l'affaire importée avance à « Dossier à monter » ; sans affaire, elle est créée
+    after(async () => {
+      if (!input.hubspotDealId) await ensureAssistedDeal(db, created.requestId, process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr')
+      await syncDealStage(db, created.requestId)
+    })
     await logAdminEvent(admin, { requestId: created.requestId, action: 'Dossier créé par l’équipe', after: { company_id: created.companyId, amount: input.amount, situations: input.situations } })
     revalidatePath('/admin')
     return { ok: true, requestId: created.requestId, companyId: created.companyId, devisPieceId: (devis as { id: string } | null)?.id ?? null }
