@@ -253,7 +253,6 @@ function HowItWorks() {
             <p>Votre fournisseur est réglé, vous payez un loyer. Notre équipe suit le contrat jusqu&apos;à son terme.</p>
           </li>
         </ol>
-        <p className="legal" style={{ margin: '28px 0 0' }}>Montants indicatifs, hors assurance et services. La décision et les conditions restent celles du financeur.</p>
       </div>
     </section>
   )
@@ -340,10 +339,13 @@ function Questions() {
           </div>
           <div className="dist-faq__rows fade d1">
             {HOME_FAQ.map((f) => (
-              <div className="dist-faq__row" key={f.q}>
-                <h3>{f.q}</h3>
+              <details className="dist-faq__row dist-faq__row--toggle" key={f.q}>
+                <summary>
+                  <h3>{f.q}</h3>
+                  <span className="dist-faq__icon" aria-hidden="true" />
+                </summary>
                 <p>{f.a}</p>
-              </div>
+              </details>
             ))}
           </div>
         </div>
