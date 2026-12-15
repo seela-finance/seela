@@ -148,10 +148,11 @@ export async function loadShareContext(db: SupabaseClient, token: string, now = 
   if (submission.status === 'refused') return null
 
   const { data: req } = await db.from('financing_requests')
-    .select('id, user_id, company_id, status, asset_label, total_amount, duration_months, document_type, document_url, supplier_name, document_number, document_date, consent_at, created_at, line_items(description, selected)')
+    .select('id, user_id, company_id, status, assisted_at, asset_label, total_amount, duration_months, document_type, document_url, supplier_name, document_number, document_date, consent_at, created_at, line_items(description, selected)')
     .eq('id', submission.request_id).maybeSingle()
-  const request = req as (ShareContext['request'] & { status: string }) | null
-  if (!request || request.status === RS.draft || request.status === RS.refused) return null
+  const request = req as (ShareContext['request'] & { status: string; assisted_at: string | null }) | null
+  // Un dossier préparé par l'équipe se transmet avant d'être complet ; le brouillon d'un client, jamais
+  if (!request || (request.status === RS.draft && !request.assisted_at) || request.status === RS.refused) return null
 
   const [company, docs, analysis, contact] = await Promise.all([
     request.company_id

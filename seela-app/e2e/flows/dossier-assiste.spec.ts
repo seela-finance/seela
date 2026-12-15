@@ -272,6 +272,7 @@ test('nouveau dossier à partir du devis reçu : lu par Claude, lignes à cocher
       await expect(admin.getByTestId('pieces-prevues')).not.toContainText('Facture d’origine')
       await admin.getByRole('checkbox', { name: 'Financer : Installation sur site' }).uncheck()
       await expect(admin.getByTestId('montant-lignes')).toHaveText('12 000 €')
+      await expect(admin.getByLabel('Matériel', { exact: true })).toHaveValue('Serveur de calcul, Écrans 27 pouces')
       await expect(admin.getByLabel('Montant HT', { exact: true })).toHaveValue(/^12\s000$/)
       // Le SIREN lu n'est pas celui de la société du run : l'équipe le corrige
       await admin.getByLabel('SIREN', { exact: true }).fill(siren)
@@ -304,12 +305,40 @@ test('nouveau dossier à partir du devis reçu : lu par Claude, lignes à cocher
       const { data: left } = await db.storage.from('documents').list(`imports/${run.users.admin.id}`)
       expect((left ?? []).filter(f => f.name.endsWith('facture-serveur.pdf'))).toEqual([])
     })
+
+    await test.step('la fiche : le devis joint s’ouvre, un financeur reçoit le lien avant que le dossier soit complet', async () => {
+      await admin.goto(`/admin/dossiers/${requestId}`)
+      await expect(admin.getByRole('link', { name: 'Ouvrir / télécharger' })).toBeVisible()
+      await expect(admin.getByTestId('transmission-incomplet')).toBeVisible()
+      await admin.getByLabel('Financeur à ajouter').selectOption(run.leaser.id)
+      await admin.getByRole('button', { name: '+ Ajouter ce financeur' }).click()
+      const row = admin.getByTestId('financeur').filter({ hasText: run.leaser.name })
+      await row.getByRole('button', { name: 'Créer le lien' }).click({ timeout: 30_000 })
+      const url = admin.locator('#share-url')
+      await expect(url).toHaveValue(/\/f\/[0-9a-f-]{36}\.[A-Za-z0-9_-]{32}$/, { timeout: 30_000 })
+      const link = await url.inputValue()
+      await shot(admin, '40c-admin-dossier-devis-financeur')
+      const visitor = await browser.newContext({ locale: 'fr-FR' })
+      const page = await visitor.newPage()
+      await page.goto(new URL(link).pathname)
+      await expect(page.getByRole('heading', { name: /Le matériel/ })).toBeVisible()
+      await expect(page.getByText('Ce lien n’est plus actif')).toHaveCount(0)
+      await visitor.close()
+    })
   } finally {
     const { data: files } = await db.storage.from('documents').list(`companies/${companyId}/pieces`)
     if (files?.length) await db.storage.from('documents').remove(files.map(f => `companies/${companyId}/pieces/${f.name}`))
     await db.from('company_documents').delete().eq('company_id', companyId)
     if (requestId) {
       for (const table of ['admin_events', 'email_log', 'credit_analyses']) await db.from(table).delete().eq('request_id', requestId)
+      const { data: subs } = await db.from('request_submissions').select('id').eq('request_id', requestId)
+      const subIds = (subs ?? []).map(x => x.id)
+      if (subIds.length) {
+        const { data: links } = await db.from('share_links').select('id').in('submission_id', subIds)
+        if (links?.length) await db.from('share_link_events').delete().in('link_id', links.map(l => l.id))
+        await db.from('share_links').delete().in('submission_id', subIds)
+        await db.from('request_submissions').delete().in('id', subIds)
+      }
       await db.from('financing_requests').delete().eq('id', requestId)
     }
     await db.from('companies').delete().eq('id', companyId).eq('source', 'E2E')

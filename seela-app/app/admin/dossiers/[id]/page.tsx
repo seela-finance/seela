@@ -108,8 +108,21 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
   const registry = await fetchRegistry(profile?.siren)
   const alert = companyAlert(registry.status === 'ok' ? registry.company : null)
 
-  const docPath = documentPath(request.document_url, request.user_id)
-  const docUrl = await signedDocumentUrl(db, request.document_url, request.user_id, 3600)
+  // Dossier soumis en ligne : le document du client ; dossier préparé par l'équipe : le devis (ou la facture) joint
+  let docPath = documentPath(request.document_url, request.user_id)
+  let docUrl = await signedDocumentUrl(db, request.document_url, request.user_id, 3600)
+  if (!docUrl) {
+    const { data: origin } = await db.from('request_pieces').select('id').eq('request_id', request.id).in('kind', ['devis', 'facture_origine']).is('removed_at', null)
+    const pieceIds = ((origin ?? []) as { id: string }[]).map(p => p.id)
+    const { data: teamDoc } = pieceIds.length
+      ? await db.from('company_documents').select('path').in('request_piece_id', pieceIds).is('deleted_at', null).not('path', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
+      : { data: null }
+    const path = (teamDoc as { path: string } | null)?.path ?? null
+    if (path) {
+      const { data: signed } = await db.storage.from('documents').createSignedUrl(path, 3600)
+      if (signed) { docPath = path; docUrl = signed.signedUrl }
+    }
+  }
   const previewKind = documentPreviewKind(docPath)
   const timeline = buildTimeline(request, offers, events)
   const ref = requestLabel(request)
@@ -362,7 +375,7 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
         </Section>
 
         {/* Lot 5 : financeurs consultés, liens de partage envoyés par l'équipe (aucun email automatique) */}
-        {decide && request.status !== RS.draft && request.status !== RS.refused && (
+        {decide && (request.status !== RS.draft || request.assisted_at) && request.status !== RS.refused && (
           <TransmissionSection db={db} request={{ id: request.id, status: request.status, consent_at: request.consent_at ?? null, assisted_at: request.assisted_at ?? null }} canEdit={decide} />
         )}
 
