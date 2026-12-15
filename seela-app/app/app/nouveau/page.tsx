@@ -12,6 +12,7 @@ import { equipmentOf } from '@/lib/matching-rules'
 import { FALLBACK_DURATIONS, type EstimateOption } from '@/lib/estimates'
 import ClientCompanyPicker, { type PickedCompany } from '@/components/ClientCompanyPicker'
 import type { DetectedClient } from '@/lib/draft-workflow'
+import { CONSENT_TEXT } from '@/lib/transmission-text'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -835,6 +836,8 @@ function Step4Confirmation({
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Lot 5 : accord du client à la transmission (pas pour un partenaire, qui envoie le dossier à son client)
+  const [consent, setConsent] = useState(false)
 
   const items = lineItems.filter(i => selectedItems.includes(i.id))
   const totalAmount = items.reduce((s, i) => s + (i.total_price ?? 0), 0)
@@ -865,6 +868,7 @@ function Step4Confirmation({
           notes,
           meta,
           ...(partner && clientCompany ? { client: { siren: clientCompany.siren, email: clientEmail } } : {}),
+          ...(partner ? {} : { consent }),
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -993,9 +997,15 @@ function Step4Confirmation({
           </div>
         ))}
       </dl>
+      {!partner && (
+        <label className="flex items-start gap-3 mb-4 cursor-pointer text-sm" style={{ color: 'var(--ink-2)', lineHeight: 1.6 }}>
+          <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0" style={{ accentColor: 'var(--accent)' }} />
+          <span>{CONSENT_TEXT}</span>
+        </label>
+      )}
       <button
         onClick={submit}
-        disabled={submitting || items.length === 0 || !clientReady}
+        disabled={submitting || items.length === 0 || !clientReady || (!partner && !consent)}
         className="ev-btn ev-btn--primary ev-btn--full"
       >
         {submitting ? 'Transmission de votre dossier…' : partner ? 'Envoyer le dossier à mon client' : 'Transmettre ma demande'}

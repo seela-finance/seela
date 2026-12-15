@@ -89,7 +89,7 @@ export async function validateOfferAction(_: ActionState, form: FormData): Promi
       }
     }
     await validateAndTransmit(workflowDeps(admin), offerId, field(form, 'note'))
-  }, 'Offre validée et transmise au leaser.')
+  }, 'Offre validée. Envoyez le lien au financeur depuis « Financeurs ».')
 }
 
 export async function leaserDecisionAction(_: ActionState, form: FormData): Promise<ActionState> {

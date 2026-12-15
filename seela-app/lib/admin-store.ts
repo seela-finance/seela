@@ -26,7 +26,7 @@ export function supabaseWorkflowStore(db: SupabaseClient): WorkflowStore {
     async loadOffer(offerId) {
       const { data: offer } = await db
         .from('offers')
-        .select('id, request_id, leaser_name, public_name, monthly_payment, duration_months, status, rate, conditions, total_cost, source')
+        .select('id, request_id, leaser_id, leaser_name, public_name, monthly_payment, duration_months, status, rate, conditions, total_cost, source')
         .eq('id', offerId)
         .maybeSingle()
       if (!offer) return null
@@ -39,6 +39,11 @@ export function supabaseWorkflowStore(db: SupabaseClient): WorkflowStore {
       const { data: leaser } = await db.from('leasers').select('referent_email, referent_name').eq('name', offer.leaser_name).maybeSingle()
       const { companies, contacts, ...req } = request as typeof request & AccountJoin
       return { offer, request: req, profile: requestProfile({ companies, contacts }), leaser } as OfferContext
+    },
+
+    async ensureSubmission(requestId, leaserId) {
+      const { ensureSubmission } = await import('@/lib/transmission-store')
+      await ensureSubmission(db, requestId, leaserId, null)
     },
 
     async loadRequest(requestId) {

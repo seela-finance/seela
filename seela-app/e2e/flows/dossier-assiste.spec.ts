@@ -31,6 +31,7 @@ async function shot(page: Page, name: string) {
 test('dossier assisté : créé par l’équipe, complété par le client, transmis à la validation de la dernière pièce', async ({ browser }) => {
   test.setTimeout(300_000)
   const run = readContext()
+  let shareLink = ''
   const db = stagingAdmin()
   // Société propre au run (SIREN unique, source E2E) : l'équipe la retrouve par son SIREN, le client la rejoint
   const siren = `8${randomBytes(4).readUInt32BE(0).toString().padStart(8, '0').slice(-8)}`
@@ -121,6 +122,19 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await expect(client.getByText(/Il reste 3 pièces à déposer/)).toBeVisible()
     })
 
+    await test.step('le client donne son accord à la transmission (lot 5)', async () => {
+      await client.getByLabel(/J’autorise everlease à transmettre mon dossier/).check()
+      await client.getByRole('button', { name: 'Donner mon accord' }).click()
+      // La case disparaît une fois l'accord donné : la page affiche sa date
+      await expect(client.getByText(/^Donné le /)).toBeVisible({ timeout: 30_000 })
+      const { data } = await db.from('financing_requests').select('consent_at, consent_version, status').eq('id', requestId).single()
+      expect(data!.consent_at).not.toBeNull()
+      expect(data!.consent_version).toBeTruthy()
+      expect(data!.status).toBe(RS.draft)
+      await client.reload()
+      await expect(client.getByRole('button', { name: 'Donner mon accord' })).toHaveCount(0)
+    })
+
     await test.step('l’équipe valide la dernière pièce : le dossier est complet et transmis', async () => {
       // Pièces du profil déjà validées (couvertes par le parcours « Mon profil ») : il ne reste que le plan
       const now = new Date().toISOString()
@@ -143,6 +157,64 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await admin.reload()
       await expect(admin.getByText('Complet').first()).toBeVisible()
       await shot(admin, '44-admin-dossier-complet')
+    })
+
+    await test.step('l’équipe crée le lien du financeur et l’envoie elle-même (lot 5)', async () => {
+      await admin.getByLabel('Financeur à ajouter').selectOption(run.leaser.id)
+      await admin.getByRole('button', { name: '+ Ajouter ce financeur' }).click()
+      const row = admin.getByTestId('financeur').filter({ hasText: run.leaser.name })
+      await expect(row.getByText('Prêt')).toBeVisible({ timeout: 30_000 })
+      // Le financeur sans lien remonte dans « À suivre »
+      await admin.goto('/admin/a-suivre')
+      await expect(admin.getByTestId('a-suivre').filter({ hasText: companyName }).first()).toBeVisible()
+      await shot(admin, '44b-admin-a-suivre')
+      await admin.goBack()
+      await row.getByRole('button', { name: 'Créer le lien' }).click()
+      const url = admin.locator('#share-url')
+      await expect(url).toHaveValue(/\/f\/[0-9a-f-]{36}\.[A-Za-z0-9_-]{32}$/, { timeout: 30_000 })
+      shareLink = await url.inputValue()
+      await expect(admin.locator('#share-message')).toHaveValue(new RegExp(shareLink.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+      await shot(admin, '45-admin-lien-financeur')
+      await admin.getByRole('button', { name: 'J’ai envoyé le lien' }).click()
+      await expect(admin.getByText('Noté : les rappels partent de maintenant.')).toBeVisible({ timeout: 30_000 })
+      const { data } = await db.from('request_submissions').select('status, sent_at').eq('request_id', requestId).single()
+      expect(data).toMatchObject({ status: 'sent' })
+      // Aucun email au financeur
+      const { data: mails } = await db.from('email_log').select('recipient').eq('request_id', requestId)
+      expect((mails ?? []).some(m => m.recipient.startsWith('leaser-'))).toBe(false)
+    })
+
+    await test.step('le financeur ouvre le lien sans compte : le matériel puis la société', async () => {
+      const visitor = await browser.newContext({ locale: 'fr-FR' })
+      const page = await visitor.newPage()
+      await page.goto(new URL(shareLink).pathname)
+      await expect(page.getByRole('heading', { name: /Le matériel/ })).toBeVisible()
+      await expect(page.getByRole('heading', { name: /La société/ })).toBeVisible()
+      await expect(page.getByText('Extrait Kbis')).toBeVisible()
+      await expect(page.getByText(`Dossier transmis à ${run.leaser.name}`)).toBeVisible()
+      await shot(page, '46-financeur-lien')
+      // Faux jeton : même page qu'un lien expiré
+      await page.goto(`/f/${new URL(shareLink).pathname.split('/f/')[1].slice(0, -4)}AAAA`)
+      await expect(page.getByText('Ce lien n’est plus actif')).toBeVisible()
+      await expect(async () => {
+        const { data: sub } = await db.from('request_submissions').select('id').eq('request_id', requestId).single()
+        const { data: links } = await db.from('share_links').select('id').eq('submission_id', sub!.id)
+        const { count } = await db.from('share_link_events').select('id', { count: 'exact', head: true }).in('link_id', (links ?? []).map(l => l.id)).eq('kind', 'open')
+        expect(count).toBeGreaterThan(0)
+      }).toPass({ timeout: 15_000 })
+      await admin.reload()
+      await expect(admin.getByTestId('financeur').filter({ hasText: run.leaser.name }).getByText(/Ouvert · \d+ fois/)).toBeVisible()
+
+      // Refus noté : le lien se ferme
+      await admin.getByTestId('financeur').filter({ hasText: run.leaser.name }).getByRole('button', { name: 'Noter la réponse' }).click()
+      const dialog = admin.getByRole('dialog')
+      await dialog.getByRole('radio', { name: /^Refus/ }).check()
+      await dialog.getByRole('textbox', { name: 'Motif' }).fill('Hors cible E2E')
+      await dialog.getByRole('button', { name: 'Enregistrer' }).click()
+      await expect(admin.getByText('Refus noté, lien fermé.')).toBeVisible({ timeout: 30_000 })
+      await page.goto(new URL(shareLink).pathname)
+      await expect(page.getByText('Ce lien n’est plus actif')).toBeVisible()
+      await visitor.close()
     })
 
     await test.step('côté client, le dossier a quitté la préparation', async () => {

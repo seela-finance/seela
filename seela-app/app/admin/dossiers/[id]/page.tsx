@@ -14,7 +14,7 @@ import {
   type DetailAdminEvent,
   type DetailOffer,
 } from '@/lib/admin-request-detail'
-import { canRerunMatching, leaserValidationEmail, WorkflowError, type OfferContext } from '@/lib/admin-workflow'
+import { canRerunMatching } from '@/lib/admin-workflow'
 import { diagnoseMatching } from '@/lib/matching'
 import RequestActions from '@/components/admin/RequestActions'
 import { AddOfferForm, CounterOfferForm, OfferPresentationForm } from '@/components/admin/OfferForms'
@@ -34,6 +34,7 @@ import { fetchRegistry } from '@/lib/company-registry'
 import { companyAlert } from '@/lib/admin-company'
 import CreditAnalysis from '@/components/admin/CreditAnalysis'
 import AssistedSection from '@/components/admin/AssistedSection'
+import TransmissionSection from '@/components/admin/TransmissionSection'
 import { loadAssistedRequest } from '@/lib/dossier-store'
 import { CreditAnalysisError, latestCreditAnalysis } from '@/lib/credit-analyst'
 
@@ -184,30 +185,6 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
 
   // Réponse de chaque leaser avec la grille actuelle : une panne de lecture n'empêche pas d'ouvrir la fiche
   const diagnostic = canRerun ? await diagnoseMatching(db, id).catch(err => { console.error('[admin] diagnostic', err); return null }) : null
-
-  // Aperçu de l'email au leaser, construit par la même fonction que l'envoi
-  let leaserPreview: { to: string; cc?: string; subject: string; html: string } | { error: string } | null = null
-  if (canValidate && selected) {
-    const { data: leaser } = await db.from('leasers').select('referent_email, referent_name').eq('name', selected.leaser_name ?? '').maybeSingle()
-    const ctx: OfferContext = {
-      offer: {
-        id: selected.id,
-        request_id: request.id,
-        leaser_name: selected.leaser_name ?? '',
-        monthly_payment: selected.monthly_payment ?? 0,
-        duration_months: selected.duration_months ?? 0,
-        status: selected.status ?? '',
-      },
-      request: { ...request, line_items: lines },
-      profile: profile ? { company_name: profile.company_name, siren: profile.siren, email: profile.email ?? null } : null,
-      leaser,
-    }
-    try {
-      leaserPreview = leaserValidationEmail(ctx, docUrl ? '#lien-signe-7-jours-genere-a-l-envoi' : '', '', admin.email)
-    } catch (err) {
-      leaserPreview = { error: err instanceof WorkflowError ? err.message : 'Aperçu indisponible.' }
-    }
-  }
 
   return (
     <div>
@@ -377,6 +354,11 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
           )}
         </Section>
 
+        {/* Lot 5 : financeurs consultés, liens de partage envoyés par l'équipe (aucun email automatique) */}
+        {decide && request.status !== RS.draft && request.status !== RS.refused && (
+          <TransmissionSection db={db} request={{ id: request.id, status: request.status, consent_at: request.consent_at ?? null, assisted_at: request.assisted_at ?? null }} canEdit={decide} />
+        )}
+
         {/* Réponse de chaque leaser : calculée à l'ouverture de la fiche, pas enregistrée */}
         {canRerun && (
           <Section title="Réponse de chaque leaser" right={<span className="text-xs" style={{ color: 'var(--ink-3)' }}>Selon la grille actuelle</span>}>
@@ -476,7 +458,6 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
               canRefuse={canRefuse}
               canRerun={canRerun}
               offer={selected ? { id: selected.id, leaserName: selected.leaser_name ?? 'le leaser' } : null}
-              leaserPreview={leaserPreview}
             />
             {canStartContract && <StartContractForm requestId={request.id} today={new Date().toISOString().slice(0, 10)} />}
           </Section>

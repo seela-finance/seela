@@ -9,7 +9,6 @@ import {
   emailClientLeaserConfirmed,
   emailClientLeaserRefused,
   emailClientRequestRefused,
-  emailLeaserValidation,
 } from '@/lib/email'
 import type { AdminEvent } from '@/lib/admin-events'
 
@@ -18,6 +17,7 @@ export type OfferContext = {
     id: string
     request_id: string
     leaser_name: string
+    leaser_id?: string | null
     monthly_payment: number
     duration_months: number
     status: string
@@ -59,6 +59,8 @@ export interface WorkflowStore {
   runMatching(requestId: string): Promise<{ offers: number }>
   /** Écrit l'offre et renvoie son nom public (donné par la base). */
   insertOffer(values: Record<string, unknown>): Promise<string | null>
+  /** Lot 5 : ajoute le financeur au panneau « Financeurs » du dossier (sans rien lui envoyer). */
+  ensureSubmission?(requestId: string, leaserId: string): Promise<void>
 }
 
 export type Email = { to: string; subject: string; html: string; cc?: string; template?: string; requestId?: string }
@@ -105,32 +107,11 @@ export function equipmentList(lines: OfferContext['request']['line_items']): str
     .join('\n') || 'Non précisé'
 }
 
-/** Email au référent du leaser, tel qu'il sera envoyé (aperçu sur la fiche dossier). */
-export function leaserValidationEmail(ctx: OfferContext, documentUrl: string, note: string, adminEmail: string): Email {
-  if (!ctx.leaser?.referent_email) throw new WorkflowError(`Aucun email référent pour ${ctx.offer.leaser_name} : à renseigner sur le leaser.`)
-  return {
-    ...emailLeaserValidation({
-      leaserEmail: ctx.leaser.referent_email,
-      leaserName: ctx.offer.leaser_name,
-      referentName: ctx.leaser.referent_name ?? '',
-      companyName: ctx.profile?.company_name ?? 'Entreprise',
-      siren: ctx.profile?.siren ?? '—',
-      totalAmount: ctx.request.total_amount ?? 0,
-      durationMonths: ctx.offer.duration_months,
-      monthlyPayment: ctx.offer.monthly_payment,
-      equipmentList: equipmentList(ctx.request.line_items),
-      documentUrl,
-      requestRef: requestLabel(ctx.request),
-      note,
-    }),
-    cc: adminEmail || undefined,
-  }
-}
-
 /**
  * Valider et transmettre (offre client_confirmed, dossier offer_selected).
- * Statuts changés d'abord (un double clic échoue en 409 avant tout email), puis email au leaser :
- * s'il échoue, on remet les statuts et on remonte l'erreur. Enfin, email au client.
+ * Lot 5 (décision de Louis du 15/12/2026) : aucun email ne part vers le financeur. Les statuts changent, le
+ * financeur est ajouté au panneau « Financeurs » de la fiche, et l'équipe lui envoie le lien de sa boîte.
+ * Puis email au client.
  */
 export async function validateAndTransmit(deps: WorkflowDeps, offerId: string, note: string) {
   const ctx = await deps.store.loadOffer(offerId)
@@ -140,9 +121,6 @@ export async function validateAndTransmit(deps: WorkflowDeps, offerId: string, n
     throw new WorkflowError('Cette offre a déjà été traitée ou n’est pas confirmée par le client.')
   }
 
-  const documentUrl = (await deps.documentLink(request.document_url, request.user_id)) ?? ''
-  const leaserEmail = leaserValidationEmail(ctx, documentUrl, note.trim(), deps.adminEmail)
-
   await deps.store.transitionOffer(offer.id, offer.status, OS.seela_validated, { seela_validated_at: nowIso(deps) })
   try {
     await deps.store.transitionRequest(request.id, request.status, RS.seela_validated)
@@ -151,10 +129,9 @@ export async function validateAndTransmit(deps: WorkflowDeps, offerId: string, n
     throw err
   }
 
-  if (!(await sendLogged(deps, request.id, leaserEmail))) {
-    await deps.store.restoreRequest(request.id, RS.seela_validated, request.status)
-    await deps.store.restoreOffer(offer.id, OS.seela_validated, { status: offer.status, seela_validated_at: null })
-    throw new WorkflowError("L'email au leaser n'a pas pu partir : rien n'a été validé. Réessayez.")
+  // Le financeur de l'offre apparaît dans « Financeurs », prêt pour son lien ; une panne ne défait pas la validation
+  if (offer.leaser_id && deps.store.ensureSubmission) {
+    await deps.store.ensureSubmission(request.id, offer.leaser_id).catch(err => console.error('[validation] financeur', err))
   }
 
   await deps.log({

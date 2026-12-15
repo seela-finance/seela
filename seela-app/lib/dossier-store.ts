@@ -14,7 +14,7 @@ import type { PieceKind } from '@/lib/pieces'
 // Lot 4 « Dossier assisté » : lecture et écriture en base (service role), règles dans lib/dossier.ts.
 
 export const ASSISTED_COLUMNS =
-  'id, user_id, company_id, status, assisted_at, assisted_by, asset_label, situations, hubspot_deal_url, invited_name, invited_email, invited_at, reminder_count, last_reminder_at, completed_at, reminders_paused_at, owner_id, client_joined_at, total_amount, duration_months, document_type, created_at'
+  'id, user_id, company_id, status, assisted_at, assisted_by, asset_label, situations, hubspot_deal_url, invited_name, invited_email, invited_at, reminder_count, last_reminder_at, completed_at, reminders_paused_at, owner_id, client_joined_at, total_amount, duration_months, document_type, created_at, consent_at'
 
 export type AssistedRequest = {
   id: string
@@ -39,6 +39,8 @@ export type AssistedRequest = {
   duration_months: number | null
   document_type: string | null
   created_at: string
+  /** Accord du client à la transmission (lot 5) : sans lui, le dossier complet reste en préparation. */
+  consent_at: string | null
 }
 
 export async function loadAssistedRequest(db: SupabaseClient, requestId: string): Promise<AssistedRequest | null> {
@@ -182,7 +184,7 @@ export function firstNameOf(name: string | null): string | null {
  */
 export async function completeIfReady(db: SupabaseClient, requestId: string, now = new Date()): Promise<boolean> {
   const request = await loadAssistedRequest(db, requestId)
-  if (!request || request.status !== RS.draft || request.completed_at) return false
+  if (!request || request.status !== RS.draft || request.completed_at || !request.consent_at) return false
   const { progress } = await loadDossierState(db, request)
   if (!progress.complete) return false
 

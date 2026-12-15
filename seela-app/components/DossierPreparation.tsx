@@ -2,6 +2,7 @@ import Link from 'next/link'
 import TopActions from '@/components/TopActions'
 import PieceRow from '@/components/PieceRow'
 import { Gauge } from '@/components/ProfileHero'
+import ConsentBox from '@/components/ConsentBox'
 import { dossierToDo, minutesFor, type DossierChecklist } from '@/lib/dossier'
 
 const STEPS = ['Dossier préparé', 'Vos pièces', 'Relecture', 'Financeurs'] as const
@@ -25,9 +26,11 @@ const eur = (n: number | null) => (n == null ? '—' : `${Math.round(n).toLocale
  * ce qui renforce le dossier, ce qui est reçu, le besoin et le responsable. Dès que tout est validé, le dossier
  * passe « transmis » et la page des offres reprend la main.
  */
-export default function DossierPreparation({ requestId, companyId, assetLabel, amount, durationMonths, ownerName, checklist, progress, canUpload = true }: {
+export default function DossierPreparation({ requestId, companyId, assetLabel, amount, durationMonths, ownerName, checklist, progress, canUpload = true, consentAt = null }: {
   requestId: string; companyId: string; assetLabel: string | null; amount: number | null; durationMonths: number | null
   ownerName: string | null; checklist: DossierChecklist; progress: { done: number; total: number; complete: boolean }; canUpload?: boolean
+  /** Accord du client à la transmission (lot 5) : sans lui, le dossier complet n'est pas transmis. */
+  consentAt?: string | null
 }) {
   const ref = `C-${requestId.slice(0, 4).toUpperCase()}-${requestId.slice(4, 8).toUpperCase()}`
   const toDo = dossierToDo(checklist)
@@ -36,6 +39,7 @@ export default function DossierPreparation({ requestId, companyId, assetLabel, a
   const step = n > 0 ? 2 : 3
   const title = n > 0
     ? `Il reste ${n} pièce${n > 1 ? 's' : ''} à déposer, environ ${minutesFor(n)} minutes.`
+    : progress.complete && !consentAt ? 'Vos pièces sont validées : il manque votre accord.'
     : 'Vos pièces sont en vérification.'
   const text = n > 0
     ? 'Notre équipe a préparé votre dossier après votre appel. Dès que ces pièces sont là, nous le relisons et le présentons aux financeurs.'
@@ -90,6 +94,7 @@ export default function DossierPreparation({ requestId, companyId, assetLabel, a
                 Votre compte est rattaché à une autre société : envoyez vos pièces en réponse à l’email de notre équipe, nous les déposons pour vous.
               </p>
             )}
+            {!consentAt && <ConsentBox requestId={requestId} />}
             {canUpload && toDo.length > 0 && (
               <Card title="À faire" right={<span className="ev-tag ev-tag--warning"><span className="ev-tag__dot" />À compléter</span>}>
                 <ul className="divide-y divide-[var(--line)]">
@@ -122,6 +127,7 @@ export default function DossierPreparation({ requestId, companyId, assetLabel, a
                 <div className="px-4 sm:px-5 py-3 flex justify-between gap-3"><dt style={{ color: 'var(--ink-3)' }}>Matériel</dt><dd className="text-right" style={{ color: 'var(--ink)' }}>{assetLabel ?? '—'}</dd></div>
                 <div className="px-4 sm:px-5 py-3 flex justify-between gap-3"><dt style={{ color: 'var(--ink-3)' }}>Montant HT</dt><dd className="ev-mono" style={{ color: 'var(--ink)' }}>{eur(amount)}</dd></div>
                 <div className="px-4 sm:px-5 py-3 flex justify-between gap-3"><dt style={{ color: 'var(--ink-3)' }}>Durée souhaitée</dt><dd className="ev-mono" style={{ color: 'var(--ink)' }}>{durationMonths ? `${durationMonths} mois` : '—'}</dd></div>
+                {consentAt && <div className="px-4 sm:px-5 py-3 flex justify-between gap-3"><dt style={{ color: 'var(--ink-3)' }}>Votre accord</dt><dd style={{ color: 'var(--ink)' }}>Donné le {new Date(consentAt).toLocaleDateString('fr-FR')}</dd></div>}
               </dl>
               <p className="px-4 sm:px-5 py-3 text-xs" style={{ color: 'var(--ink-3)', borderTop: '1px solid var(--line)' }}>
                 Une erreur dans le besoin ? Répondez simplement à notre email, nous corrigeons le dossier.
