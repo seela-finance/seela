@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MAX_DOCUMENT_BYTES } from '@/lib/documents'
+import Spinner from '@/components/admin/Spinner'
 import {
   addSubmissionAction, attachCreditNoteAction, createLinkAction, creditNoteUploadUrlAction, extendLinkAction, linkMessageAction,
   markSentAction, recordResponseAction, removeSubmissionAction, revokeLinkAction, shareAnalysisAction,
@@ -60,7 +60,6 @@ function CopyField({ id, label, value, multiline, onChange }: { id: string; labe
 
 /** Créer ou recopier le lien : lien, objet et message prêts à envoyer depuis votre boîte. */
 function LinkDialog({ submissionId, mode, sent, onClose }: { submissionId: string; mode: 'create' | 'show'; sent: boolean; onClose: () => void }) {
-  const router = useRouter()
   const [data, setData] = useState<LinkMessage | null>(null)
   const [subject, setSubject] = useState('')
   const [message, setMessage] = useState('')
@@ -73,14 +72,14 @@ function LinkDialog({ submissionId, mode, sent, onClose }: { submissionId: strin
     started.current = true
     ;(mode === 'create' ? createLinkAction(submissionId) : linkMessageAction(submissionId)).then(r => {
       setData(r)
-      if (r.ok) { setSubject(r.subject); setMessage(r.message); if (mode === 'create') router.refresh() }
+      if (r.ok) { setSubject(r.subject); setMessage(r.message) }
     })
-  }, [mode, submissionId, router])
+  }, [mode, submissionId])
 
   const until = data?.ok ? new Date(data.expiresAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
   return (
     <Modal title={mode === 'create' ? 'Lien créé, à envoyer de votre boîte' : 'Lien de partage'} kicker={data?.ok ? [data.leaser, data.contact].filter(Boolean).join(' · ') : undefined} onClose={onClose}>
-      {!data && <p className="mt-4 text-sm" style={{ color: 'var(--ink-3)' }}>Préparation du lien…</p>}
+      {!data && <p className="mt-4 text-sm flex items-center gap-2" style={{ color: 'var(--ink-3)' }}><Spinner />{mode === 'create' ? 'Création du lien…' : 'Préparation du message…'}</p>}
       {data && !data.ok && <Feedback state={{ ok: false, message: data.message }} />}
       {data?.ok && (
         <>
@@ -91,9 +90,9 @@ function LinkDialog({ submissionId, mode, sent, onClose }: { submissionId: strin
           <div className="flex flex-wrap justify-end gap-2 mt-5">
             <a href={data.url} target="_blank" rel="noreferrer" className="ev-btn ev-btn--ghost">Voir la page</a>
             {!sent && (
-              <button type="button" disabled={pending} className="ev-btn ev-btn--primary"
-                onClick={() => start(async () => { const r = await markSentAction(submissionId); setState(r); if (r?.ok) router.refresh() })}>
-                {pending ? 'Enregistrement…' : 'J’ai envoyé le lien'}
+              <button type="button" disabled={pending} aria-busy={pending} className="ev-btn ev-btn--primary"
+                onClick={() => start(async () => { const r = await markSentAction(submissionId); setState(r) })}>
+                {pending && <Spinner />}{pending ? 'Enregistrement…' : 'J’ai envoyé le lien'}
               </button>
             )}
           </div>
@@ -111,7 +110,6 @@ const RESPONSE_CHOICES = [
 ] as const
 
 function ResponseDialog({ submissionId, leaser, onClose }: { submissionId: string; leaser: string; onClose: () => void }) {
-  const router = useRouter()
   const [choice, setChoice] = useState<string>('accepted')
   const [note, setNote] = useState('')
   const [state, setState] = useState<TransmissionState>(null)
@@ -131,9 +129,9 @@ function ResponseDialog({ submissionId, leaser, onClose }: { submissionId: strin
       <textarea id="response-note" value={note} onChange={e => setNote(e.target.value)} rows={3} className="ev-input" />
       <div className="flex justify-end gap-2 mt-4">
         <button type="button" onClick={onClose} className="ev-btn ev-btn--ghost">Annuler</button>
-        <button type="button" disabled={pending} className="ev-btn ev-btn--primary"
-          onClick={() => start(async () => { const r = await recordResponseAction(submissionId, choice, note); setState(r); if (r?.ok) router.refresh() })}>
-          {pending ? 'Enregistrement…' : 'Enregistrer'}
+        <button type="button" disabled={pending} aria-busy={pending} className="ev-btn ev-btn--primary"
+          onClick={() => start(async () => { const r = await recordResponseAction(submissionId, choice, note); setState(r) })}>
+          {pending && <Spinner />}{pending ? 'Enregistrement…' : 'Enregistrer'}
         </button>
       </div>
       <Feedback state={state} />
@@ -142,7 +140,6 @@ function ResponseDialog({ submissionId, leaser, onClose }: { submissionId: strin
 }
 
 function PortalDialog({ submissionId, leaser, onClose }: { submissionId: string; leaser: string; onClose: () => void }) {
-  const router = useRouter()
   const [ref, setRef] = useState('')
   const [state, setState] = useState<TransmissionState>(null)
   const [pending, start] = useTransition()
@@ -151,8 +148,8 @@ function PortalDialog({ submissionId, leaser, onClose }: { submissionId: string;
       <label htmlFor="portal-ref" className="ev-label mt-4 block">Référence du dossier chez le financeur</label>
       <input id="portal-ref" value={ref} onChange={e => setRef(e.target.value)} className="ev-input" />
       <div className="flex justify-end gap-2 mt-4">
-        <button type="button" disabled={pending} className="ev-btn ev-btn--primary"
-          onClick={() => start(async () => { const r = await markSentAction(submissionId, ref); setState(r); if (r?.ok) router.refresh() })}>Enregistrer</button>
+        <button type="button" disabled={pending} aria-busy={pending} className="ev-btn ev-btn--primary"
+          onClick={() => start(async () => { const r = await markSentAction(submissionId, ref); setState(r) })}>{pending && <Spinner />}{pending ? 'Enregistrement…' : 'Enregistrer'}</button>
       </div>
       <Feedback state={state} />
     </Modal>
@@ -173,19 +170,21 @@ export type RowProps = {
 
 /** Actions d'une rangée « financeur » de la fiche dossier. */
 export function SubmissionTools(p: RowProps) {
-  const router = useRouter()
   const [dialog, setDialog] = useState<null | 'create' | 'show' | 'response' | 'portal'>(null)
   const [more, setMore] = useState(false)
   const [state, setState] = useState<TransmissionState>(null)
   const [pending, start] = useTransition()
+  const [busy, setBusy] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const closed = p.status === 'accepted' || p.status === 'refused'
-  const run = (fn: () => Promise<TransmissionState>) => start(async () => { const r = await fn(); setState(r); if (r?.ok) router.refresh() })
+  const run = (key: string, fn: () => Promise<TransmissionState>) => { setBusy(key); setState(null); start(async () => { const r = await fn(); setState(r) }) }
+  const label = (key: string, idle: string, doing: string) => (pending && busy === key ? <><Spinner />{doing}</> : idle)
 
   async function uploadNote(f: File) {
     setState(null)
     if (f.type !== 'application/pdf') { setState({ ok: false, message: 'La note doit être un PDF.' }); return }
     if (f.size > MAX_DOCUMENT_BYTES) { setState({ ok: false, message: 'Fichier trop volumineux (20 Mo max).' }); return }
+    setBusy('note')
     start(async () => {
       const url = await creditNoteUploadUrlAction({ submissionId: p.submissionId, fileName: f.name, mimeType: f.type, size: f.size })
       const stored = url.ok ? await createClient().storage.from('documents').uploadToSignedUrl(url.path, url.token, f, { contentType: f.type }) : null
@@ -194,7 +193,6 @@ export function SubmissionTools(p: RowProps) {
         : { ok: false, message: url.ok ? 'Envoi impossible, réessayez.' : url.message }
       setState(r)
       if (file.current) file.current.value = ''
-      if (r?.ok) router.refresh()
     })
   }
 
@@ -217,9 +215,9 @@ export function SubmissionTools(p: RowProps) {
         <div className="mt-3 grid gap-3 text-sm">
           {p.channel === 'link' && (
             <label className="flex items-start gap-2">
-              <input type="checkbox" checked={p.shareAnalysis} disabled={pending || !p.analysisAvailable} onChange={e => run(() => shareAnalysisAction(p.submissionId, e.target.checked))} className="mt-1" style={{ accentColor: 'var(--accent)' }} />
+              <input type="checkbox" checked={p.shareAnalysis} disabled={pending || !p.analysisAvailable} onChange={e => run('analysis', () => shareAnalysisAction(p.submissionId, e.target.checked))} className="mt-1" style={{ accentColor: 'var(--accent)' }} />
               <span>
-                Montrer la lecture d’everlease (synthèse, points forts, points de vigilance)
+                Montrer la lecture d’everlease (synthèse, points forts, points de vigilance){pending && busy === 'analysis' && <span className="inline-flex align-middle ml-2"><Spinner /></span>}
                 <span className="block text-xs" style={{ color: 'var(--ink-3)' }}>
                   {p.analysisAvailable ? 'Relisez-la avant : elle s’affiche telle quelle sur le lien.' : 'Aucune analyse sur ce dossier.'}
                 </span>
@@ -229,15 +227,15 @@ export function SubmissionTools(p: RowProps) {
           {p.channel === 'link' && (
             <div className="flex flex-wrap items-center gap-2">
               <input ref={file} type="file" accept="application/pdf" className="hidden" aria-label="Joindre la note de crédit" onChange={e => { const f = e.target.files?.[0]; if (f) uploadNote(f) }} />
-              <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => file.current?.click()}>{p.creditNoteName ? 'Remplacer la note de crédit' : 'Joindre la note de crédit (PDF)'}</button>
+              <button type="button" disabled={pending} aria-busy={pending && busy === 'note'} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => file.current?.click()}>{label('note', p.creditNoteName ? 'Remplacer la note de crédit' : 'Joindre la note de crédit (PDF)', 'Envoi de la note…')}</button>
               {p.creditNoteName && <span className="text-xs" style={{ color: 'var(--ink-3)' }}>{p.creditNoteName}</span>}
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            {p.hasLink && !closed && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => run(() => extendLinkAction(p.submissionId))}>Prolonger le lien</button>}
-            {p.hasActiveLink && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => run(() => revokeLinkAction(p.submissionId))}>Révoquer le lien</button>}
+            {p.hasLink && !closed && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" aria-busy={pending && busy === 'extend'} onClick={() => run('extend', () => extendLinkAction(p.submissionId))}>{label('extend', 'Prolonger le lien', 'Prolongation…')}</button>}
+            {p.hasActiveLink && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" aria-busy={pending && busy === 'revoke'} onClick={() => run('revoke', () => revokeLinkAction(p.submissionId))}>{label('revoke', 'Révoquer le lien', 'Révocation…')}</button>}
             {p.hasActiveLink && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => setDialog('create')}>Remplacer par un nouveau lien</button>}
-            {p.status === 'pending' && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" onClick={() => run(() => removeSubmissionAction(p.submissionId))}>Retirer ce financeur</button>}
+            {p.status === 'pending' && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" aria-busy={pending && busy === 'remove'} onClick={() => run('remove', () => removeSubmissionAction(p.submissionId))}>{label('remove', 'Retirer ce financeur', 'Retrait…')}</button>}
           </div>
         </div>
       )}
@@ -252,7 +250,6 @@ export function SubmissionTools(p: RowProps) {
 
 /** Ajouter un financeur au dossier. */
 export function AddLeaserForm({ requestId, leasers }: { requestId: string; leasers: { id: string; name: string; hint: string }[] }) {
-  const router = useRouter()
   const [leaserId, setLeaserId] = useState(leasers[0]?.id ?? '')
   const [state, setState] = useState<TransmissionState>(null)
   const [pending, start] = useTransition()
@@ -263,9 +260,9 @@ export function AddLeaserForm({ requestId, leasers }: { requestId: string; lease
         <select value={leaserId} onChange={e => setLeaserId(e.target.value)} className="ev-input" style={{ maxWidth: 320 }} aria-label="Financeur à ajouter">
           {leasers.map(l => <option key={l.id} value={l.id}>{l.name}{l.hint ? ` · ${l.hint}` : ''}</option>)}
         </select>
-        <button type="button" disabled={pending || !leaserId} className="ev-btn ev-btn--ghost ev-btn--sm"
-          onClick={() => start(async () => { const r = await addSubmissionAction(requestId, leaserId); setState(r); if (r?.ok) router.refresh() })}>
-          + Ajouter ce financeur
+        <button type="button" disabled={pending || !leaserId} aria-busy={pending} className="ev-btn ev-btn--ghost ev-btn--sm"
+          onClick={() => { setState(null); start(async () => { const r = await addSubmissionAction(requestId, leaserId); setState(r) }) }}>
+          {pending ? <><Spinner />Ajout…</> : '+ Ajouter ce financeur'}
         </button>
       </div>
       <Feedback state={state} />

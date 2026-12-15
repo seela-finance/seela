@@ -44,8 +44,10 @@ export async function addSubmissionAction(requestId: string, leaserId: string): 
   const ctx = await editor()
   if (ctx.error !== null) return { ok: false, message: ctx.error }
   if (!isUuid(requestId) || !isUuid(leaserId)) return { ok: false, message: 'Financeur introuvable.' }
-  const { data: request } = await ctx.db.from('financing_requests').select('status').eq('id', requestId).maybeSingle()
-  if (!request || (request as { status: string }).status === 'draft') return { ok: false, message: 'Le dossier n’est pas encore complet.' }
+  const { data: request } = await ctx.db.from('financing_requests').select('status, assisted_at').eq('id', requestId).maybeSingle()
+  const r = request as { status: string; assisted_at: string | null } | null
+  // Brouillon d'un client : rien à transmettre. Dossier préparé par l'équipe : transmissible avant d'être complet
+  if (!r || (r.status === 'draft' && !r.assisted_at)) return { ok: false, message: 'Le dossier n’est pas encore complet.' }
   try {
     await ensureSubmission(ctx.db, requestId, leaserId, ctx.admin.userId)
     await logAdminEvent(ctx.admin, { action: 'Financeur ajouté au dossier', requestId, leaserId })

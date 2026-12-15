@@ -1,7 +1,7 @@
 'use client'
 
+import Spinner from '@/components/admin/Spinner'
 import { useActionState, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
 import { EXTRA_PIECES } from '@/lib/dossier'
@@ -18,7 +18,6 @@ function Feedback({ state }: { state: DossierActionState }) {
 
 /** Sur une pièce demandée : déposer le fichier reçu à la place du client, ou retirer la demande. */
 export function RequestPieceTools({ requestId, row }: { requestId: string; row: ChecklistRow }) {
-  const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [state, remove, pending] = useActionState<DossierActionState, FormData>(removeRequestPieceAction, null)
   const [upload, setUpload] = useState<DossierActionState>(null)
@@ -39,7 +38,6 @@ export function RequestPieceTools({ requestId, row }: { requestId: string; row: 
     setBusy(false)
     setUpload(result)
     if (input.current) input.current.value = ''
-    if (result?.ok) router.refresh()
   }
 
   if (!row.requestPieceId) return null
@@ -49,14 +47,14 @@ export function RequestPieceTools({ requestId, row }: { requestId: string; row: 
         {canUpload && (
           <>
             <input ref={input} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" className="hidden" aria-label={`Déposer pour le client : ${row.label}`} onChange={e => { const f = e.target.files?.[0]; if (f) send(f) }} />
-            <button type="button" disabled={busy} onClick={() => input.current?.click()} className="ev-btn ev-btn--ghost ev-btn--sm">{busy ? 'Envoi…' : 'Déposer le fichier reçu'}</button>
+            <button type="button" disabled={busy} aria-busy={busy} onClick={() => input.current?.click()} className="ev-btn ev-btn--ghost ev-btn--sm">{busy ? <><Spinner />Envoi…</> : 'Déposer le fichier reçu'}</button>
           </>
         )}
         {row.status !== 'validee' && (
           <form action={remove}>
             <input type="hidden" name="requestId" value={requestId} />
             <input type="hidden" name="requestPieceId" value={row.requestPieceId} />
-            <button type="submit" disabled={pending} className="text-xs underline" style={{ color: 'var(--ink-3)' }}>Retirer la demande</button>
+            <button type="submit" disabled={pending} className="text-xs underline inline-flex items-center gap-1.5" style={{ color: 'var(--ink-3)' }}>{pending && <Spinner />}{pending ? 'Retrait…' : 'Retirer la demande'}</button>
           </form>
         )}
       </div>

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
-import { syncDealStage } from '@/lib/hubspot-sync'
+import { ensureAssistedDeal, isHubspotConfigured, pushSubmissionToHubspot, syncDealStage } from '@/lib/hubspot-sync'
 import { logAdminEvent, requireAdmin } from '@/lib/admin'
 import { can, type Capability } from '@/lib/admin-roles'
 import { presentationDeps, workflowDeps } from '@/lib/admin-store'
@@ -192,4 +192,33 @@ export async function setRequestOwnerAction(_: ActionState, form: FormData): Pro
   await logAdminEvent(admin, { action: 'Responsable du dossier', requestId, note: name ?? 'Aucun' })
   revalidatePath(`/admin/dossiers/${requestId}`)
   return { ok: true, message: name ? `${name} est responsable du dossier : il reçoit les réponses du client.` : 'Le dossier n’a plus de responsable.' }
+}
+
+/**
+ * Rattrapage : crée l'affaire HubSpot d'un dossier qui n'en a pas (création refusée par HubSpot, panne). Dossier de
+ * l'équipe : avec le contact invité ; dossier soumis en ligne : comme à la soumission. Dossier de partenaire : à la main.
+ */
+export async function createHubspotDealAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await memberWith('decide_requests')
+  if (!admin) return DENIED
+  const requestId = field(form, 'requestId')
+  if (!isUuid(requestId)) return { ok: false, message: 'Dossier introuvable.' }
+  if (!isServiceRoleConfigured()) return { ok: false, message: SERVICE_ROLE_MISSING_MESSAGE }
+  if (!isHubspotConfigured()) return { ok: false, message: 'HubSpot n’est pas branché sur cet environnement.' }
+  const db = createAdminClient()
+  const { data } = await db.from('financing_requests').select('status, hubspot_deal_id, invited_email, assisted_at, partner_company_id').eq('id', requestId).maybeSingle()
+  const r = data as { status: string; hubspot_deal_id: string | null; invited_email: string | null; assisted_at: string | null; partner_company_id: string | null } | null
+  if (!r) return { ok: false, message: 'Dossier introuvable.' }
+  if (r.hubspot_deal_id) return { ok: true, message: 'Ce dossier a déjà son affaire.' }
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.everlease.fr'
+  if (r.assisted_at && r.invited_email) await ensureAssistedDeal(db, requestId, origin)
+  else if (r.partner_company_id) return { ok: false, message: 'Dossier apporté par un partenaire : créez l’affaire dans HubSpot, puis collez son lien.' }
+  else if (r.status === RS.draft) return { ok: false, message: 'Brouillon : l’affaire sera créée à la soumission.' }
+  else await pushSubmissionToHubspot(db, requestId, origin, null)
+  const { data: after1 } = await db.from('financing_requests').select('hubspot_deal_id').eq('id', requestId).maybeSingle()
+  revalidatePath(`/admin/dossiers/${requestId}`)
+  if (!(after1 as { hubspot_deal_id: string | null } | null)?.hubspot_deal_id) return { ok: false, message: 'HubSpot a refusé la création : réessayez plus tard ou créez l’affaire à la main.' }
+  await syncDealStage(db, requestId)
+  await logAdminEvent(admin, { requestId, action: 'Affaire HubSpot créée depuis la fiche' })
+  return { ok: true, message: 'Affaire créée dans HubSpot.' }
 }
