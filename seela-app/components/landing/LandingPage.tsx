@@ -176,8 +176,11 @@ function Duo() {
         <div className="fade d2">
           <div className="hm-duo__lbl hm-duo__lbl--ai">Du devis à la fin du contrat</div>
           <div className="hm-duo__row"><b>La mise en place.</b><span>Le dossier se monte à partir du devis, rien à ressaisir. Votre éligibilité est calculée à partir des éléments déposés. Avant de signer, chaque clause vous est expliquée.</span></div>
-          <div className="hm-duo__row"><b>Pendant le contrat.</b><span>Un seul interlocuteur pour le financeur, l&apos;assureur et le fournisseur.</span></div>
-          <div className="hm-duo__row"><b>La fin du contrat.</b><span>Nous vous demandons votre choix bien avant l&apos;échéance et nous gérons la résiliation&nbsp;: pas de reconduction subie.</span></div>
+          <div className="hm-duo__row"><b>Pendant le contrat.</b><span>Votre conseiller everlease vous accompagne en cas de questions ou de modifications à apporter sur votre contrat, sans frais.</span></div>
+          <div className="hm-duo__row hm-duo__row--person">
+            <Image className="hm-duo__face" src="/landing/equipe.jpg" alt="Une conseillère everlease au téléphone" width={56} height={56} />
+            <div><b>La fin du contrat.</b><span>Restitution, renouvellement, prolongation&nbsp;: nous vous accompagnons dans votre choix et anticipons l&apos;échéance. Pas de reconduction subie.</span></div>
+          </div>
         </div>
       </div>
     </section>
@@ -230,7 +233,7 @@ function HowItWorks() {
             </div>
             <div className="hm-step__n">02</div>
             <h3>Nous préparons le dossier.</h3>
-            <p>Vous voyez ce qui est regardé, les financeurs aussi. Notre équipe relit le tout avant toute présentation.</p>
+            <p>Nous relisons les pièces déposées et proposons l&apos;offre de financement adaptée à votre situation.</p>
           </li>
           <li className="fade d3">
             <div className="stage stage--vivid hm-step__stage">
@@ -246,7 +249,7 @@ function HowItWorks() {
               </div>
             </div>
             <div className="hm-step__n">03</div>
-            <h3>Vous signez, on reste là.</h3>
+            <h3>Vous signez, financement débloqué.</h3>
             <p>Votre fournisseur est réglé, vous payez un loyer. Notre équipe suit le contrat jusqu&apos;à son terme.</p>
           </li>
         </ol>
