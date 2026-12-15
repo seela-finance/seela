@@ -9,22 +9,29 @@ import { SOLUTIONS } from '@/lib/seo/solutions'
 import Breadcrumbs from './Breadcrumbs'
 import ProseBlocks from './ProseBlocks'
 import CallbackSection from './CallbackSection'
+import HeroStage from './HeroStage'
+
+// Exemple de l'en-tête des pages money : un projet type, calculé comme dans le simulateur.
+const PILLAR_EXAMPLE = { label: 'Équipement professionnel', total: '25 000 €', monthly: '', duration: '48 mois' }
 
 export default function PillarView({ pillar }: { pillar: Pillar }) {
   return (
     <main>
       {/* Hero */}
-      <header className="lp-section" style={{ paddingBottom: 32 }}>
-        <div className="lp-wrap">
-          <div className="mk-measure">
+      <header className="lp-section mk-head" style={{ paddingBottom: 56 }}>
+        <div className="lp-wrap mk-hero">
+          <div className="mk-hero__text">
             <Breadcrumbs items={[{ name: 'Accueil', path: '/' }, { name: pillar.kicker }]} />
             <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> {pillar.kicker}</span>
-            <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>{pillar.h1}</h1>
+            <h1 className="lp-h1 mk-h1">{pillar.h1}</h1>
             <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{pillar.standfirst}</p>
             <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
               <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
+          </div>
+          <div className="mk-hero__media">
+            <HeroStage example={PILLAR_EXAMPLE} />
           </div>
         </div>
       </header>

@@ -14,6 +14,7 @@ import { getSectorsForSolution } from '@/lib/seo/sectors'
 import Breadcrumbs from './Breadcrumbs'
 import ComparisonTable from './ComparisonTable'
 import CallbackSection from './CallbackSection'
+import { HeroFactsStage } from './HeroStage'
 
 export default function SolutionView({ solution }: { solution: Solution }) {
   const related = solution.related.map(getSolution).filter(Boolean) as Solution[]
@@ -21,40 +22,36 @@ export default function SolutionView({ solution }: { solution: Solution }) {
 
   return (
     <main>
-      {/* Hero */}
-      <header className="lp-section" style={{ paddingBottom: 40 }}>
-        <div className="lp-wrap">
-          <Breadcrumbs items={[
-            { name: 'Accueil', path: '/' },
-            { name: 'Solutions', path: '/solutions' },
-            { name: solution.name },
-          ]} />
-          <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> Solution de financement</span>
-          <h1 className="lp-h1" style={{ fontSize: 40, marginTop: 18 }}>{solution.h1}</h1>
-          <p className="lp-lede" style={{ fontSize: 18, marginTop: 18, maxWidth: 760 }}>{solution.tagline}</p>
-          <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
-            <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
-            <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
+      {/* Hero : texte à gauche, fiche « En bref » sur une scène à droite */}
+      <header className="lp-section mk-head" style={{ paddingBottom: 56 }}>
+        <div className="lp-wrap mk-hero">
+          <div className="mk-hero__text">
+            <Breadcrumbs items={[
+              { name: 'Accueil', path: '/' },
+              { name: 'Solutions', path: '/solutions' },
+              { name: solution.name },
+            ]} />
+            <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> Solution de financement</span>
+            <h1 className="lp-h1 mk-h1">{solution.h1}</h1>
+            <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{solution.tagline}</p>
+            <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
+              <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
+              <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
+            </div>
+          </div>
+          <div className="mk-hero__media">
+            <HeroFactsStage title={solution.name} facts={solution.facts} />
           </div>
         </div>
       </header>
 
       {/* Answer-first definition (GEO extract) + quick facts */}
       <section className="lp-section" style={{ paddingTop: 0 }}>
-        <div className="lp-wrap mk-split">
-          <div className="mk-split__main">
+        <div className="lp-wrap">
+          <div className="mk-measure">
             <h2 className="lp-h2" style={{ fontSize: 26 }}>{solution.name} : définition</h2>
             <p className="lp-lede" style={{ fontSize: 16, marginTop: 16 }}>{solution.definition}</p>
           </div>
-          <aside className="card mk-facts" aria-label="Repères clés">
-            <div className="mk-facts__title">En bref</div>
-            {solution.facts.map((f) => (
-              <div key={f.label} className="mk-facts__row">
-                <span className="mk-facts__label">{f.label}</span>
-                <span className="mk-facts__value">{f.value}</span>
-              </div>
-            ))}
-          </aside>
         </div>
       </section>
 

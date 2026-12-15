@@ -8,7 +8,8 @@ import { getSolution } from '@/lib/seo/solutions'
 import { getSector } from '@/lib/seo/sectors'
 import { getMetier, type Metier } from '@/lib/seo/metiers'
 import Breadcrumbs from './Breadcrumbs'
-import ComparisonTable from './ComparisonTable'
+import HeroStage from './HeroStage'
+import SolutionsStrip from './SolutionsStrip'
 import CallbackSection from './CallbackSection'
 
 export default function MetierView({ metier }: { metier: Metier }) {
@@ -19,21 +20,24 @@ export default function MetierView({ metier }: { metier: Metier }) {
   return (
     <main>
       {/* Hero */}
-      <header className="lp-section" style={{ paddingBottom: 32 }}>
-        <div className="lp-wrap">
-          <div className="mk-measure">
+      <header className="lp-section mk-head" style={{ paddingBottom: 56 }}>
+        <div className="lp-wrap mk-hero">
+          <div className="mk-hero__text">
             <Breadcrumbs items={[
               { name: 'Accueil', path: '/' },
               { name: 'Métiers', path: '/metiers' },
               { name: metier.nav },
             ]} />
             <span className="lp-eyebrow" style={{ marginTop: 18 }}><SparkleGlyph size={12} /> Financement par métier</span>
-            <h1 className="lp-h1" style={{ fontSize: 38, marginTop: 18 }}>{metier.h1}</h1>
+            <h1 className="lp-h1 mk-h1">{metier.h1}</h1>
             <p className="lp-lede" style={{ fontSize: 18, marginTop: 18 }}>{metier.tagline}</p>
             <div className="lp-cta-row" style={{ marginTop: 28, justifyContent: 'flex-start' }}>
               <Link className="btn btn--accent btn--lg" href="/simulateur-location-financiere">Estimer mon financement <IconArrowRight /></Link>
               <a className="btn btn--secondary btn--lg" href="#rappel">Parler à un expert</a>
             </div>
+          </div>
+          <div className="mk-hero__media">
+            <HeroStage example={metier.example} />
           </div>
         </div>
       </header>
@@ -51,7 +55,7 @@ export default function MetierView({ metier }: { metier: Metier }) {
           <h2 className="lp-h2" style={{ fontSize: 26 }}>Quel matériel financer ?</h2>
           <div className="mk-eqgrid2">
             {metier.equipment.map((e) => (
-              <div key={e.category} className="card mk-eqcard">
+              <div key={e.category} className="mk-eqcard">
                 <div className="mk-eqcard__cat">{e.category}</div>
                 <div className="mk-eqcard__ex">{e.examples}</div>
               </div>
@@ -72,7 +76,7 @@ export default function MetierView({ metier }: { metier: Metier }) {
               const sol = getSolution(f.solutionSlug)
               if (!sol) return null
               return (
-                <div key={i} className="card mk-fit__card">
+                <div key={i} className="mk-fit__card">
                   <div className="mk-fit__equip">{f.equipment}</div>
                   <div className="mk-fit__arrow">recommandé&nbsp;:</div>
                   <Link href={`/solutions/${sol.slug}`} className="mk-fit__sol">
@@ -86,35 +90,12 @@ export default function MetierView({ metier }: { metier: Metier }) {
         </div>
       </section>
 
-      {/* Indicative example */}
+      {/* Les cinq formules : rangées courtes, le tableau complet vit sur /solutions.
+          L'exemple chiffré du métier est porté par la carte de l'en-tête. */}
       <section className="lp-section" style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
         <div className="lp-wrap">
-          <div className="mk-section-head">
-            <h2 className="lp-h2" style={{ fontSize: 26 }}>Exemple de financement</h2>
-            <span className="badge badge--accent">Exemple illustratif</span>
-          </div>
-          <div className="mk-examples">
-            <div className="card mk-example">
-              <div className="mk-example__label">{metier.example.label}</div>
-              <div className="mk-example__total"><span className="mono">{metier.example.total}</span> financés</div>
-              <div className="mk-example__monthly">{metier.example.monthly}<span> / mois</span></div>
-              <div className="mk-example__dur">sur {metier.example.duration}</div>
-            </div>
-          </div>
-          <p className="mk-legal" style={{ marginTop: 16 }}>
-            Exemple illustratif. Montant HT, hors assurance et services. Sous réserve d&apos;acceptation du dossier par le financeur.
-          </p>
-        </div>
-      </section>
-
-      {/* Comparison */}
-      <section className="lp-section">
-        <div className="lp-wrap">
-          <h2 className="lp-h2" style={{ fontSize: 26 }}>Comparer les solutions de financement</h2>
-          <p className="lp-lede" style={{ fontSize: 15, marginTop: 12, marginBottom: 24, maxWidth: 640 }}>
-            Les différences entre location financière, crédit-bail, LLD, LOA et lease-back en un coup d&apos;œil.
-          </p>
-          <ComparisonTable />
+          <h2 className="lp-h2" style={{ fontSize: 26 }}>Les cinq formules de financement</h2>
+          <SolutionsStrip />
         </div>
       </section>
 

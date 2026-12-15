@@ -31,7 +31,7 @@ export default function ArticleView({ article }: { article: Article }) {
   return (
     <main>
       {/* Hero */}
-      <header className="lp-section" style={{ paddingBottom: 24 }}>
+      <header className="lp-section mk-head" style={{ paddingBottom: 24 }}>
         <div className="lp-wrap">
           <div className="mk-measure">
             <Breadcrumbs items={[
