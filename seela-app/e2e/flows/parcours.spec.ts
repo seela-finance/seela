@@ -92,12 +92,16 @@ test('un client soumet un dossier, choisit une offre, l’admin la valide et le 
 
   await test.step('étape 4 : transmission, montant recalculé côté serveur', async () => {
     await expect(client.getByText('Devis (leasing)')).toBeVisible()
+    // Lot 5 : sans l'accord du client, le bouton reste inactif
+    await expect(client.getByRole('button', { name: 'Transmettre ma demande' })).toBeDisabled()
+    await client.getByLabel(/J’autorise everlease à transmettre mon dossier/).check()
     await client.getByRole('button', { name: 'Transmettre ma demande' }).click()
     await expect(client).toHaveURL(/\/app\/offres\/[0-9a-f-]{36}$/, { timeout: 60_000 })
   })
 
   const requestId = client.url().split('/').pop()!
-  const { data: request } = await db.from('financing_requests').select('status, total_amount, document_type, user_id').eq('id', requestId).single()
+  const { data: request } = await db.from('financing_requests').select('status, total_amount, document_type, user_id, consent_at').eq('id', requestId).single()
+  expect(request?.consent_at).toBeTruthy()
   expect(request).toMatchObject({ status: RS.offers_available, total_amount: 12000, document_type: 'devis', user_id: run.users.client.id })
 
   // Le loyer vient de la grille du leaser de test : 12 000 € × 0,031
@@ -142,7 +146,9 @@ test('un client soumet un dossier, choisit une offre, l’admin la valide et le 
     await expect(admin.getByText('Dernière liasse fiscale')).toBeVisible()
     await shot(admin, '06-admin-dossier')
     await admin.getByRole('button', { name: 'Valider et transmettre' }).click()
-    await expect(admin.getByText('Offre validée et transmise au leaser.')).toBeVisible({ timeout: 30_000 })
+    await expect(admin.getByText('Offre validée. Envoyez le lien au financeur depuis « Financeurs ».')).toBeVisible({ timeout: 30_000 })
+    // Aucun email au financeur : il apparaît dans « Financeurs », prêt pour son lien
+    await expect(admin.getByTestId('financeur').filter({ hasText: run.leaser.name })).toBeVisible()
     const { data } = await db.from('financing_requests').select('status').eq('id', requestId).single()
     expect(data?.status).toBe(RS.seela_validated)
   })

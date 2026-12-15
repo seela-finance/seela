@@ -9,7 +9,6 @@ import {
   type ActionState,
 } from '@/app/admin/dossiers/[id]/actions'
 
-type Preview = { to: string; cc?: string; subject: string; html: string } | { error: string }
 
 type Props = {
   requestId: string
@@ -21,7 +20,6 @@ type Props = {
   canRefuse: boolean
   canRerun: boolean
   offer: { id: string; leaserName: string } | null
-  leaserPreview: Preview | null
 }
 
 const input = 'ev-input'
@@ -45,7 +43,7 @@ function Button({ pending, children, tone = 'dark' }: { pending: boolean; childr
   )
 }
 
-export default function RequestActions({ requestId, canValidate, missingPieces, awaitingLeaser, canRefuse, canRerun, offer, leaserPreview }: Props) {
+export default function RequestActions({ requestId, canValidate, missingPieces, awaitingLeaser, canRefuse, canRerun, offer }: Props) {
   const [rerunState, rerun, rerunning] = useActionState(rerunMatchingAction, null)
   const [validateState, validate, validating] = useActionState(validateOfferAction, null)
   const [decisionState, decide, deciding] = useActionState(leaserDecisionAction, null)
@@ -70,18 +68,10 @@ export default function RequestActions({ requestId, canValidate, missingPieces, 
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="offerId" value={offer.id} />
           <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>Valider et transmettre à {offer.leaserName}</p>
-          {leaserPreview && 'error' in leaserPreview ? (
-            <p className="ev-alert ev-alert--danger">{leaserPreview.error}</p>
-          ) : leaserPreview ? (
-            <details className="rounded-md border" style={{ borderColor: 'var(--line)' }}>
-              <summary className="px-3 py-2 text-xs cursor-pointer" style={{ color: 'var(--ink-3)' }}>
-                Aperçu de l&apos;email : {leaserPreview.to}{leaserPreview.cc ? ` (copie ${leaserPreview.cc})` : ''}
-              </summary>
-              <p className="px-3 pt-1 text-xs" style={{ color: 'var(--ink)' }}>{leaserPreview.subject}</p>
-              <iframe srcDoc={leaserPreview.html} sandbox="" title="Aperçu de l'email au leaser" className="w-full" style={{ height: 380 }} />
-            </details>
-          ) : null}
-          <textarea name="note" rows={3} placeholder="Mot pour le leaser (facultatif, ajouté à l'email)" className={input} />
+          <p className="text-xs" style={{ color: 'var(--ink-3)' }}>
+            Aucun email ne part vers le financeur : après validation, envoyez-lui le lien depuis « Financeurs ».
+          </p>
+          <textarea name="note" rows={2} placeholder="Note interne (facultatif, gardée dans l'historique)" className={input} />
           {missingPieces && (
             <div className="ev-alert ev-alert--warning space-y-2">
               <p className="text-sm font-medium">Pièces manquantes : {missingPieces}</p>

@@ -65,6 +65,7 @@ export default async function OffresDetailPage({ params }: { params: Promise<{ r
           ownerName={(owner as { name?: string } | null)?.name ?? null} checklist={checklist} progress={progress}
           // Compte déjà rattaché à une autre société : il voit le dossier, notre équipe dépose à sa place
           canUpload={(contact as { company_id?: string | null } | null)?.company_id === request.company_id}
+          consentAt={assisted.consent_at}
         />
       )
     }

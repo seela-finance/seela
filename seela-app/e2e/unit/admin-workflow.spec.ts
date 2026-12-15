@@ -27,9 +27,10 @@ function setup(opts: { offerStatus?: string; requestStatus?: string; otherOffers
   const sent: Email[] = []
   const events: AdminEvent[] = []
   const inserted: Record<string, unknown>[] = []
+  const submissions: { requestId: string; leaserId: string }[] = []
 
   const ctx = (): OfferContext => ({
-    offer: { id: 'o1', request_id: request.id, leaser_name: 'BNP Lease', public_name: 'Financeur A · Banque', monthly_payment: 340, duration_months: 36, status: offers.o1.status },
+    offer: { id: 'o1', request_id: request.id, leaser_id: 'l-bnp', leaser_name: 'BNP Lease', public_name: 'Financeur A · Banque', monthly_payment: 340, duration_months: 36, status: offers.o1.status },
     request: { id: request.id, status: request.status, user_id: 'u1', total_amount: 12000, document_url: 'doc', line_items: [{ description: 'Serveur', quantity: 2, selected: true }] },
     profile: { company_name: 'Hôtel du Lac', siren: '123456789', email: 'client@hotel.fr' },
     leaser: { referent_email: opts.referent === undefined ? 'partenaires@bnp.fr' : opts.referent, referent_name: 'Équipe BNP' },
@@ -55,6 +56,7 @@ function setup(opts: { offerStatus?: string; requestStatus?: string; otherOffers
     async restoreRequest(_id, current, status) {
       if (request.status === current) request.status = status
     },
+    async ensureSubmission(requestId, leaserId) { submissions.push({ requestId, leaserId }) },
     async insertOffer(values) {
       if (opts.insertFails) throw new Error('écriture')
       inserted.push(values)
@@ -74,20 +76,19 @@ function setup(opts: { offerStatus?: string; requestStatus?: string; otherOffers
     adminEmail: 'louis@everlease.fr',
     now: () => new Date('2026-11-02T10:00:00Z'),
   }
-  return { deps, offers, request, sent, events, inserted }
+  return { deps, offers, request, sent, events, inserted, submissions }
 }
 
-test('valider : statuts, email au référent avec l’admin en copie, email client, journal', async () => {
-  const { deps, offers, request, sent, events } = setup()
+test('valider : statuts, aucun email au financeur, financeur prêt dans « Financeurs », email client, journal', async () => {
+  const { deps, offers, request, sent, events, submissions } = setup()
   await validateAndTransmit(deps, 'o1', 'Client fidèle')
   expect(offers.o1.status).toBe('seela_validated')
   expect(offers.o1.extra.seela_validated_at).toBe('2026-11-02T10:00:00.000Z')
   expect(request.status).toBe('seela_validated')
-  expect(sent.map(e => e.to)).toEqual(['partenaires@bnp.fr', 'client@hotel.fr'])
-  expect(sent[0].cc).toBe('louis@everlease.fr')
-  expect(sent[0].html).toContain('Client fidèle')
-  expect(sent[0].html).toContain('https://signed.example/doc')
-  expect(events.map(e => e.action)).toEqual(['Email envoyé', 'Offre validée et transmise au leaser', 'Email envoyé'])
+  expect(sent.map(e => e.to)).toEqual(['client@hotel.fr'])
+  expect(submissions).toEqual([{ requestId: request.id, leaserId: 'l-bnp' }])
+  expect(events.map(e => e.action)).toEqual(['Offre validée et transmise au leaser', 'Email envoyé'])
+  expect(events[0].note).toBe('Client fidèle')
 })
 
 test('double clic : la deuxième validation échoue sans aucun email', async () => {
@@ -98,20 +99,11 @@ test('double clic : la deuxième validation échoue sans aucun email', async () 
   expect(sent.length).toBe(before)
 })
 
-test('échec d’envoi au leaser : statuts inchangés, erreur, pas d’email client', async () => {
-  const { deps, offers, request, sent, events } = setup({ sendOk: e => e.to !== 'partenaires@bnp.fr' })
-  await expect(validateAndTransmit(deps, 'o1', '')).rejects.toThrow("n'a pas pu partir")
-  expect(offers.o1.status).toBe('client_confirmed')
-  expect(request.status).toBe('offer_selected')
-  expect(sent.map(e => e.to)).toEqual(['partenaires@bnp.fr'])
-  expect(events.map(e => e.action)).toEqual(["Échec d'envoi d'email"])
-})
-
-test('leaser sans email référent : rien ne change', async () => {
+test('leaser sans email référent : la validation passe quand même (le lien part de la boîte de l’équipe)', async () => {
   const { deps, offers, sent } = setup({ referent: null })
-  await expect(validateAndTransmit(deps, 'o1', '')).rejects.toThrow('Aucun email référent')
-  expect(offers.o1.status).toBe('client_confirmed')
-  expect(sent).toHaveLength(0)
+  await validateAndTransmit(deps, 'o1', '')
+  expect(offers.o1.status).toBe('seela_validated')
+  expect(sent.map(e => e.to)).toEqual(['client@hotel.fr'])
 })
 
 test('réponse leaser : acceptation → leaser_confirmed et email « financement confirmé »', async () => {
@@ -298,11 +290,11 @@ test('contre-proposition identique, ou dossier changé entre-temps : refusée, o
 test('les emails au client ne citent jamais le leaser, seulement le type de financeur', async () => {
   const validated = setup()
   await validateAndTransmit(validated.deps, 'o1', '')
-  expect(validated.sent[0].to).toBe('partenaires@bnp.fr') // l'email au leaser, lui, lui est adressé
-  expect(validated.sent[1].html).not.toContain('BNP')
-  expect(validated.sent[1].html).toContain('(Banque)')
-  expect(validated.sent[1].html).not.toContain('Financeur A')
-  expect(validated.sent[1].requestId).toBe(validated.request.id) // le dossier suit l'email : responsable et journal
+  expect(validated.sent).toHaveLength(1) // aucun email au financeur (lot 5)
+  expect(validated.sent[0].html).not.toContain('BNP')
+  expect(validated.sent[0].html).toContain('(Banque)')
+  expect(validated.sent[0].html).not.toContain('Financeur A')
+  expect(validated.sent[0].requestId).toBe(validated.request.id) // le dossier suit l'email : responsable et journal
 
   const decided = setup({ offerStatus: 'seela_validated', requestStatus: 'seela_validated' })
   await recordLeaserDecision(decided.deps, 'o1', 'confirmed', '')
