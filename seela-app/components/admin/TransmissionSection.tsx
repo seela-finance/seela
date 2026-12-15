@@ -35,7 +35,7 @@ export default async function TransmissionSection({ db, request, canEdit }: {
       title="Financeurs"
       right={request.consent_at
         ? <span className="text-xs" style={{ color: 'var(--ink-3)' }}>Accord du client le {fmtDateTime(request.consent_at)}</span>
-        : <span className="ev-tag ev-tag--warning">Accord du client non enregistré</span>}
+        : <span className="ev-tag ev-tag--warning">Sans accord</span>}
     >
       {!request.consent_at && (
         <p className="px-4 py-3 text-sm border-b" style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }}>
