@@ -14,6 +14,7 @@ import { getSector } from '@/lib/seo/sectors'
 import Breadcrumbs from './Breadcrumbs'
 import ProseBlocks, { headingId } from './ProseBlocks'
 import CallbackSection from './CallbackSection'
+import SimTeaser from './SimTeaser'
 
 export default function ArticleView({ article }: { article: Article }) {
   const tocItems = article.body
@@ -68,6 +69,13 @@ export default function ArticleView({ article }: { article: Article }) {
           <article className="mk-article__body">
             <ProseBlocks blocks={article.body} />
           </article>
+        </div>
+      </section>
+
+      {/* Point de conversion : le simulateur */}
+      <section className="lp-section" style={{ paddingTop: 0 }}>
+        <div className="lp-wrap">
+          <SimTeaser />
         </div>
       </section>
 

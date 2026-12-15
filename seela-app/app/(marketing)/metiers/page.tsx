@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SparkleGlyph, IconArrowRight } from '@/components/landing/icons'
+import { SparkleGlyph } from '@/components/landing/icons'
 import Breadcrumbs from '@/components/marketing/Breadcrumbs'
 import { JsonLd, breadcrumbSchema } from '@/lib/seo/jsonld'
 import { absoluteUrl } from '@/lib/seo/site'
 import { METIERS } from '@/lib/seo/metiers'
 import { getSector } from '@/lib/seo/sectors'
+import { exampleFigures } from '@/lib/seo/examples'
+import HubRows from '@/components/marketing/HubRows'
 import CallbackSection from '@/components/marketing/CallbackSection'
 
 export const metadata: Metadata = {
@@ -60,19 +61,17 @@ export default function MetiersHub() {
 
         <section className="lp-section" style={{ paddingTop: 0 }}>
           <div className="lp-wrap">
-            <div className="mk-hubgrid">
-              {METIERS.map((m) => {
-                const parent = getSector(m.parentSectorSlug)
-                return (
-                  <Link key={m.slug} href={`/metiers/${m.slug}`} className="card mk-hubcard">
-                    {parent && <span className="mk-blog__kicker">{parent.nav}</span>}
-                    <h2 className="mk-hubcard__title" style={{ fontSize: 20 }}>{m.h1}</h2>
-                    <p className="mk-hubcard__body">{m.tagline}</p>
-                    <span className="mk-hubcard__cta">Voir le métier <IconArrowRight size={13} /></span>
-                  </Link>
-                )
-              })}
-            </div>
+            <HubRows items={METIERS.map((m) => {
+              const fig = exampleFigures(m.example)
+              return {
+                href: `/metiers/${m.slug}`,
+                kicker: getSector(m.parentSectorSlug)?.nav,
+                title: m.h1,
+                desc: m.tagline,
+                meta: fig ? `≈ ${fig.monthlyLabel} € HT/mois` : undefined,
+              }
+            })} />
+            <p className="mk-legal" style={{ marginTop: 16 }}>Loyers d&apos;exemples illustratifs, hors assurance et services. Sous réserve d&apos;acceptation du dossier par le financeur.</p>
           </div>
         </section>
 

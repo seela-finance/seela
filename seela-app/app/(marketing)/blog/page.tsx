@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SparkleGlyph, IconArrowRight, IconClock } from '@/components/landing/icons'
+import { SparkleGlyph } from '@/components/landing/icons'
 import Breadcrumbs from '@/components/marketing/Breadcrumbs'
 import { JsonLd, breadcrumbSchema } from '@/lib/seo/jsonld'
 import { absoluteUrl } from '@/lib/seo/site'
 import { PILLARS, articlesByPillar, publishedArticles } from '@/lib/seo/blog'
+import HubRows from '@/components/marketing/HubRows'
 import CallbackSection from '@/components/marketing/CallbackSection'
 
 export const metadata: Metadata = {
@@ -69,18 +69,14 @@ export default function BlogHub() {
                 <h2 className="lp-h2" style={{ fontSize: 26 }}>{pillar.title}</h2>
                 <p className="lp-lede" style={{ fontSize: 15, marginTop: 10, maxWidth: 620 }}>{pillar.description}</p>
               </div>
-              <div className="mk-hubgrid" style={{ marginTop: 22 }}>
-                {articles.map((a) => (
-                  <Link key={a.slug} href={`/blog/${a.slug}`} className="card mk-hubcard">
-                    <span className="mk-blog__kicker">{a.kicker}</span>
-                    <h3 className="mk-hubcard__title" style={{ fontSize: 20 }}>{a.title}</h3>
-                    <p className="mk-hubcard__body">{a.excerpt}</p>
-                    <span className="mk-hubcard__cta">
-                      Lire l&apos;article <IconArrowRight size={13} />
-                      <span className="mk-blog__read"><IconClock size={12} /> {a.readingMinutes} min</span>
-                    </span>
-                  </Link>
-                ))}
+              <div style={{ marginTop: 22 }}>
+                <HubRows as="h3" items={articles.map((a) => ({
+                  href: `/blog/${a.slug}`,
+                  kicker: a.kicker,
+                  title: a.title,
+                  desc: a.excerpt,
+                  meta: `${a.readingMinutes} min`,
+                }))} />
               </div>
             </div>
           </section>

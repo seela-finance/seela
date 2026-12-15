@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SparkleGlyph, IconArrowRight } from '@/components/landing/icons'
+import { SparkleGlyph } from '@/components/landing/icons'
 import Breadcrumbs from '@/components/marketing/Breadcrumbs'
 import ComparisonTable from '@/components/marketing/ComparisonTable'
 import { JsonLd, breadcrumbSchema } from '@/lib/seo/jsonld'
 import { absoluteUrl } from '@/lib/seo/site'
 import { SOLUTIONS } from '@/lib/seo/solutions'
+import HubRows from '@/components/marketing/HubRows'
 import CallbackSection from '@/components/marketing/CallbackSection'
 
 export const metadata: Metadata = {
@@ -61,15 +61,7 @@ export default function SolutionsHub() {
         {/* Solution cards */}
         <section className="lp-section" style={{ paddingTop: 0 }}>
           <div className="lp-wrap">
-            <div className="mk-hubgrid">
-              {SOLUTIONS.map((s) => (
-                <Link key={s.slug} href={`/solutions/${s.slug}`} className="card mk-hubcard">
-                  <h2 className="mk-hubcard__title">{s.name}</h2>
-                  <p className="mk-hubcard__body">{s.tagline}</p>
-                  <span className="mk-hubcard__cta">En savoir plus <IconArrowRight size={13} /></span>
-                </Link>
-              ))}
-            </div>
+            <HubRows items={SOLUTIONS.map((s) => ({ href: `/solutions/${s.slug}`, title: s.name, desc: s.tagline }))} />
           </div>
         </section>
 

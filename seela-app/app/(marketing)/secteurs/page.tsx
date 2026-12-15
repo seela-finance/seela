@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SparkleGlyph, IconArrowRight } from '@/components/landing/icons'
+import { SparkleGlyph } from '@/components/landing/icons'
 import Breadcrumbs from '@/components/marketing/Breadcrumbs'
 import { JsonLd, breadcrumbSchema } from '@/lib/seo/jsonld'
 import { absoluteUrl } from '@/lib/seo/site'
 import { SECTORS } from '@/lib/seo/sectors'
 import CallbackSection from '@/components/marketing/CallbackSection'
+import SectorTiles from '@/components/marketing/SectorTiles'
 
 export const metadata: Metadata = {
   title: "Financement d'équipement par secteur d'activité",
@@ -59,15 +59,8 @@ export default function SecteursHub() {
 
         <section className="lp-section" style={{ paddingTop: 0 }}>
           <div className="lp-wrap">
-            <div className="mk-hubgrid">
-              {SECTORS.map((s) => (
-                <Link key={s.slug} href={`/secteurs/${s.slug}`} className="card mk-hubcard">
-                  <h2 className="mk-hubcard__title">{s.name}</h2>
-                  <p className="mk-hubcard__body">{s.tagline}</p>
-                  <span className="mk-hubcard__cta">Voir le secteur <IconArrowRight size={13} /></span>
-                </Link>
-              ))}
-            </div>
+            <SectorTiles sectors={SECTORS} />
+            <p className="mk-legal" style={{ marginTop: 16 }}>Exemples illustratifs. Montants HT, hors assurance et services. Sous réserve d&apos;acceptation du dossier par le financeur.</p>
           </div>
         </section>
 
