@@ -22,7 +22,7 @@ import MarketingFooter from '@/components/marketing/MarketingFooter'
 import { BtnGauge } from './Gauge'
 import ExpertModal, { type ModalKind } from './ExpertModal'
 import { fmt } from './format'
-import { IconBank, IconCheck, IconDoc, IconFactory, IconMedical, IconResto, IconShield, IconStore, IconTool, IconUpload, IconUser } from './icons'
+import { IconBank, IconCheck, IconDoc, IconFactory, IconMedical, IconResto, IconShield, IconUpload, IconUser } from './icons'
 import { ASSETS } from './pictos'
 import { prefersReducedMotion } from './useInView'
 import { HOME_FAQ, HOME_SECTORS } from '@/lib/seo/home'
@@ -72,7 +72,7 @@ function Hero({ onOpenExpert }: { onOpenExpert: () => void }) {
           <h1 className="display h1">
             <Lines lines={['Payez vos équipements', 'au rythme de votre activité.']} />
           </h1>
-          <p className="lede fade d1">Déposez un devis. everlease le lit ligne à ligne, notre équipe vérifie le montage, puis votre dossier est présenté aux financeurs adaptés.</p>
+          <p className="lede fade d1">Déposez un devis. everlease vous propose un financement rapide et transparent. Notre équipe reste à vos côtés pendant toute la durée du contrat.</p>
           <div className="cta-row fade d2">
             <Link className="btn btn--primary" href="/auth"><BtnGauge />Déposer un devis</Link>
             <button className="btn btn--ghost" type="button" onClick={onOpenExpert}>Parler à un expert</button>
@@ -134,10 +134,9 @@ function Hero({ onOpenExpert }: { onOpenExpert: () => void }) {
               <div className="hm-file__s" style={{ marginTop: 8 }}>48 loyers, hors assurance et services.</div>
             </div>
             <div className="hm-card float">
-              <div className="hm-card__k">Réponses des financeurs</div>
+              <div className="hm-card__k">Votre financeur</div>
               <div className="hm-answers">
-                <div className="hm-answer"><span className="hm-tile hm-tile--sm"><IconBank size={14} /></span><span className="hm-answer__n">Banque</span><span className="tag tag--accent">Reçue</span></div>
-                <div className="hm-answer"><span className="hm-tile hm-tile--sm"><IconTool size={14} /></span><span className="hm-answer__n">Loueur spécialisé</span><span className="tag tag--accent">Reçue</span></div>
+                <div className="hm-answer"><span className="hm-tile hm-tile--sm"><IconBank size={14} /></span><span className="hm-answer__n">Banque</span><span className="tag tag--accent">Offre reçue</span></div>
               </div>
             </div>
           </div>
@@ -154,9 +153,9 @@ function Strip() {
     <section className="hm-strip" aria-label="Ce qui ne change pas">
       <div className="wrap hm-strip__in">
         <div><IconDoc size={18} /><div><b>Un devis suffit</b><span>Vous gardez votre fournisseur et votre matériel.</span></div></div>
-        <div><IconUser size={18} /><div><b>Notre équipe relit chaque dossier</b><span>Rien ne part chez un financeur sans relecture.</span></div></div>
+        <div><IconUser size={18} /><div><b>Un loyer compétitif</b><span>Dans un contrat clair, expliqué avant de signer.</span></div></div>
         <div><IconBank size={18} /><div><b>Des financeurs adaptés</b><span>Banques et loueurs spécialisés, selon votre projet.</span></div></div>
-        <div><IconCheck size={18} /><div><b>Vous décidez</b><span>Vous comparez les réponses reçues, sans engagement.</span></div></div>
+        <div><IconCheck size={18} /><div><b>Un interlocuteur unique</b><span>Nouveau besoin, renouvellement&nbsp;: notre équipe vous accompagne jusqu&apos;à la fin du contrat.</span></div></div>
       </div>
     </section>
   )
@@ -168,24 +167,19 @@ function Duo() {
     <section className="hm-duo" data-reveal>
       <div className="wrap hm-duo__grid">
         <div>
-          <div className="kicker fade">La technologie et le métier</div>
+          <div className="kicker fade">Pourquoi everlease</div>
           <h2 className="display h2" style={{ marginTop: 14 }}>
-            <Lines lines={["L'IA lit chaque ligne.", 'Notre équipe relit chaque dossier.']} />
+            <Lines lines={['La rapidité de la tech.', "L'accompagnement humain en plus."]} />
           </h2>
-          <p className="lede fade d1" style={{ marginTop: 20, maxWidth: 460, fontSize: 17 }}>La machine fait ce qui prend du temps. L&apos;équipe fait ce qui demande du jugement. Vous avez les deux, sur le même dossier.</p>
+          <p className="lede fade d1" style={{ marginTop: 20, maxWidth: 460, fontSize: 17 }}>Financer ses équipements devient simple et rapide. Vérifiez votre éligibilité et recevez une offre de financement. Suivez vos contrats, maîtrisez vos échéances et accédez à un service client qui connaît votre situation.</p>
         </div>
-        <div className="hm-duo__cols fade d2">
-          <div>
-            <div className="hm-duo__lbl hm-duo__lbl--ai">Ce que fait l&apos;IA</div>
-            <div className="hm-duo__row"><b>Elle lit le devis.</b><span>Chaque ligne, chaque quantité, chaque montant HT.</span></div>
-            <div className="hm-duo__row"><b>Elle trie ce qui est finançable.</b><span>Le matériel d&apos;un côté, l&apos;installation et les services de l&apos;autre.</span></div>
-            <div className="hm-duo__row"><b>Elle prépare le dossier.</b><span>Données d&apos;entreprise, pièces, montage proposé.</span></div>
-          </div>
-          <div>
-            <div className="hm-duo__lbl">Ce que fait notre équipe</div>
-            <div className="hm-duo__row"><b>Elle vérifie le montage.</b><span>Location financière, crédit-bail, lease-back&nbsp;: le bon produit pour votre projet.</span></div>
-            <div className="hm-duo__row"><b>Elle choisit à qui présenter.</b><span>Les financeurs dont les critères correspondent à votre dossier.</span></div>
-            <div className="hm-duo__row"><b>Elle vous rappelle.</b><span>Sous 24&nbsp;h ouvrées, pour vous dire où en est votre dossier.</span></div>
+        <div className="fade d2">
+          <div className="hm-duo__lbl hm-duo__lbl--ai">Du devis à la fin du contrat</div>
+          <div className="hm-duo__row"><b>La mise en place.</b><span>Le dossier se monte à partir du devis, rien à ressaisir. Votre éligibilité est calculée à partir des éléments déposés. Avant de signer, chaque clause vous est expliquée.</span></div>
+          <div className="hm-duo__row"><b>Pendant le contrat.</b><span>Votre conseiller everlease vous accompagne en cas de questions ou de modifications à apporter sur votre contrat, sans frais.</span></div>
+          <div className="hm-duo__row hm-duo__row--person">
+            <Image className="hm-duo__face" src="/landing/equipe.jpg" alt="Une conseillère everlease au téléphone" width={56} height={56} />
+            <div><b>La fin du contrat.</b><span>Restitution, renouvellement, prolongation&nbsp;: nous vous accompagnons dans votre choix et anticipons l&apos;échéance. Pas de reconduction subie.</span></div>
           </div>
         </div>
       </div>
@@ -203,7 +197,7 @@ function HowItWorks() {
             <div className="kicker fade">Comment ça marche</div>
             <h2 className="display h2" style={{ marginTop: 14 }}><Lines lines={['Trois étapes, un seul dossier.']} /></h2>
           </div>
-          <p className="lede fade d1" style={{ maxWidth: 420, fontSize: 17 }}>Du devis à la réponse des financeurs, vous suivez le même dossier, au même endroit.</p>
+          <p className="lede fade d1" style={{ maxWidth: 420, fontSize: 17 }}>Du devis à la fin du contrat, vous suivez tout au même endroit.</p>
         </div>
 
         <ol className="hm-steps">
@@ -239,22 +233,24 @@ function HowItWorks() {
             </div>
             <div className="hm-step__n">02</div>
             <h3>Nous préparons le dossier.</h3>
-            <p>Vous voyez ce qui est regardé, les financeurs aussi. Notre équipe relit le tout avant toute présentation.</p>
+            <p>Nous relisons les pièces déposées et proposons l&apos;offre de financement adaptée à votre situation.</p>
           </li>
           <li className="fade d3">
             <div className="stage stage--vivid hm-step__stage">
               <div className="hm-card float">
-                <div className="doc__title" style={{ fontSize: 18 }}>Réponses reçues</div>
+                <div className="doc__title" style={{ fontSize: 18 }}>Votre contrat</div>
                 <div className="hm-answers" style={{ marginTop: 14 }}>
                   <div className="hm-answer hm-answer--on"><span className="hm-tile hm-tile--md"><IconBank size={16} /></span><span className="hm-answer__n">Banque<small>48 mois</small></span><span className="hm-answer__v">{fmt(982)}&nbsp;€ / mois</span></div>
-                  <div className="hm-answer"><span className="hm-tile hm-tile--md"><IconTool size={16} /></span><span className="hm-answer__n">Loueur spécialisé<small>48 mois</small></span><span className="hm-answer__v">{fmt(1004)}&nbsp;€ / mois</span></div>
-                  <div className="hm-answer"><span className="hm-tile hm-tile--md"><IconStore size={16} /></span><span className="hm-answer__n">Loueur indépendant<small>Étude en cours</small></span><span className="tag">En cours</span></div>
+                </div>
+                <div className="hm-doc__rows" style={{ marginTop: 6 }}>
+                  <div className="hm-line"><span className="hm-line__l">Fournisseur réglé</span><span className="tag tag--ok">Fait</span></div>
+                  <div className="hm-line"><span className="hm-line__l">Fin de contrat</span><span className="tag">Suivie</span></div>
                 </div>
               </div>
             </div>
             <div className="hm-step__n">03</div>
-            <h3>Les financeurs répondent, vous décidez.</h3>
-            <p>Votre dossier est présenté aux financeurs adaptés. Vous comparez les réponses reçues et vous choisissez.</p>
+            <h3>Vous signez, financement débloqué.</h3>
+            <p>Votre fournisseur est réglé, vous payez un loyer. Notre équipe suit le contrat jusqu&apos;à son terme.</p>
           </li>
         </ol>
         <p className="legal" style={{ margin: '28px 0 0' }}>Montants indicatifs, hors assurance et services. La décision et les conditions restent celles du financeur.</p>
@@ -322,7 +318,7 @@ function Partners({ onOpenFunder }: { onOpenFunder: () => void }) {
               <span style={{ display: 'block' }}>Vous vendez des équipements&nbsp;?</span>
               <span style={{ display: 'block' }}>Proposez une mensualité à vos clients.</span>
             </h2>
-            <p className="lede fade d2" style={{ fontSize: 17, marginTop: 14, maxWidth: 560 }}>Vos commerciaux transmettent le devis, everlease monte le dossier de financement et le présente aux financeurs adaptés.</p>
+            <p className="lede fade d2" style={{ fontSize: 17, marginTop: 14, maxWidth: 560 }}>Vous vendez, nous finançons votre client et nous le suivons jusqu&apos;à la fin de son contrat. Vous êtes prévenu de l&apos;échéance&nbsp;: un renouvellement, c&apos;est une nouvelle vente.</p>
           </div>
           <Link className="btn btn--ink fade d2" href="/distributeurs">Découvrir l&apos;offre distributeurs</Link>
         </div>
