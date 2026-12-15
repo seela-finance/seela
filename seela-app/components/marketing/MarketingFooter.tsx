@@ -9,7 +9,7 @@ import { METIERS } from '@/lib/seo/metiers'
 import { PILLARS } from '@/lib/seo/pillars'
 
 // Page LinkedIn d'everlease. Le lien n'est affiché que si l'URL est renseignée.
-const LINKEDIN_URL = ''
+const LINKEDIN_URL = 'https://www.linkedin.com/company/everlease'
 
 // Libellés courts pour les pages money dans le footer.
 const PILLAR_LABELS: Record<string, string> = {
