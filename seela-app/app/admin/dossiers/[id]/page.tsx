@@ -16,6 +16,7 @@ import {
 } from '@/lib/admin-request-detail'
 import { canRerunMatching } from '@/lib/admin-workflow'
 import { dealUrl } from '@/lib/hubspot-deals'
+import HubspotDealButton from '@/components/admin/HubspotDealButton'
 import { diagnoseMatching } from '@/lib/matching'
 import RequestActions from '@/components/admin/RequestActions'
 import { AddOfferForm, CounterOfferForm, OfferPresentationForm } from '@/components/admin/OfferForms'
@@ -49,6 +50,20 @@ type LineItem = {
   selected: boolean | null
 }
 
+// Document d'origine : celui du client en ligne, sinon le devis (ou la facture) joint par l'équipe
+async function originDocument(db: ReturnType<typeof createAdminClient>, request: { id: string; document_url: unknown; user_id: string }): Promise<{ path: string | null; url: string | null }> {
+  const url = await signedDocumentUrl(db, request.document_url, request.user_id, 3600)
+  if (url) return { path: documentPath(request.document_url, request.user_id), url }
+  const { data: origin } = await db.from('request_pieces').select('id').eq('request_id', request.id).in('kind', ['devis', 'facture_origine']).is('removed_at', null)
+  const pieceIds = ((origin ?? []) as { id: string }[]).map(p => p.id)
+  if (!pieceIds.length) return { path: null, url: null }
+  const { data: teamDoc } = await db.from('company_documents').select('path').in('request_piece_id', pieceIds).is('deleted_at', null).not('path', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const path = (teamDoc as { path: string } | null)?.path ?? null
+  if (!path) return { path: null, url: null }
+  const { data: signed } = await db.storage.from('documents').createSignedUrl(path, 3600)
+  return signed ? { path, url: signed.signedUrl } : { path: null, url: null }
+}
+
 export default async function AdminRequestDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ devis?: string }> }) {
   const admin = await requireAdmin()
   const { id } = await params
@@ -79,12 +94,49 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
   ])
   if (!request) notFound()
 
-  // Nom des admins auteurs des actions du journal
+  // Tout ce qui ne dépend que du dossier part en parallèle : la fiche s'affiche (et se rafraîchit après chaque action)
+  // au rythme de la lecture la plus lente, plus de la somme des lectures
   const adminIds = [...new Set((rawEvents ?? []).map(e => e.admin_id as string))]
-  const { data: admins } = adminIds.length
-    ? await db.from('admins').select('user_id, name').in('user_id', adminIds)
-    : { data: [] as { user_id: string; name: string }[] }
-  const adminName = new Map((admins ?? []).map(a => [a.user_id, a.name]))
+  const company = request.companies as { name: string | null; siren: string | null } | null
+  const decide = can(admin.role, 'decide_requests')
+  const canRerun = decide && canRerunMatching(request.status)
+  const canAddOffer = decide && canAddManualOffer(request.status)
+  const contractPhase = request.status === RS.leaser_confirmed || request.status === RS.active
+  const partnerCompanyId = (request as { partner_company_id?: string | null }).partner_company_id ?? null
+  const none = Promise.resolve({ data: null })
+  const [
+    { data: admins }, registry, resolvedDoc, { data: companyRow }, companyPieces, assisted, contractRequests,
+    { data: partnerCompany }, { data: teamRows }, emailLog, { data: leaserRows }, credit, diagnostic,
+  ] = await Promise.all([
+    adminIds.length ? db.from('admins').select('user_id, name').in('user_id', adminIds) : Promise.resolve({ data: [] as { user_id: string; name: string }[] }),
+    // Société cessée au registre : bandeau rouge (même règle que la fiche société)
+    fetchRegistry(company?.siren),
+    originDocument(db, request),
+    // Pièces du dossier (lib/pieces.ts) et source d'acquisition de la société (attribution des leads)
+    request.company_id ? db.from('companies').select('creation_year, attribution_channel').eq('id', request.company_id).maybeSingle() : none,
+    request.company_id ? loadCompanyPieces(db, request.company_id) : Promise.resolve(null),
+    // Dossier créé par l'équipe après l'appel (lot 4) : pièces demandées, invitation et relances
+    loadAssistedRequest(db, id),
+    // Demandes du client sur son contrat (docs/contrat-client.md)
+    contractPhase ? loadContractRequests(db, id) : Promise.resolve([]),
+    // Dossier apporté par un distributeur partenaire (parcours distributeur)
+    partnerCompanyId ? db.from('companies').select('id, name').eq('id', partnerCompanyId).maybeSingle() : none,
+    // Responsable du dossier et emails envoyés au client (lot 2)
+    db.from('admins').select('user_id, name').order('created_at'),
+    loadEmailLog(db, id),
+    canAddOffer ? db.from('leasers').select('name').eq('is_active', true).order('name') : Promise.resolve({ data: [] }),
+    // Dernière analyse crédit (agent analyste) : une panne de lecture n'empêche pas d'ouvrir la fiche
+    latestCreditAnalysis(db, id)
+      .then(record => ({ record, error: null as string | null }))
+      .catch(err => {
+        console.error('[admin] analyse crédit', err)
+        return { record: null, error: err instanceof CreditAnalysisError ? err.message : 'Analyse crédit illisible. Rechargez la page.' }
+      }),
+    // Réponse de chaque leaser avec la grille actuelle : une panne de lecture n'empêche pas d'ouvrir la fiche
+    canRerun ? diagnoseMatching(db, id).catch(err => { console.error('[admin] diagnostic', err); return null }) : Promise.resolve(null),
+  ])
+
+  const adminName = new Map(((admins ?? []) as { user_id: string; name: string }[]).map(a => [a.user_id, a.name]))
   const events: DetailAdminEvent[] = (rawEvents ?? []).map(e => ({
     id: e.id,
     action: e.action,
@@ -98,60 +150,30 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
   )
   const lines = (request.line_items ?? []) as LineItem[]
   const selectedTotal = lines.filter(l => l.selected).reduce((s, l) => s + (l.total_price ?? 0), 0)
-  const company = request.companies as { name: string | null; siren: string | null } | null
   const contact = request.contacts as { first_name: string | null; last_name: string | null; email: string | null; phone: string | null } | null
   const profile = { company_name: company?.name ?? null, siren: company?.siren ?? null, ...contact }
   const contactName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || null
-
-  // Société cessée au registre : bandeau rouge (même règle que la fiche société)
-  const registry = await fetchRegistry(profile?.siren)
   const alert = companyAlert(registry.status === 'ok' ? registry.company : null)
 
-  const docPath = documentPath(request.document_url, request.user_id)
-  const docUrl = await signedDocumentUrl(db, request.document_url, request.user_id, 3600)
+  const { path: docPath, url: docUrl } = resolvedDoc
   const previewKind = documentPreviewKind(docPath)
   const timeline = buildTimeline(request, offers, events)
   const ref = requestLabel(request)
 
   // Actions possibles, d'après les statuts et le rôle du membre (mêmes règles que les Server Actions)
-  const decide = can(admin.role, 'decide_requests')
   const selected = offers.find(o => o.selected) ?? null
   const canValidate = decide && !!selected && canTransitionOffer(selected.status ?? '', OS.seela_validated, 'admin')
     && canTransitionRequest(request.status, RS.seela_validated, 'admin')
   const awaitingLeaser = decide && !!selected && selected.status === OS.seela_validated && request.status === RS.seela_validated
   const canRefuse = decide && canTransitionRequest(request.status, RS.refused, 'admin')
-  const canRerun = decide && canRerunMatching(request.status)
   const canStartContract = decide && request.status === RS.leaser_confirmed
-  // Pièces du dossier (lib/pieces.ts) : ce qui manque avant la transmission, et la section de contrôle
-  const { data: companyRow } = request.company_id
-    ? await db.from('companies').select('creation_year').eq('id', request.company_id).maybeSingle()
-    : { data: null }
-  const pieceCompany = { creation_year: (companyRow as { creation_year?: number | null } | null)?.creation_year ?? null }
-  const missingPieces = request.company_id ? missingForTransmission(pieceCompany, await loadCompanyPieces(db, request.company_id)) : []
-  const contractPhase = request.status === RS.leaser_confirmed || request.status === RS.active
-  // Dossier créé par l'équipe après l'appel (lot 4) : pièces demandées, invitation et relances
-  const assisted = await loadAssistedRequest(db, id)
+  const companyInfo = companyRow as { creation_year?: number | null; attribution_channel?: string | null } | null
+  const pieceCompany = { creation_year: companyInfo?.creation_year ?? null }
+  const missingPieces = companyPieces ? missingForTransmission(pieceCompany, companyPieces) : []
   const preparing = !!assisted && request.status === RS.draft
-  // Demandes du client sur son contrat (docs/contrat-client.md)
-  const contractRequests = contractPhase ? await loadContractRequests(db, id) : []
   const openRequests = contractRequests.filter(r => OPEN_STATUSES.some(s => s === r.status)).length
-  // Dossier apporté par un distributeur partenaire (parcours distributeur)
-  // Source d'acquisition de la société (attribution des leads) : lecture à part, une colonne absente n'empêche pas d'ouvrir la fiche
-  const { data: sourceRow } = request.company_id
-    ? await db.from('companies').select('attribution_channel').eq('id', request.company_id).maybeSingle()
-    : { data: null }
-  const acquisition = (sourceRow as { attribution_channel?: string | null } | null)?.attribution_channel ?? null
-  const partnerCompanyId = (request as { partner_company_id?: string | null }).partner_company_id ?? null
-  const { data: partnerCompany } = partnerCompanyId
-    ? await db.from('companies').select('id, name').eq('id', partnerCompanyId).maybeSingle()
-    : { data: null }
+  const acquisition = companyInfo?.attribution_channel ?? null
   const contractStart = (request as { contract_start_date?: string | null }).contract_start_date ?? null
-  const canAddOffer = decide && canAddManualOffer(request.status)
-  // Responsable du dossier et emails envoyés au client (lot 2)
-  const [{ data: teamRows }, emailLog] = await Promise.all([
-    db.from('admins').select('user_id, name').order('created_at'),
-    loadEmailLog(db, id),
-  ])
   const team = ((teamRows ?? []) as { user_id: string; name: string }[]).map(m => ({ id: m.user_id, name: m.name }))
   const ownerId = (request as { owner_id?: string | null }).owner_id ?? null
   const counterTargets = offers
@@ -171,21 +193,7 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
       recommendationReasons: o.recommendation_reasons ?? null,
       instantResponse: !!o.instant_response,
     }))
-  const { data: leaserRows } = canAddOffer
-    ? await db.from('leasers').select('name').eq('is_active', true).order('name')
-    : { data: [] }
-  const leaserNames = (leaserRows ?? []).map(l => l.name as string)
-
-  // Dernière analyse crédit (agent analyste) : une panne de lecture n'empêche pas d'ouvrir la fiche
-  const credit = await latestCreditAnalysis(db, id)
-    .then(record => ({ record, error: null as string | null }))
-    .catch(err => {
-      console.error('[admin] analyse crédit', err)
-      return { record: null, error: err instanceof CreditAnalysisError ? err.message : 'Analyse crédit illisible. Rechargez la page.' }
-    })
-
-  // Réponse de chaque leaser avec la grille actuelle : une panne de lecture n'empêche pas d'ouvrir la fiche
-  const diagnostic = canRerun ? await diagnoseMatching(db, id).catch(err => { console.error('[admin] diagnostic', err); return null }) : null
+  const leaserNames = ((leaserRows ?? []) as { name: string }[]).map(l => l.name)
 
   return (
     <div>
@@ -216,9 +224,11 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
             <Field label="Document" value={request.document_type ? request.document_type.charAt(0).toUpperCase() + request.document_type.slice(1) : null} />
             <Field label="Créé le" value={fmtDate(request.created_at)} />
             <Field label="Source d’acquisition" value={acquisition} />
-            {(request.hubspot_deal_id || request.hubspot_deal_url) && (
+            {(request.hubspot_deal_id || request.hubspot_deal_url) ? (
               <Field label="HubSpot" value={<a href={request.hubspot_deal_id ? dealUrl(String(request.hubspot_deal_id)) : String(request.hubspot_deal_url)} target="_blank" rel="noopener noreferrer" className="underline">Ouvrir l’affaire</a>} />
-            )}
+            ) : request.status !== RS.draft || request.assisted_at ? (
+              <Field label="HubSpot" value={<HubspotDealButton requestId={String(request.id)} />} />
+            ) : null}
             {partnerCompany && (
               <Field label="Apporté par" value={<Link href={`/admin/crm/societes/${partnerCompany.id}`} className="underline">{partnerCompany.name}</Link>} />
             )}
@@ -359,7 +369,7 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
         </Section>
 
         {/* Lot 5 : financeurs consultés, liens de partage envoyés par l'équipe (aucun email automatique) */}
-        {decide && request.status !== RS.draft && request.status !== RS.refused && (
+        {decide && (request.status !== RS.draft || request.assisted_at) && request.status !== RS.refused && (
           <TransmissionSection db={db} request={{ id: request.id, status: request.status, consent_at: request.consent_at ?? null, assisted_at: request.assisted_at ?? null }} canEdit={decide} />
         )}
 

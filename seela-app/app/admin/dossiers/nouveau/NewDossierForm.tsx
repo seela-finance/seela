@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { ALLOWED_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/documents'
 import { autoSituations, EXTRA_PIECES, initialPieces, parseAmount, SITUATION_INFO, SITUATIONS, type Situation } from '@/lib/dossier'
 import type { DealPrefill } from '@/lib/hubspot-deals'
-import { selectedAmount, type QuoteLine, type QuotePrefill } from '@/lib/quote-prefill'
+import { assetLabelFromLines, selectedAmount, type QuoteLine, type QuotePrefill } from '@/lib/quote-prefill'
 import { isYoungCompany, latestLiasseYear, PIECE_INFO, type PieceKind } from '@/lib/pieces'
 import {
   attachTeamPieceAction, companyContextAction, createDossierAction, inviteClientAction, lookupCompanyAction, quoteUploadUrlAction, readQuoteAction,
@@ -118,6 +118,14 @@ export default function NewDossierForm({ team, me, prefill = null }: { team: { i
     setFound(null)
     setChecked(c => (p.leaseBack ? [...new Set([...c, 'lease_back' as const])] : c.filter(x => x !== 'lease_back')))
     setReading({ state: 'done', prefill: p })
+  }
+
+  // Ligne cochée ou décochée : le matériel lu suit, tant que l'équipe ne l'a pas réécrit
+  function toggleLine(i: number) {
+    if (!lines) return
+    const next = lines.map((x, j) => (j === i ? { ...x, selected: !x.selected } : x))
+    setLines(next)
+    if (fromQuote.has('assetLabel')) setAssetLabel(assetLabelFromLines(next) ?? '')
   }
 
   // « Saisir à la main » : la lecture est ignorée, le fichier reste joint
@@ -322,7 +330,7 @@ export default function NewDossierForm({ team, me, prefill = null }: { team: { i
             {lines.map((l, i) => (
               <li key={i}>
                 <label className="flex items-start gap-3 py-2 text-sm cursor-pointer">
-                  <input type="checkbox" checked={l.selected} disabled={l.total_price == null || l.total_price <= 0} onChange={() => setLines(lines.map((x, j) => (j === i ? { ...x, selected: !x.selected } : x)))} className="mt-0.5" aria-label={`Financer : ${l.description ?? `ligne ${i + 1}`}`} />
+                  <input type="checkbox" checked={l.selected} disabled={l.total_price == null || l.total_price <= 0} onChange={() => toggleLine(i)} className="mt-0.5" aria-label={`Financer : ${l.description ?? `ligne ${i + 1}`}`} />
                   <span className="min-w-0 flex-1" style={{ color: l.selected ? 'var(--ink)' : 'var(--ink-3)' }}>{l.description ?? 'Ligne sans désignation'}{l.quantity != null && l.quantity !== 1 && <span style={{ color: 'var(--ink-3)' }}> · {l.quantity}</span>}</span>
                   <span className="ev-mono shrink-0" style={{ color: l.selected ? 'var(--ink)' : 'var(--ink-3)' }}>{l.total_price != null ? eur(l.total_price) : '—'}</span>
                 </label>

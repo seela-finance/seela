@@ -44,6 +44,11 @@ export default async function TransmissionSection({ db, request, canEdit }: {
             : 'Demande transmise avant l’accord en ligne, ou par un partenaire : assurez-vous de l’accord du client avant d’envoyer un lien.'}
         </p>
       )}
+      {request.status === 'draft' && (
+        <p className="px-4 py-3 text-sm border-b" style={{ borderColor: 'var(--line)', color: 'var(--ink-2)' }} data-testid="transmission-incomplet">
+          Dossier en préparation : le financeur ne verra que les pièces déjà validées. Les suivantes apparaîtront sur son lien au fil des validations.
+        </p>
+      )}
       {subs.length === 0 && <p className="px-4 py-4 text-sm" style={{ color: 'var(--ink-3)' }}>Aucun financeur consulté pour l’instant.</p>}
       <ul className="divide-y divide-[var(--line)]">
         {subs.map(s => {

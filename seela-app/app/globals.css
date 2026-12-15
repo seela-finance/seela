@@ -298,8 +298,20 @@ select.ev-input { padding-right: 32px; }
   box-shadow: var(--shadow-modal);
 }
 
+/* Attente : le bouton cliqué reste lisible, une petite roue dit que ça travaille */
+.ev-btn[aria-busy="true"] { opacity: 0.75; cursor: progress; }
+.ev-spinner {
+  display: inline-block; width: 14px; height: 14px; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: ev-spin 720ms linear infinite;
+}
+@keyframes ev-spin { to { transform: rotate(360deg); } }
+.ev-skeleton { display: block; background: var(--raised); border-radius: 6px; animation: ev-pulse 1.2s var(--ease) infinite alternate; }
+@keyframes ev-pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
 @media (prefers-reduced-motion: reduce) {
   .ev-btn, .ev-card--interactive, .ev-input { transition-duration: 1ms; }
+  .ev-spinner, .ev-skeleton { animation: none; }
 }
 
 /* ---------- Scènes « Aurore » (mêmes recettes que la landing) : un panneau arrondi qui porte des cartes ---------- */
