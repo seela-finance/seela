@@ -21,6 +21,7 @@ const TAGS: Record<string, { text: string; tone: string }> = {
   link_expired: { text: 'Expiré', tone: '' },
   more_info: { text: 'Complément', tone: 'ev-tag--accent' },
   pieces: { text: 'À valider', tone: 'ev-tag--accent' },
+  partner: { text: 'Distributeur', tone: 'ev-tag--accent' },
 }
 
 export default async function FollowUpPage() {
@@ -31,12 +32,12 @@ export default async function FollowUpPage() {
 
   const [{ data: openSubs }, { data: assisted }, { data: admins }] = await Promise.all([
     db.from('request_submissions').select('request_id').in('status', ['pending', 'sent', 'more_info']),
-    db.from('financing_requests').select('id, status, company_id, owner_id, completed_at, created_at')
+    db.from('financing_requests').select('id, status, company_id, owner_id, completed_at, created_at, partner_company_id, invited_at')
       .not('assisted_at', 'is', null).in('status', [RS.draft, RS.submitted]),
     db.from('admins').select('user_id, name'),
   ])
   const adminName = new Map(((admins ?? []) as { user_id: string; name: string }[]).map(a => [a.user_id, a.name]))
-  const assistedRows = (assisted ?? []) as { id: string; status: string; company_id: string | null; owner_id: string | null; completed_at: string | null; created_at: string }[]
+  const assistedRows = (assisted ?? []) as { id: string; status: string; company_id: string | null; owner_id: string | null; completed_at: string | null; created_at: string; partner_company_id: string | null; invited_at: string | null }[]
 
   const requestIds = [...new Set([...(openSubs ?? []).map(s => (s as { request_id: string }).request_id), ...assistedRows.map(r => r.id)])]
   const [subs, { data: reqs }] = await Promise.all([
@@ -61,6 +62,11 @@ export default async function FollowUpPage() {
   for (const r of assistedRows.filter(r => r.status === RS.submitted && !withSubs.has(r.id))) {
     const info = reqInfo.get(r.id)
     items.push({ requestId: r.id, company: info?.company ?? 'Société', label: 'Aucun financeur choisi', tag: TAGS.no_submission, since: r.completed_at ?? r.created_at, action: 'Choisir les financeurs', owner: r.owner_id })
+  }
+
+  // Dossiers envoyés par un distributeur, pas encore vérifiés : rien n'est parti chez le client
+  for (const r of assistedRows.filter(r => r.status === RS.draft && r.partner_company_id && !r.invited_at)) {
+    items.push({ requestId: r.id, company: reqInfo.get(r.id)?.company ?? 'Société', label: 'Dossier distributeur à vérifier', tag: TAGS.partner, since: r.created_at, action: 'Vérifier et inviter le client', owner: r.owner_id })
   }
 
   // Pièces déposées par les clients, en attente de l'équipe, sur les dossiers en préparation

@@ -56,13 +56,15 @@ Les sociétés sont fictives. Leurs SIREN commencent par 990, une plage qui n'es
 
 ## Script de démo : le parcours distributeur (10 minutes)
 
-1. **Connexion en distributeur.** « Mes clients » : chaque dossier apporté, son statut, ses pièces, la fin du contrat. Le restaurant est « En attente du client », avec un bouton pour renvoyer le lien.
-2. **« Nouveau dossier client ».** Déposer un vrai devis (PDF) : l'IA en lit les lignes. Cocher les lignes, choisir la durée, puis indiquer le client :
-   - SIREN de la Brasserie Démo des Halles (affiché par `npm run demo:seed`, par exemple `990130000` pour Louis) ;
-   - email `<prénom>.brasserie@demo.everlease.fr`.
-3. **Transmettre.** L'invitation arrive dans la boîte démo (`[Démo · <prénom>.brasserie@…]`). L'ouvrir dans une fenêtre de navigation privée.
-4. **Côté client.** Se connecter en brasserie : le dossier l'attend, avec les offres et les pièces à déposer. Les financeurs n'apparaissent que par leur type (« Financeur A · Banque »).
-5. **Côté équipe** (Louis) : le dossier arrive dans l'admin. On montre la vérification des pièces, l'analyse crédit et le lien financeur.
+1. **Connexion en distributeur.** « Mes clients » : chaque dossier apporté, son statut (« En cours d’analyse », « En attente du client », « Offre à valider par le client »…), ses pièces, la fin du contrat. Cliquer sur une ligne ouvre la fiche du dossier : la frise des étapes, le matériel, le loyer, l'état des pièces.
+2. **Deux façons d'envoyer un dossier**, comme sur les portails des loueurs :
+   - **« Demande rapide »** : la société cliente (nom ou SIREN, recherche au registre), le montant HT, la durée, le matériel et l'email du client ;
+   - **« Déposer un devis »** : l'IA lit les lignes du PDF, on coche et on choisit la durée.
+
+   Dans les deux cas, indiquer comme client la Brasserie Démo des Halles : SIREN affiché par `npm run demo:seed` (par exemple `990130000` pour Louis), email `<prénom>.brasserie@demo.everlease.fr`. **Remplacer le SIREN pré-rempli** depuis le devis, sinon le dossier se rattache à la vraie société du devis.
+3. **Envoyer à everlease.** Rien ne part chez le client : le dossier apparaît « En cours d’analyse ». C'est le message clé pour le distributeur : son client n'est contacté qu'une fois le dossier vérifié.
+4. **Côté équipe** (compte `<prénom>.equipe@…`, aller sur `/admin/a-suivre`) : « Dossier distributeur à vérifier ». Sur la fiche : l'analyse crédit, les pièces demandées (on peut en ajouter, en retirer, en déposer), puis **« Envoyer l’invitation »**. L'email arrive dans la boîte démo (`[Démo · <prénom>.brasserie@…]`), en nommant le distributeur. Côté distributeur, le statut passe à « En attente du client ».
+5. **Côté client.** Ouvrir le lien dans une fenêtre de navigation privée, se connecter en brasserie : le dossier l'attend, avec les pièces à déposer. Les financeurs n'apparaissent que par leur type (« Financeur A · Banque »).
 
 **À ne pas dire en démo** : aucun délai de financement promis (le seul engagement est un rappel sous 24 h ouvrées), aucun nom ni nombre de financeurs, aucune garantie d'acceptation. Les loyers sont indicatifs, hors assurance et services.
 

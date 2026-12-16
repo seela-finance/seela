@@ -958,7 +958,7 @@ function Step4Confirmation({
   notes: string
   periodicite: Periodicite
   meta: DocumentMeta
-  /** Compte d'un distributeur partenaire : il saisit son client, qui reçoit le dossier par email */
+  /** Compte d'un distributeur partenaire : il saisit son client ; le dossier part chez notre équipe, qui invite le client */
   partner: boolean
   /** SIREN du partenaire : jamais proposé comme client */
   partnerSiren: string | null
@@ -1010,7 +1010,7 @@ function Step4Confirmation({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error ?? `Erreur lors de la soumission (${res.status})`)
       track('dossier_transmis', { partenaire: partner, offres: typeof data.offers === 'number' ? data.offers : 0 })
-      // Partenaire : le dossier part chez son client, il le suit depuis « Mes clients »
+      // Partenaire : le dossier part chez notre équipe, il le suit depuis « Mes clients »
       if (partner) {
         router.push(`/app/partenaire?envoye=${requestId}`)
         return
@@ -1084,11 +1084,11 @@ function Step4Confirmation({
   return (
     <div className="max-w-md mx-auto py-8">
       <h2 className="ev-display text-xl mb-2 text-center" style={{ color: 'var(--ink)' }}>
-        {partner ? 'Envoyer le dossier à votre client' : 'Transmettre votre demande'}
+        {partner ? 'Envoyer le dossier à everlease' : 'Transmettre votre demande'}
       </h2>
       <p className="text-sm mb-6 text-center" style={{ color: 'var(--ink-3)' }}>
         {partner
-          ? 'Votre client reçoit un lien par email : il consulte ses offres et choisit la sienne. Vous suivez le dossier dans « Mes clients ».'
+          ? 'Notre équipe vérifie le dossier, puis invite votre client quand il manque un élément ou qu’une offre est prête. Rien ne lui est envoyé avant. Vous suivez l’avancement dans « Mes clients ».'
           : 'Vérifiez le récapitulatif : everlease présente ensuite votre dossier à des financeurs adaptés.'}
       </p>
       {partner && (
@@ -1144,7 +1144,7 @@ function Step4Confirmation({
         disabled={submitting || items.length === 0 || !clientReady || (!partner && !consent)}
         className="ev-btn ev-btn--primary ev-btn--full"
       >
-        {submitting ? 'Transmission de votre dossier…' : partner ? 'Envoyer le dossier à mon client' : 'Transmettre ma demande'}
+        {submitting ? 'Transmission de votre dossier…' : partner ? 'Envoyer le dossier à everlease' : 'Transmettre ma demande'}
       </button>
     </div>
   )
@@ -1265,6 +1265,11 @@ function Wizard({ resumeId }: { resumeId: string | null }) {
 
       <div className="flex-1 max-w-2xl w-full mx-auto px-6 py-10">
         <ProgressBar step={step} total={4} />
+        {partner && step === 1 && !requestId && (
+          <p className="text-sm mb-6 -mt-2" style={{ color: 'var(--ink-3)' }}>
+            Pas de devis sous la main ? <Link href="/app/partenaire/demande" className="underline" style={{ color: 'var(--ink)' }}>Faites une demande rapide</Link> avec le SIREN de votre client et le montant.
+          </p>
+        )}
 
         {resuming ? <Spinner /> : (
           <>

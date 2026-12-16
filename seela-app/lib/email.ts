@@ -460,8 +460,10 @@ export function emailClientContractRequestAnswered({ userEmail, requestRef, requ
 // Seulement pour les dossiers créés par l'équipe avec ce parcours : jamais une demande existante.
 
 /** Après l'appel : « Votre dossier est prêt, il manque N éléments ». */
-export function emailClientAssistedInvitation({ to, firstName, assetLabel, amount, missing, minutes, link }: {
+export function emailClientAssistedInvitation({ to, firstName, assetLabel, amount, missing, minutes, link, partnerName = null }: {
   to: string; firstName: string | null; assetLabel: string; amount: number | null; missing: string[]; minutes: number; link: string
+  /** Dossier apporté par un distributeur : il est nommé, le client sait d'où vient la demande */
+  partnerName?: string | null
 }) {
   const n = missing.length
   const title = n === 0 ? 'Votre dossier est prêt' : `Votre dossier est prêt, il manque ${n} élément${n > 1 ? 's' : ''}`
@@ -472,7 +474,7 @@ export function emailClientAssistedInvitation({ to, firstName, assetLabel, amoun
     html: renderEmail({
       kicker: amount != null ? `${assetLabel} · ${EUR(amount)} HT` : assetLabel,
       title,
-      text: `${firstName ? `Bonjour ${firstName}, s` : 'S'}uite à notre appel, j’ai préparé votre dossier de financement.${n > 0 ? ` Il ne reste que ces pièces à déposer, environ ${minutes} minutes en tout :` : ' Ouvrez-le pour vérifier le besoin que nous avons noté.'}`,
+      text: `${partnerName ? `${firstName ? `Bonjour ${firstName}, ` : ''}${partnerName} nous a transmis votre projet de financement en loyers : notre équipe a vérifié le dossier.` : `${firstName ? `Bonjour ${firstName}, s` : 'S'}uite à notre appel, j’ai préparé votre dossier de financement.`}${n > 0 ? ` Il ne reste que ces pièces à déposer, environ ${minutes} minutes en tout :` : ' Ouvrez-le pour vérifier le besoin que nous avons noté.'}`,
       steps: missing.map(label => ({ label })),
       cta: { label: 'Compléter mon dossier', href: link },
       footnote: `Lien personnel, valable 30 jours, réservé à ${to}. Aucune carte ni RIB demandé.`,

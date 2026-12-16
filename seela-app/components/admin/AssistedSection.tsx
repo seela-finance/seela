@@ -33,7 +33,7 @@ export default async function AssistedSection({ db, request, canEdit }: { db: Su
   return (
     <>
       <Section
-        title="Dossier préparé par l’équipe"
+        title={request.partner_company_id ? "Dossier apporté par un distributeur" : "Dossier préparé par l’équipe"}
         right={progress.complete || !preparing
           ? <span className="ev-tag ev-tag--ok">Complet</span>
           : <span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }} data-testid="progression-dossier">{progress.done} / {progress.total}</span>}

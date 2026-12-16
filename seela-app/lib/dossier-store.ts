@@ -14,7 +14,7 @@ import type { PieceKind } from '@/lib/pieces'
 // Lot 4 « Dossier assisté » : lecture et écriture en base (service role), règles dans lib/dossier.ts.
 
 export const ASSISTED_COLUMNS =
-  'id, user_id, company_id, status, assisted_at, assisted_by, asset_label, situations, hubspot_deal_url, invited_name, invited_email, invited_at, reminder_count, last_reminder_at, completed_at, reminders_paused_at, owner_id, client_joined_at, total_amount, duration_months, document_type, created_at, consent_at'
+  'id, user_id, company_id, status, assisted_at, assisted_by, asset_label, situations, hubspot_deal_url, invited_name, invited_email, invited_at, reminder_count, last_reminder_at, completed_at, reminders_paused_at, owner_id, client_joined_at, total_amount, duration_months, document_type, created_at, consent_at, partner_company_id'
 
 export type AssistedRequest = {
   id: string
@@ -41,6 +41,8 @@ export type AssistedRequest = {
   created_at: string
   /** Accord du client à la transmission (lot 5) : sans lui, le dossier complet reste en préparation. */
   consent_at: string | null
+  /** Dossier apporté par un distributeur : son nom figure dans l'invitation du client. */
+  partner_company_id?: string | null
 }
 
 export async function loadAssistedRequest(db: SupabaseClient, requestId: string): Promise<AssistedRequest | null> {
@@ -148,7 +150,11 @@ export async function inviteAssistedClient(db: SupabaseClient, request: Assisted
 
   const { checklist } = await loadDossierState(db, request)
   const toDo = dossierToDo(checklist)
+  const { data: partner } = request.partner_company_id
+    ? await db.from('companies').select('name').eq('id', request.partner_company_id).maybeSingle()
+    : { data: null }
   const email = emailClientAssistedInvitation({
+    partnerName: (partner as { name?: string | null } | null)?.name?.trim() || null,
     to: request.invited_email!,
     firstName: firstNameOf(request.invited_name),
     assetLabel: request.asset_label ?? 'votre équipement',
@@ -231,4 +237,76 @@ export async function lastClientActivity(db: SupabaseClient, request: AssistedRe
     if (at && (!last || at > last)) last = at
   }
   return last
+}
+
+// ─── Dossiers apportés par un distributeur (16/12/2026) ──────────────────────
+// Le dossier arrive chez nous en préparation, comme un dossier assisté : rien ne part au client. L'équipe le
+// vérifie sur sa fiche, demande ou dépose les pièces, puis l'invite (« Inviter le client ») quand il manque des
+// éléments ou qu'une offre est prête. Les offres se calculent quand le dossier est complet (completeIfReady).
+
+/**
+ * Met un dossier distributeur en préparation chez l'équipe : client à inviter, besoin résumé, situations et
+ * pièces demandées. Le partenaire perd la main sur le dossier (`user_id` vide) : il le suit depuis son espace,
+ * sans pouvoir donner l'accord ni déposer à la place de son client. Aucun email ici.
+ */
+export async function prepareForTeam(db: SupabaseClient, requestId: string, input: {
+  companyId: string; clientEmail: string; clientName: string | null; assetLabel: string; amount: number; leaseBack: boolean; hasQuote: boolean
+}, now = new Date()): Promise<void> {
+  const { data: co } = await db.from('companies').select('creation_year').eq('id', input.companyId).maybeSingle()
+  const creationYear = (co as { creation_year?: number | null } | null)?.creation_year ?? null
+  const situations = [...new Set<Situation>([...autoSituations({ amount: input.amount, creationYear }, now), ...(input.leaseBack ? ['lease_back' as const] : [])])]
+
+  const { error } = await db.from('financing_requests').update({
+    status: RS.draft,
+    user_id: null,
+    assisted_at: now.toISOString(),
+    assisted_by: null,
+    asset_label: input.assetLabel.slice(0, 200),
+    situations,
+    invited_email: input.clientEmail,
+    invited_name: input.clientName,
+    updated_at: now.toISOString(),
+  }).eq('id', requestId)
+  if (error) throw new Error(`Dossier distributeur : mise en préparation impossible (${error.message})`)
+
+  // Le devis déposé par le partenaire est déjà sur le dossier : on ne le redemande pas au client
+  const pieces = initialPieces({ situations, extras: [] }).filter(p => !(input.hasQuote && p.kind === 'devis'))
+  if (pieces.length) {
+    const { error: piecesErr } = await db.from('request_pieces').insert(pieces.map(p => ({ ...p, request_id: requestId, created_by: null })))
+    if (piecesErr) throw new Error(`Dossier distributeur : pièces demandées impossibles (${piecesErr.message})`)
+  }
+}
+
+/**
+ * Demande rapide d'un partenaire, sans devis (SIREN et montant, comme sur les portails des loueurs) : la société
+ * du client par SIREN, le dossier avec une ligne pour le besoin, puis la mise en préparation chez l'équipe.
+ */
+export async function createPartnerQuickRequest(db: SupabaseClient, partner: { companyId: string; contactId: string }, input: {
+  siren: string; email: string; firstName: string | null; lastName: string | null; amount: number; durationMonths: number; assetLabel: string; notes: string | null
+}, now = new Date()): Promise<{ requestId: string; companyId: string; companyName: string }> {
+  const company = await supabasePartnerStore(db).findOrCreateClientCompany(input.siren)
+  const { data: request, error } = await db.from('financing_requests').insert({
+    user_id: null,
+    company_id: company.id,
+    status: RS.draft,
+    document_type: 'devis',
+    total_amount: input.amount,
+    duration_months: input.durationMonths,
+    periodicite: 'mensuelle',
+    notes: input.notes,
+    partner_company_id: partner.companyId,
+    partner_contact_id: partner.contactId,
+    created_by: partner.contactId,
+  }).select('id').single()
+  if (error || !request) throw new Error(`Demande rapide : création impossible (${error?.message})`)
+  const requestId = request.id as string
+
+  const { error: lineErr } = await db.from('line_items').insert({
+    request_id: requestId, description: input.assetLabel, quantity: 1, unit_price: input.amount, total_price: input.amount, selected: true,
+  })
+  if (lineErr) throw new Error(`Demande rapide : ligne du besoin impossible (${lineErr.message})`)
+
+  const clientName = [input.firstName, input.lastName].filter(Boolean).join(' ') || null
+  await prepareForTeam(db, requestId, { companyId: company.id, clientEmail: input.email, clientName, assetLabel: input.assetLabel, amount: input.amount, leaseBack: false, hasQuote: false }, now)
+  return { requestId, companyId: company.id, companyName: company.name }
 }
