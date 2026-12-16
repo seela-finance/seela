@@ -96,9 +96,10 @@ export function dossierChecklist(company: PieceCompany, docs: PieceDoc[], pieces
     }
   }
   const required = [...profileRequired, ...asked]
-  // Par emplacement : la liasse 2024 reste « en plus » quand la 2025 est nécessaire
+  // Par emplacement : la liasse 2024 reste « en plus » quand la 2025 est nécessaire. Les pièces déposées hors liste
+  // (Kbis, statuts reçus par email…) s'y ajoutent, pour que l'équipe les voie sur le dossier.
   const requiredKeys = new Set(required.map(r => r.key))
-  const bonus = profile.filter(r => r.tier === 'bonus' && !requiredKeys.has(r.key))
+  const bonus = profile.filter(r => r.tier !== 'requis' && !requiredKeys.has(r.key))
   return { required, bonus }
 }
 

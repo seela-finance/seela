@@ -123,6 +123,21 @@ export function isAcceptedPiecePath(path: unknown, owner: { userId: string; comp
 
 export const isPieceKind = (v: unknown): v is PieceKind => typeof v === 'string' && (PIECE_KINDS as readonly string[]).includes(v)
 
+/** Pièces du profil que l'équipe peut déposer à la place du client quand il les a déjà envoyées (par email…). */
+export const TEAM_PROFILE_KINDS: PieceKind[] = PIECE_KINDS.filter(k => PIECE_INFO[k].phase === 'dossier' && !PIECE_INFO[k].perRequest)
+
+/**
+ * Pièce du profil déposée par l'équipe : une nature du profil, et pour une liasse son exercice (clos au 31/12,
+ * jamais l'année en cours). null si la demande ne correspond à rien qu'on puisse ranger.
+ */
+export function teamProfilePiece(kind: unknown, year: unknown, now = new Date()): { kind: PieceKind; year: number | null; periodEnd: string | null } | null {
+  if (!isPieceKind(kind) || !TEAM_PROFILE_KINDS.includes(kind)) return null
+  if (kind !== 'liasse') return { kind, year: null, periodEnd: null }
+  const y = typeof year === 'string' && /^\d{4}$/.test(year) ? Number(year) : year
+  if (typeof y !== 'number' || !Number.isInteger(y) || y < 1990 || y >= now.getUTCFullYear()) return null
+  return { kind, year: y, periodEnd: `${y}-12-31` }
+}
+
 /** Société de moins de deux ans : on ne connaît que l'année de création, on prend l'année en cours et la précédente. */
 export function isYoungCompany(company: PieceCompany, now = new Date()): boolean {
   return company.creation_year != null && company.creation_year >= now.getUTCFullYear() - 1

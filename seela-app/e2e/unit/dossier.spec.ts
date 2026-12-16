@@ -165,3 +165,14 @@ test('montant à la française et lien HubSpot', () => {
   expect(() => parseHubspotUrl('http://app.hubspot.com/x')).toThrow(DossierInputError)
   expect(() => parseHubspotUrl('https://hubspot.com.evil.fr/x')).toThrow(DossierInputError)
 })
+
+test('liste du dossier : une pièce du profil déposée hors liste (Kbis reçu par email) apparaît en plus', () => {
+  const list = dossierChecklist(OLD, [doc('kbis', 'validee', { period_end: '2026-12-10' })], [piece('p1', 'devis')], DEC)
+  expect(list.bonus.map(r => [r.key, r.tier, r.status])).toEqual([
+    ['situation', 'bonus', 'a_deposer'], ['releves', 'bonus', 'a_deposer'], ['liasse-2024', 'bonus', 'a_deposer'], ['kbis', 'autre', 'validee'],
+  ])
+  // Demandé par l'équipe, le Kbis n'apparaît qu'une fois, dans les pièces demandées
+  const asked = dossierChecklist(OLD, [doc('kbis', 'validee', { period_end: '2026-12-10' })], [piece('p1', 'devis'), piece('p22', 'kbis', { source: 'equipe' })], DEC)
+  expect(asked.required.filter(r => r.kind === 'kbis').map(r => r.status)).toEqual(['validee'])
+  expect(asked.bonus.some(r => r.kind === 'kbis')).toBe(false)
+})
