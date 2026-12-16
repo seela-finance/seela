@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { RS } from '../../lib/status'
 import { hashToken } from '../../lib/partner-workflow'
+import { requestLabel } from '../../lib/request-label'
 import { latestLiasseYear } from '../../lib/pieces'
 import { readContext, stagingAdmin, stateFile, type Role } from '../support/staging'
 
@@ -94,6 +95,16 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await expect(admin.getByTestId('progression-dossier')).toHaveText('1 / 5')
       await expect(admin.getByTestId('prochaine-relance')).toContainText('Relance 1 prévue le')
       await shot(admin, '41-admin-dossier-assiste')
+    })
+
+    await test.step('la liste des dossiers le montre « En préparation », dans « À traiter »', async () => {
+      const ref = requestLabel({ id: requestId })
+      await admin.goto(`/admin?q=${ref}`)
+      const line = admin.getByRole('row').filter({ has: admin.getByRole('link', { name: ref }) })
+      await expect(line).toHaveCount(1)
+      await expect(line).toContainText('En préparation')
+      await shot(admin, '41b-admin-liste-en-preparation')
+      await admin.goto(`/admin/dossiers/${requestId}`)
     })
 
     // Le jeton n'existe qu'en clair dans l'email (non envoyé en test) : on en pose un connu sur l'invitation

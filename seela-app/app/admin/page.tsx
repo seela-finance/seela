@@ -2,9 +2,9 @@ import Link from 'next/link'
 import { requireAdmin } from '@/lib/admin'
 import { can } from '@/lib/admin-roles'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
-import { REQUEST_STATUSES, RS, requestStatusInfo } from '@/lib/status'
+import { REQUEST_STATUSES, RS, clientStatusInfo, requestStatusInfo } from '@/lib/status'
 import {
-  ADMIN_TODO_STATUSES,
+  isAdminTodo,
   isOverdue,
   listAdminRequests,
   parseAdminListParams,
@@ -38,16 +38,17 @@ function listHref(params: AdminListParams, patch: Partial<AdminListParams>) {
 }
 
 // Service role : l'équipe voit les dossiers de tous les clients (la RLS les limite à leur propriétaire)
-// Les brouillons, nombreux et sans action possible, ne sont chargés que si on filtre dessus.
+// Les brouillons des clients, nombreux et sans action possible, ne sont chargés que si on filtre dessus ;
+// les dossiers préparés par l'équipe (brouillons avec assisted_at) restent toujours listés.
 function loadRequests(status: AdminListParams['status']) {
   const query = createAdminClient()
     .from('financing_requests')
     .select(`
-      id, user_id, company_id, status, total_amount, duration_months, created_at, updated_at,
+      id, user_id, company_id, status, assisted_at, total_amount, duration_months, created_at, updated_at,
       companies ( name, siren ),
       offers ( leaser_name, monthly_payment, duration_months, selected, confirmed_at, seela_validated_at, leaser_confirmed_at )
     `)
-  return status === RS.draft ? query : query.or(`status.is.null,status.neq.${RS.draft}`)
+  return status === RS.draft ? query : query.or(`status.is.null,status.neq.${RS.draft},assisted_at.not.is.null`)
 }
 
 export default async function AdminRequestsPage({
@@ -63,7 +64,7 @@ export default async function AdminRequestsPage({
 
   const requests = ((data ?? []) as unknown as AdminRequestRow[]).map(toAdminRequest)
   const { items, total, page, pageCount } = listAdminRequests(requests, params)
-  const todoCount = requests.filter(r => ADMIN_TODO_STATUSES.some(s => s === r.status)).length
+  const todoCount = requests.filter(isAdminTodo).length
   const now = new Date()
 
   const tabs = [
@@ -160,7 +161,7 @@ export default async function AdminRequestsPage({
             </thead>
             <tbody>
               {items.map(r => {
-                const badge = requestStatusInfo(r.status)
+                const badge = clientStatusInfo(r.status, r.preparing)
                 return (
                   <tr key={r.id} style={{ borderBottom: '1px solid var(--line)' }}>
                     <td className="ev-mono px-4 py-3 text-sm font-medium whitespace-nowrap">
