@@ -8,6 +8,9 @@ import { SECTORS } from '@/lib/seo/sectors'
 import { METIERS } from '@/lib/seo/metiers'
 import { PILLARS } from '@/lib/seo/pillars'
 
+// Page LinkedIn d'everlease. Le lien n'est affiché que si l'URL est renseignée.
+const LINKEDIN_URL = 'https://www.linkedin.com/company/everlease'
+
 // Libellés courts pour les pages money dans le footer.
 const PILLAR_LABELS: Record<string, string> = {
   'financement-materiel-professionnel': 'Financement matériel pro',
@@ -23,7 +26,12 @@ export default function MarketingFooter() {
           <div className="foot__col">
             <Brand />
             <p className="small" style={{ margin: '8px 0 0', color: 'var(--ink-2)', maxWidth: 300 }}>Financement locatif d&apos;équipements professionnels. Un seul dossier, présenté aux financeurs adaptés.</p>
-            <p className="legal" style={{ margin: '6px 0 0' }}>Location financière · Crédit-bail · LLD · LOA · Lease-back</p>
+            {LINKEDIN_URL && (
+              <a className="foot__social" href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" aria-label="everlease sur LinkedIn">
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>
+                <span>LinkedIn</span>
+              </a>
+            )}
           </div>
           <div className="foot__col">
             <div className="foot__lbl">Financement</div>

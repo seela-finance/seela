@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isAdminRole } from '@/lib/admin-roles'
 import type { TeamMember, TeamStore } from '@/lib/admin-team'
 
-type AdminRow = { user_id: string; name: string; role: string; created_at: string }
+type AdminRow = { user_id: string; name: string; role: string; created_at: string; contact_email?: string | null }
 
 async function emailOf(db: SupabaseClient, userId: string): Promise<string | null> {
   const { data } = await db.auth.admin.getUserById(userId)
@@ -16,11 +16,13 @@ const toMember = (row: AdminRow, email: string | null): TeamMember => ({
   role: isAdminRole(row.role) ? row.role : 'commercial',
   email,
   createdAt: row.created_at,
+  contactEmail: row.contact_email ?? null,
 })
 
 /** Membres de l'équipe, admins d'abord. Les emails viennent de l'authentification (service role). */
 export async function listMembers(db: SupabaseClient): Promise<TeamMember[]> {
-  const { data, error } = await db.from('admins').select('user_id, name, role, created_at').order('created_at')
+  // `*` : l'email de contact s'affiche une fois la colonne ajoutée, la page marche avant
+  const { data, error } = await db.from('admins').select('*').order('created_at')
   if (error) throw new Error(`Équipe : lecture impossible (${error.message})`)
   const rows = (data ?? []) as AdminRow[]
   const members = await Promise.all(rows.map(async r => toMember(r, await emailOf(db, r.user_id))))
