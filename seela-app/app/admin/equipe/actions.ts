@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { logAdminEvent, requireAdmin } from '@/lib/admin'
 import { ROLE_LABEL, can, isAdminRole } from '@/lib/admin-roles'
-import { TeamError, addMember, changeRole, removeMember } from '@/lib/admin-team'
+import { TeamError, addMember, changeRole, parseContactEmail, removeMember } from '@/lib/admin-team'
 import { supabaseTeamStore } from '@/lib/admin-team-store'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { isUuid } from '@/lib/admin-request-detail'
@@ -56,5 +56,19 @@ export async function removeMemberAction(_: TeamActionState, form: FormData): Pr
     const member = await removeMember(supabaseTeamStore(createAdminClient()), admin.userId, userId)
     await logAdminEvent(admin, { action: 'Membre retiré de l’équipe', profileId: userId, before: { name: member.name, role: member.role } })
     return `${member.name} n’a plus accès au back-office. Son compte et son historique restent.`
+  })
+}
+
+/** Email de contact d'un membre (lien financeur, réponse des emails client). Vide : l'email de connexion. */
+export async function setContactEmailAction(_: TeamActionState, form: FormData): Promise<TeamActionState> {
+  return run(async admin => {
+    const userId = String(form.get('userId') ?? '')
+    if (!isUuid(userId)) throw new TeamError('Membre introuvable.')
+    const email = parseContactEmail(form.get('contactEmail'))
+    if (email instanceof Error) throw new TeamError(email.message)
+    const { error } = await createAdminClient().from('admins').update({ contact_email: email }).eq('user_id', userId)
+    if (error) throw new TeamError(/contact_email/.test(error.message) ? 'La colonne contact_email manque : appliquez la migration 20261217090000.' : 'Écriture impossible, réessayez.')
+    await logAdminEvent(admin, { action: 'Email de contact modifié', profileId: userId, after: { contact_email: email } })
+    return email ? `Email de contact : ${email}.` : 'Email de contact retiré : l’email de connexion sert.'
   })
 }

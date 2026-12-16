@@ -211,7 +211,8 @@ export function SubmissionTools(p: RowProps) {
         <button type="button" className="text-xs underline" style={{ color: 'var(--ink-3)' }} aria-expanded={more} onClick={() => setMore(m => !m)}>{more ? 'Moins' : 'Plus'}</button>
       </div>
 
-      {more && (
+      {/* Ce que voit le financeur en plus des pièces : toujours visible, c'est la valeur du lien */}
+      {p.channel === 'link' && !closed && (
         <div className="mt-3 grid gap-3 text-sm">
           {p.channel === 'link' && (
             <label className="flex items-start gap-2">
@@ -231,6 +232,10 @@ export function SubmissionTools(p: RowProps) {
               {p.creditNoteName && <span className="text-xs" style={{ color: 'var(--ink-3)' }}>{p.creditNoteName}</span>}
             </div>
           )}
+        </div>
+      )}
+      {more && (
+        <div className="mt-3 grid gap-3 text-sm">
           <div className="flex flex-wrap gap-2">
             {p.hasLink && !closed && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" aria-busy={pending && busy === 'extend'} onClick={() => run('extend', () => extendLinkAction(p.submissionId))}>{label('extend', 'Prolonger le lien', 'Prolongation…')}</button>}
             {p.hasActiveLink && <button type="button" disabled={pending} className="ev-btn ev-btn--ghost ev-btn--sm" aria-busy={pending && busy === 'revoke'} onClick={() => run('revoke', () => revokeLinkAction(p.submissionId))}>{label('revoke', 'Révoquer le lien', 'Révocation…')}</button>}

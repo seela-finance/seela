@@ -4,7 +4,7 @@ import { listMembers } from '@/lib/admin-team-store'
 import type { TeamMember } from '@/lib/admin-team'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import { fmtDate, Section } from '@/components/admin/ui'
-import { AddMemberForm, MemberActions } from '@/components/admin/TeamForms'
+import { AddMemberForm, ContactEmailForm, MemberActions } from '@/components/admin/TeamForms'
 
 export default async function AdminTeamPage() {
   const admin = await requireCapability('manage_team')
@@ -37,7 +37,9 @@ export default async function AdminTeamPage() {
                     {m.name}
                     {m.userId === admin.userId && <span className="text-xs font-normal ml-2" style={{ color: 'var(--ink-3)' }}>(vous)</span>}
                   </p>
-                  <p className="text-xs truncate" style={{ color: 'var(--ink-3)' }}>{m.email ?? '—'} · depuis le {fmtDate(m.createdAt)}</p>
+                  <p className="text-xs truncate" style={{ color: 'var(--ink-3)' }}>Connexion : {m.email ?? '—'} · depuis le {fmtDate(m.createdAt)}</p>
+                  <p className="text-xs mt-1" style={{ color: 'var(--ink-3)' }}>Email de contact (lien financeur, réponses aux emails client) :</p>
+                  <ContactEmailForm userId={m.userId} value={m.contactEmail ?? null} loginEmail={m.email} />
                 </div>
                 <span className={m.role === 'admin' ? 'ev-tag ev-tag--dark' : 'ev-tag'}>{ROLE_LABEL[m.role]}</span>
                 {m.userId !== admin.userId && <MemberActions userId={m.userId} name={m.name} role={m.role} />}

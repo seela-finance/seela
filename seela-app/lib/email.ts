@@ -44,11 +44,8 @@ async function requestOwner(requestId: string): Promise<Owner | null> {
     const { data: req, error } = await db.from('financing_requests').select('owner_id').eq('id', requestId).maybeSingle()
     const ownerId = (req as { owner_id?: string | null } | null)?.owner_id
     if (error || !ownerId) return null
-    const [{ data: admin }, { data: user }] = await Promise.all([
-      db.from('admins').select('name').eq('user_id', ownerId).maybeSingle(),
-      db.auth.admin.getUserById(ownerId),
-    ])
-    return { name: (admin as { name?: string } | null)?.name ?? null, email: user?.user?.email ?? null }
+    const { adminContact } = await import('@/lib/admin-contact')
+    return await adminContact(db, ownerId)
   } catch {
     return null
   }

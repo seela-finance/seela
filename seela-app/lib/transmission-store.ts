@@ -2,6 +2,7 @@ import 'server-only'
 // Lot 5 « Transmission » : lecture et écriture en base (service role). Règles : lib/transmission.ts.
 import { createHmac } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { adminContact } from '@/lib/admin-contact'
 import { documentPath } from '@/lib/documents'
 import type { PieceDoc } from '@/lib/pieces'
 import { RS } from '@/lib/status'
@@ -184,13 +185,8 @@ async function loadAnalysis(db: SupabaseClient, requestId: string): Promise<Shar
 
 async function loadContact(db: SupabaseClient, userId: string | null): Promise<ShareContext['contact']> {
   if (!userId) return null
-  const [{ data: admin }, { data: user }] = await Promise.all([
-    db.from('admins').select('name').eq('user_id', userId).maybeSingle(),
-    db.auth.admin.getUserById(userId),
-  ])
-  const name = (admin as { name?: string } | null)?.name
-  if (!name) return null
-  return { name, email: user?.user?.email ?? null }
+  const { name, email } = await adminContact(db, userId)
+  return name ? { name, email } : null
 }
 
 /** Le devis du parcours en ligne (document de la demande) porte cet identifiant. */

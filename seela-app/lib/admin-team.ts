@@ -5,7 +5,7 @@ import { ROLE_LABEL, isAdminRole, type AdminRole } from '@/lib/admin-roles'
 /** Erreur à afficher telle quelle ; rien n'a été modifié. */
 export class TeamError extends Error {}
 
-export type TeamMember = { userId: string; name: string; role: AdminRole; email: string | null; createdAt: string }
+export type TeamMember = { userId: string; name: string; role: AdminRole; email: string | null; createdAt: string; contactEmail?: string | null }
 
 /** Compte everlease trouvé par son email. `confirmed` : l'adresse a été vérifiée (lien reçu par email). */
 export type Account = { userId: string; email: string; confirmed: boolean }
@@ -68,4 +68,12 @@ export async function removeMember(store: TeamStore, actorId: string, userId: st
   if (member.role === 'admin' && (await store.countAdmins()) <= 1) throw new TeamError('Il doit rester au moins un admin.')
   await store.deleteMember(userId)
   return member
+}
+
+/** Email de contact saisi dans la page Équipe : vide (retour à l'email de connexion) ou une adresse valide. */
+export function parseContactEmail(raw: unknown): string | null | Error {
+  const v = String(raw ?? '').trim().toLowerCase()
+  if (!v) return null
+  if (v.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return new Error('Adresse email invalide.')
+  return v
 }
