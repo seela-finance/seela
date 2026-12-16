@@ -172,7 +172,12 @@ async function askModel(dossier: CreditDossier, indicators: CreditIndicators) {
 export async function runCreditAnalysis(db: SupabaseClient, requestId: string, trigger: Trigger): Promise<CreditAnalysisRecord> {
   const dossier = await loadCreditDossier(db, requestId)
   if (!dossier) throw new CreditAnalysisError('Dossier introuvable.')
-  if (dossier.request.status === RS.draft) throw new CreditAnalysisError('Un brouillon ne s’analyse pas : attendez la soumission.')
+  if (dossier.request.status === RS.draft) {
+    // Dossier en préparation chez l'équipe (apporté par un distributeur, ou créé après un appel) : il s'analyse
+    // dès son arrivée, pour que l'équipe le vérifie avant d'inviter le client. Un brouillon du client, non.
+    const { data } = await db.from('financing_requests').select('assisted_at').eq('id', requestId).maybeSingle()
+    if (!(data as { assisted_at?: string | null } | null)?.assisted_at) throw new CreditAnalysisError('Un brouillon ne s’analyse pas : attendez la soumission.')
+  }
 
   const indicators = computeIndicators(dossier)
   const { analysis, usage, model } = await askModel(dossier, indicators)

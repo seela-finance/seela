@@ -64,17 +64,6 @@ export function parseClientInput(raw: unknown): ClientInput {
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
 export const newToken = () => randomBytes(32).toString('base64url')
 
-function addDays(now: Date, days: number) {
-  return new Date(now.getTime() + days * 24 * 3600 * 1000).toISOString()
-}
-
-async function invite(store: PartnerStore, requestId: string, email: string, createdBy: string, now: Date) {
-  const token = newToken()
-  await store.revokeInvitations(requestId)
-  await store.createInvitation({ request_id: requestId, email, token_hash: hashToken(token), created_by: createdBy, expires_at: addDays(now, INVITATION_DAYS) })
-  return token
-}
-
 /** Contexte du partenaire connecté ; erreur si sa société n'est pas activée comme partenaire. */
 export async function requirePartner(store: PartnerStore, userId: string): Promise<PartnerContext> {
   const partner = await store.loadPartner(userId)
@@ -83,9 +72,10 @@ export async function requirePartner(store: PartnerStore, userId: string): Promi
 }
 
 /**
- * Soumission par un partenaire : le dossier est transmis comme celui d'un client, rattaché à la société
- * du client (par SIREN, avant le matching qui lit son ancienneté), puis une invitation est créée.
- * Idempotent : un dossier déjà soumis ne crée ni rattachement ni nouvelle invitation.
+ * Soumission par un partenaire : le dossier est transmis comme celui d'un client et rattaché à la société
+ * du client (par SIREN). Aucun email au client : notre équipe vérifie d'abord le dossier, puis invite le
+ * client quand il manque des éléments ou qu'une offre est prête (lib/dossier-store.ts, prepareForTeam).
+ * Idempotent : un dossier déjà soumis ne crée aucun rattachement.
  */
 export async function submitAsPartner(
   stores: { partner: PartnerStore; client: ClientStore },
@@ -93,34 +83,60 @@ export async function submitAsPartner(
   requestId: string,
   payload: SubmitPayload,
   client: ClientInput,
-  now = new Date(),
-): Promise<{ status: 'submitted'; token: string; clientCompanyName: string; partner: PartnerContext } | { status: 'already' }> {
+): Promise<{ status: 'submitted'; clientCompanyId: string; clientCompanyName: string; partner: PartnerContext } | { status: 'already' }> {
   const partner = await requirePartner(stores.partner, userId)
-  if (partner.companySiren && partner.companySiren === client.siren) {
-    throw new ClientActionError('Indiquez le SIREN de votre client, pas celui de votre société.', 400)
-  }
+  assertNotOwnSiren(partner, client.siren)
 
   const result = await submitRequest(stores.client, userId, requestId, payload)
   if (result === 'already') return { status: 'already' }
 
   const company = await stores.partner.findOrCreateClientCompany(client.siren)
   await stores.partner.attachRequest(requestId, { company_id: company.id, partner_company_id: partner.companyId, partner_contact_id: partner.contactId })
-  const token = await invite(stores.partner, requestId, client.email, partner.contactId, now)
-  return { status: 'submitted', token, clientCompanyName: company.name, partner }
+  return { status: 'submitted', clientCompanyId: company.id, clientCompanyName: company.name, partner }
 }
 
-/** Nouveau lien pour un dossier que le client n'a pas encore rejoint ; les anciens liens ne marchent plus. */
-export async function resendInvitation(
-  store: PartnerStore,
-  userId: string,
-  request: { id: string; partner_company_id: string | null; client_joined_at: string | null } | null,
-  email: string,
-  now = new Date(),
-): Promise<string> {
+function assertNotOwnSiren(partner: PartnerContext, siren: string) {
+  if (partner.companySiren && partner.companySiren === siren) {
+    throw new ClientActionError('Indiquez le SIREN de votre client, pas celui de votre société.', 400)
+  }
+}
+
+// ─── Demande rapide : SIREN et montant, sans devis ───────────────────────────
+
+export const QUICK_DURATIONS = [24, 36, 48, 60] as const
+
+export type QuickRequestInput = ClientInput & {
+  amount: number
+  durationMonths: number
+  assetLabel: string
+  notes: string | null
+}
+
+/** Montant HT saisi : nombre (ou texte « 12 500,50 »), entre 1 000 € et 10 M€. */
+export function parseAmount(v: unknown): number {
+  const n = typeof v === 'number' ? v : Number(String(v ?? '').replace(/[\s  €]/g, '').replace(',', '.'))
+  if (!Number.isFinite(n) || n < 1000) throw new ClientActionError('Montant à financer : 1 000 € HT minimum.', 400)
+  if (n > 10_000_000) throw new ClientActionError('Montant à financer : 10 M€ HT maximum.', 400)
+  return Math.round(n * 100) / 100
+}
+
+/** Demande sans devis, comme sur les portails des loueurs : client (SIREN, email), montant HT, durée, matériel. */
+export function parseQuickRequest(raw: unknown): QuickRequestInput {
+  const r = (raw ?? {}) as Record<string, unknown>
+  const client = parseClientInput(r.client)
+  const amount = parseAmount(r.amount)
+  const durationMonths = Number(r.durationMonths)
+  if (!QUICK_DURATIONS.some(d => d === durationMonths)) throw new ClientActionError('Durée : 24, 36, 48 ou 60 mois.', 400)
+  const assetLabel = text(r.assetLabel, 200)
+  if (!assetLabel) throw new ClientActionError('Indiquez le matériel à financer.', 400)
+  return { ...client, amount, durationMonths, assetLabel, notes: text(r.notes, 1000) }
+}
+
+/** Contrôles communs avant la création d'une demande rapide : partenaire activé, SIREN d'un tiers. */
+export async function checkQuickRequest(store: PartnerStore, userId: string, input: QuickRequestInput): Promise<PartnerContext> {
   const partner = await requirePartner(store, userId)
-  if (!request || request.partner_company_id !== partner.companyId) throw new ClientActionError('Dossier introuvable.', 404)
-  if (request.client_joined_at) throw new ClientActionError('Votre client a déjà rejoint ce dossier.', 409)
-  return invite(store, request.id, email, partner.contactId, now)
+  assertNotOwnSiren(partner, input.siren)
+  return partner
 }
 
 /** État d'un lien, sans rien modifier (page d'invitation). */
@@ -171,6 +187,9 @@ export type PartnerRequestRow = {
   created_at: string
   client_joined_at: string | null
   contract_start_date: string | null
+  /** Dossier passé par notre équipe (circuit du 16/12/2026) et date de l'invitation du client */
+  assisted_at?: string | null
+  invited_at?: string | null
   companies: { name: string | null; creation_year?: number | null } | null
   offers: { monthly_payment: number | string | null; duration_months: number | null; status: string; selected: boolean | null }[] | null
   /** Pièces du client (chargées à part) : « 2/3 » dans le suivi, pour que le partenaire relance */
@@ -188,6 +207,7 @@ export type PartnerLine = {
   monthlyIsIndicative: boolean
   durationMonths: number | null
   statusLabel: string
+  stage: PartnerStage
   awaitingClient: boolean
   contractEnd: string | null
   createdAt: string
@@ -207,18 +227,51 @@ export function contractEndDate(start: string | null, months: number | null): st
   return end.toISOString().slice(0, 10)
 }
 
-// Libellés vus par le partenaire : l'avancement, sans le détail interne du circuit
-const PARTNER_STATUS: Record<string, string> = {
-  [RS.draft]: 'Brouillon',
-  [RS.submitted]: 'En étude',
-  [RS.no_match]: 'En étude par un conseiller',
-  [RS.offers_available]: 'Offres disponibles',
-  [RS.offer_selected]: 'Offre choisie par le client',
-  [RS.counter_offer]: 'Contre-proposition au client',
-  [RS.seela_validated]: 'Transmis au financeur',
-  [RS.leaser_confirmed]: 'Accepté, en attente de démarrage',
-  [RS.active]: 'Contrat actif',
-  [RS.refused]: 'Refusé',
+// Libellés vus par le partenaire : l'avancement, sans le détail interne du circuit ni le nom du financeur.
+// Un dossier envoyé par le partenaire arrive chez nous en préparation (brouillon « assisté ») : l'équipe le
+// vérifie, puis invite le client. Les dossiers d'avant ce circuit (soumis, client invité d'office) restent lisibles.
+export type PartnerStage = 'analyse' | 'client' | 'offre' | 'financeur' | 'demarrage' | 'actif' | 'refuse'
+
+export function partnerStage(r: Pick<PartnerRequestRow, 'status' | 'client_joined_at' | 'assisted_at' | 'invited_at'>): { stage: PartnerStage; label: string } {
+  const joined = !!r.client_joined_at
+  switch (r.status) {
+    case RS.draft:
+      // En préparation chez nous : vérification, puis client invité (pièces à déposer)
+      return r.invited_at || joined ? { stage: 'client', label: 'En attente du client' } : { stage: 'analyse', label: 'En cours d’analyse' }
+    case RS.submitted:
+    case RS.no_match:
+      return !joined && !r.assisted_at ? { stage: 'client', label: 'En attente du client' } : { stage: 'analyse', label: 'En cours d’analyse' }
+    case RS.offers_available:
+      return joined ? { stage: 'offre', label: 'Offre à valider par le client' } : { stage: 'client', label: 'En attente du client' }
+    case RS.counter_offer:
+      return { stage: 'offre', label: 'Contre-proposition au client' }
+    case RS.offer_selected:
+      return { stage: 'financeur', label: 'Offre choisie, en vérification' }
+    case RS.seela_validated:
+      return { stage: 'financeur', label: 'Transmis au financeur' }
+    case RS.leaser_confirmed:
+      return { stage: 'demarrage', label: 'Accordé, en attente de démarrage' }
+    case RS.active:
+      return { stage: 'actif', label: 'Contrat actif' }
+    case RS.refused:
+      return { stage: 'refuse', label: 'Refusé' }
+    default:
+      return { stage: 'analyse', label: 'En cours d’analyse' }
+  }
+}
+
+/** Frise du dossier vue par le partenaire : chaque étape est faite, en cours ou à venir. */
+export function partnerTimeline(stage: PartnerStage): { label: string; state: 'done' | 'current' | 'todo' }[] {
+  const steps: { key: PartnerStage; label: string }[] = [
+    { key: 'analyse', label: 'Analyse par everlease' },
+    { key: 'client', label: 'Pièces du client' },
+    { key: 'offre', label: 'Offre au client' },
+    { key: 'financeur', label: 'Accord du financeur' },
+    { key: 'demarrage', label: 'Démarrage du contrat' },
+  ]
+  if (stage === 'refuse') return steps.map((s, i) => ({ label: i === 0 ? 'Dossier refusé' : s.label, state: i === 0 ? 'current' : 'todo' }))
+  const at = stage === 'actif' ? steps.length : steps.findIndex(s => s.key === stage)
+  return steps.map((s, i) => ({ label: s.label, state: i < at ? 'done' : i === at ? 'current' : 'todo' }))
 }
 
 const PICKED: string[] = [OS.client_confirmed, OS.seela_validated, OS.leaser_confirmed]
@@ -230,10 +283,7 @@ export function partnerLine(r: PartnerRequestRow): PartnerLine {
     .filter(o => o.status !== OS.refused && toNum(o.monthly_payment) != null)
     .sort((a, b) => (toNum(a.monthly_payment) ?? 0) - (toNum(b.monthly_payment) ?? 0))[0]
   const shown = picked ?? best
-  const awaitingClient = !r.client_joined_at && r.status !== RS.draft && r.status !== RS.refused
-  const statusLabel = awaitingClient && (r.status === RS.offers_available || r.status === RS.submitted || r.status === RS.no_match)
-    ? 'En attente du client'
-    : PARTNER_STATUS[r.status] ?? r.status
+  const { stage, label } = partnerStage(r)
   const durationMonths = shown?.duration_months ?? r.duration_months
   return {
     id: r.id,
@@ -242,8 +292,9 @@ export function partnerLine(r: PartnerRequestRow): PartnerLine {
     monthly: toNum(shown?.monthly_payment),
     monthlyIsIndicative: !picked && !!best,
     durationMonths,
-    statusLabel,
-    awaitingClient,
+    statusLabel: label,
+    stage,
+    awaitingClient: stage === 'client',
     contractEnd: r.status === RS.active ? contractEndDate(r.contract_start_date, durationMonths) : null,
     createdAt: r.created_at,
     pieces: r.pieces ?? null,

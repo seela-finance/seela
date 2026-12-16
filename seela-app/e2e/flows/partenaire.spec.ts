@@ -5,8 +5,9 @@ import { OS, RS } from '../../lib/status'
 import { hashToken } from '../../lib/partner-workflow'
 import { readContext, stagingAdmin, stateFile, type Role } from '../support/staging'
 
-// Parcours distributeur sur le staging (docs/parcours-distributeur.md) : le partenaire monte le dossier de son client,
-// le client le rejoint par son lien et choisit l'offre, l'équipe démarre le contrat, le partenaire suit.
+// Parcours distributeur sur le staging (docs/parcours-distributeur.md) : le partenaire envoie le dossier de son client
+// (devis, ou demande rapide SIREN et montant), notre équipe le vérifie puis invite le client, le client le rejoint
+// par son lien et choisit l'offre, l'équipe démarre le contrat, le partenaire suit sur sa fiche dossier.
 
 const SCREENS = 'test-results/screens'
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
@@ -27,7 +28,7 @@ async function shot(page: Page, name: string) {
   if (size) await page.setViewportSize(size)
 }
 
-test('distributeur : dossier client, invitation, choix de l’offre par le client, contrat démarré et suivi', async ({ browser }) => {
+test('distributeur : dossier vérifié par l’équipe avant l’invitation, demande rapide, choix du client, contrat et suivi', async ({ browser }) => {
   test.setTimeout(300_000)
   const run = readContext()
   const db = stagingAdmin()
@@ -41,7 +42,7 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
       await expect(partner.getByRole('heading', { name: 'Mes clients' })).toBeVisible()
       // Menu épuré du partenaire : « Mes clients » et « Nouveau dossier client », pas d'offres ni de contrats
       await expect(partner.getByRole('link', { name: 'Offres' })).toHaveCount(0)
-      await partner.getByRole('link', { name: 'Nouveau dossier client' }).first().click()
+      await partner.getByRole('link', { name: 'Déposer un devis' }).first().click()
       await expect(partner).toHaveURL(/\/app\/nouveau/)
       const analyze = partner.getByRole('button', { name: 'Analyser le document' })
       await expect(async () => {
@@ -57,7 +58,7 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
     })
 
     await test.step('étape « Votre client » : société et email lus sur le devis, modifiables', async () => {
-      const send = partner.getByRole('button', { name: 'Envoyer le dossier à mon client' })
+      const send = partner.getByRole('button', { name: 'Envoyer le dossier à everlease' })
       // Pré-remplis depuis le devis : la société retrouvée au registre et l'email du client
       await expect(partner.getByText(/la poste/i).first()).toBeVisible({ timeout: 20_000 })
       await expect(partner.getByText('Société lue sur le devis')).toBeVisible()
@@ -71,28 +72,77 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
       await shot(partner, '30-partenaire-votre-client')
       await send.click()
       await expect(partner).toHaveURL(/\/app\/partenaire\?envoye=/, { timeout: 60_000 })
-      await expect(partner.getByText(/Dossier envoyé à/)).toBeVisible()
-      await expect(partner.getByText('En attente du client').first()).toBeVisible()
+      await expect(partner.getByText(/transmis à everlease/)).toBeVisible()
+      await expect(partner.getByText('En cours d’analyse').first()).toBeVisible()
     })
 
     const requestId = new URL(partner.url()).searchParams.get('envoye')!
-    const { data: request } = await db.from('financing_requests')
-      .select('status, user_id, partner_company_id, client_joined_at, companies ( siren )').eq('id', requestId).single()
     const { data: partnerContact } = await db.from('contacts').select('company_id').eq('user_id', run.users.partner.id).single()
-    expect(request).toMatchObject({ status: RS.offers_available, user_id: run.users.partner.id, partner_company_id: partnerContact!.company_id, client_joined_at: null })
-    expect((request as unknown as { companies: { siren: string } }).companies.siren).toBe(clientSiren)
-    const { data: offer } = await db.from('offers').select('id, monthly_payment').eq('request_id', requestId).eq('leaser_name', run.partnerLeaser.name).single()
-    expect(Number(offer!.monthly_payment)).toBe(372) // 12 000 € × 3,1 %
 
-    await test.step('le suivi du partenaire : loyer indicatif, financeur anonyme', async () => {
-      await expect(partner.getByText(/372\s€\s\/\smois/).first()).toBeVisible()
-      expect(await partner.content()).not.toMatch(/Grenke|Leaser E2E/)
-      await shot(partner, '31-partenaire-mes-clients')
+    await test.step('le dossier arrive chez l’équipe, en préparation : rien n’est parti chez le client', async () => {
+      const { data: request } = await db.from('financing_requests')
+        .select('status, user_id, partner_company_id, client_joined_at, assisted_at, invited_email, invited_at, companies ( siren )').eq('id', requestId).single()
+      expect(request).toMatchObject({ status: RS.draft, user_id: null, partner_company_id: partnerContact!.company_id, client_joined_at: null, invited_email: run.users.invitee.email, invited_at: null })
+      expect(request!.assisted_at).not.toBeNull()
+      expect((request as unknown as { companies: { siren: string } }).companies.siren).toBe(clientSiren)
+      const [{ data: invitations }, { data: offers }, { data: pieces }] = await Promise.all([
+        db.from('request_invitations').select('id').eq('request_id', requestId),
+        db.from('offers').select('id').eq('request_id', requestId),
+        db.from('request_pieces').select('kind').eq('request_id', requestId),
+      ])
+      expect(invitations).toHaveLength(0)
+      expect(offers).toHaveLength(0)
+      // Le devis est déjà là : il n'est pas redemandé au client
+      expect((pieces ?? []).map(p => p.kind)).not.toContain('devis')
     })
 
-    await test.step('le partenaire ne choisit pas l’offre à la place du client', async () => {
-      const res = await partner.request.post(`/api/offers/${offer!.id}/confirm`)
-      expect(res.status()).toBe(403)
+    await test.step('le partenaire ouvre la fiche de son dossier depuis « Mes clients »', async () => {
+      await partner.getByRole('link', { name: /la poste/i }).first().click()
+      await expect(partner).toHaveURL(new RegExp(`/app/partenaire/${requestId}$`))
+      await expect(partner.getByText('Analyse par everlease')).toBeVisible()
+      await expect(partner.getByText(/Notre équipe vérifie le dossier/)).toBeVisible()
+      expect(await partner.content()).not.toMatch(/Grenke|Leaser E2E/)
+      await shot(partner, '31-partenaire-fiche-dossier')
+    })
+
+    await test.step('demande rapide : SIREN et montant, sans devis', async () => {
+      await partner.goto('/app/partenaire')
+      await partner.getByRole('link', { name: 'Demande rapide' }).first().click()
+      await expect(partner).toHaveURL(/\/app\/partenaire\/demande$/)
+      const send = partner.getByRole('button', { name: 'Envoyer la demande à everlease' })
+      await expect(send).toBeDisabled()
+      await partner.getByLabel('Société cliente (nom ou SIREN)').fill(clientSiren)
+      await partner.getByRole('listbox').getByRole('button').first().click()
+      await partner.getByLabel('Email de votre interlocuteur').fill(run.users.invitee.email)
+      await partner.getByLabel('Matériel').fill('Four mixte E2E')
+      await partner.getByLabel('Montant financé (€ HT)').fill('25 000')
+      await partner.getByRole('radio', { name: '48 mois' }).click()
+      await shot(partner, '30b-partenaire-demande-rapide')
+      await send.click()
+      await expect(partner).toHaveURL(/\/app\/partenaire\?envoye=/, { timeout: 60_000 })
+      const quickId = new URL(partner.url()).searchParams.get('envoye')!
+      const { data: quick } = await db.from('financing_requests')
+        .select('status, user_id, total_amount, duration_months, asset_label, assisted_at, partner_company_id, line_items ( description, total_price )').eq('id', quickId).single()
+      expect(quick).toMatchObject({ status: RS.draft, user_id: null, duration_months: 48, asset_label: 'Four mixte E2E', partner_company_id: partnerContact!.company_id })
+      expect(Number(quick!.total_amount)).toBe(25000)
+      expect(quick!.assisted_at).not.toBeNull()
+      const { data: pieces } = await db.from('request_pieces').select('kind').eq('request_id', quickId)
+      expect((pieces ?? []).map(p => p.kind)).toContain('devis')
+    })
+
+    await test.step('l’équipe voit le dossier à vérifier, puis invite le client', async () => {
+      const admin = await pageAs(browser, 'admin')
+      await admin.goto('/admin/a-suivre')
+      await expect(admin.getByText('Dossier distributeur à vérifier').first()).toBeVisible()
+      await admin.goto(`/admin/dossiers/${requestId}`)
+      await expect(admin.getByText('Dossier apporté par un distributeur')).toBeVisible()
+      await admin.getByRole('button', { name: 'Envoyer l’invitation' }).click()
+      await expect(admin.getByText(/Invitation envoyée à/)).toBeVisible({ timeout: 30_000 })
+      await admin.context().close()
+      const { data } = await db.from('financing_requests').select('invited_at').eq('id', requestId).single()
+      expect(data!.invited_at).not.toBeNull()
+      await partner.goto(`/app/partenaire/${requestId}`)
+      await expect(partner.getByText('En attente du client').first()).toBeVisible()
     })
 
     // Le jeton n'existe qu'en clair dans l'email (non envoyé en test) : on en pose un connu sur l'invitation
@@ -109,23 +159,43 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
     })
 
     const invitee = await pageAs(browser, 'invitee')
-    await test.step('le client invité rejoint le dossier et choisit son offre', async () => {
+    await test.step('le client invité rejoint le dossier', async () => {
       await invitee.goto(`/invitation/${token}`)
-      await expect(invitee.getByText(/Préparé par/)).toBeVisible()
       expect(await invitee.content()).not.toMatch(/Grenke|Leaser E2E/)
       await shot(invitee, '32-invitation-client')
       await invitee.getByRole('button', { name: 'Accéder à mon dossier' }).click()
-      // Directement sur ses offres, sans passer par l'onboarding
       await expect(invitee).toHaveURL(new RegExp(`/app/offres/${requestId}$`), { timeout: 30_000 })
-      await expect(invitee.getByText(/12\s000\s€/).first()).toBeVisible()
-      // Le dossier a quitté les offres du partenaire
-      await partner.goto('/app/offres')
-      expect(await partner.content()).not.toContain(requestId.slice(0, 4).toUpperCase())
+      const { data } = await db.from('financing_requests').select('user_id, client_joined_at').eq('id', requestId).single()
+      expect(data!.user_id).toBe(run.users.invitee.id)
+      expect(data!.client_joined_at).not.toBeNull()
+    })
+
+    // Pièces validées et accord du client couverts par le parcours « dossier assisté » : on se place au dossier complet,
+    // une offre indicative calculée pour le financeur du run
+    const { data: offer } = await db.from('offers').insert({
+      request_id: requestId, leaser_name: run.partnerLeaser.name, public_name: 'Financeur A · Banque', monthly_payment: 372, duration_months: 36, status: OS.indicative, source: 'manual',
+    }).select('id, monthly_payment').single()
+    await db.from('financing_requests').update({ status: RS.offers_available, completed_at: new Date().toISOString() }).eq('id', requestId)
+
+    await test.step('le partenaire voit l’offre à valider par son client, financeur anonyme', async () => {
+      await partner.goto('/app/partenaire')
+      await expect(partner.getByText('Offre à valider par le client').first()).toBeVisible()
+      await expect(partner.getByText(/372\s€\s\/\smois/).first()).toBeVisible()
+      expect(await partner.content()).not.toMatch(/Grenke|Leaser E2E/)
+      await shot(partner, '31-partenaire-mes-clients')
+    })
+
+    await test.step('le partenaire ne choisit pas l’offre à la place du client', async () => {
+      // Le dossier appartient au client depuis qu'il l'a rejoint : le partenaire n'y a plus la main
+      const res = await partner.request.post(`/api/offers/${offer!.id}/confirm`)
+      expect([403, 404]).toContain(res.status())
+    })
+
+    await test.step('le client choisit son offre', async () => {
       const res = await invitee.request.post(`/api/offers/${offer!.id}/confirm`)
       expect(res.ok()).toBe(true)
-      const { data } = await db.from('financing_requests').select('user_id, status, client_joined_at').eq('id', requestId).single()
-      expect(data).toMatchObject({ user_id: run.users.invitee.id, status: RS.offer_selected })
-      expect(data!.client_joined_at).not.toBeNull()
+      const { data } = await db.from('financing_requests').select('status').eq('id', requestId).single()
+      expect(data!.status).toBe(RS.offer_selected)
     })
 
     await test.step('l’onboarding du client invité ne lui laisse pas changer de société', async () => {
@@ -155,7 +225,7 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
       await db.from('financing_requests').update({ status: RS.leaser_confirmed }).eq('id', requestId)
       const admin = await pageAs(browser, 'admin')
       await admin.goto(`/admin/dossiers/${requestId}`)
-      await expect(admin.getByText('Apporté par')).toBeVisible()
+      await expect(admin.getByText('Apporté par', { exact: true })).toBeVisible()
       await admin.getByLabel('Date de démarrage').fill('2026-12-01')
       await admin.getByRole('button', { name: 'Passer en contrat actif' }).click()
       // Le dossier passe en « actif » : le formulaire disparaît et la fiche affiche la date de début
@@ -163,6 +233,9 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
       const { data } = await db.from('financing_requests').select('status, contract_start_date').eq('id', requestId).single()
       expect(data).toMatchObject({ status: RS.active, contract_start_date: '2026-12-01' })
 
+      await partner.goto(`/app/partenaire/${requestId}`)
+      await expect(partner.getByText('Contrat actif').first()).toBeVisible()
+      await expect(partner.getByText(/01 déc\.? 2029/)).toBeVisible()
       await partner.goto('/app/partenaire')
       await expect(partner.getByText('Contrat actif').first()).toBeVisible()
       await expect(partner.getByText(/01 déc\.? 2029/)).toBeVisible()
@@ -190,6 +263,8 @@ test('distributeur : dossier client, invitation, choix de l’offre par le clien
     })
   } finally {
     // Société cliente créée par l'envoi (source « Partenaire distributeur ») : le nettoyage ne la connaît pas
+    const ids = ((await db.from('financing_requests').select('id').eq('partner_company_id', (await db.from('contacts').select('company_id').eq('user_id', run.users.partner.id).single()).data?.company_id ?? '')).data ?? []).map(r => r.id as string)
+    for (const table of ['admin_events', 'email_log', 'credit_analyses']) await db.from(table).delete().in('request_id', ids)
     await db.from('financing_requests').delete().eq('partner_company_id', (await db.from('contacts').select('company_id').eq('user_id', run.users.partner.id).single()).data?.company_id ?? '')
     await db.from('companies').delete().eq('siren', clientSiren).eq('source', 'Partenaire distributeur')
   }
