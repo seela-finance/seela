@@ -54,6 +54,8 @@ export function QuoteExclusion({ requestId, quoteId, excluded }: { requestId: st
   const [excludeState, exclude, excluding] = useActionState<QuoteActionState, FormData>(excludeQuoteAction, null)
   const [restoreState, restore, restoring] = useActionState<QuoteActionState, FormData>(restoreQuoteAction, null)
 
+  // Le message reste affiché quand le devis change d'état (écarté → « Réintégrer », et l'inverse)
+  const feedback = <Feedback state={excluded ? excludeState : restoreState} />
   if (excluded) {
     return (
       <div>
@@ -62,13 +64,13 @@ export function QuoteExclusion({ requestId, quoteId, excluded }: { requestId: st
           <input type="hidden" name="quoteId" value={quoteId} />
           <button type="submit" disabled={restoring} className="ev-btn ev-btn--ghost ev-btn--sm">{restoring ? <><Spinner />Réintégration…</> : 'Réintégrer'}</button>
         </form>
-        <Feedback state={restoreState} />
+        {restoreState && !restoreState.ok ? <Feedback state={restoreState} /> : feedback}
       </div>
     )
   }
   return (
     <div>
-      {!open ? (
+      {!open || excludeState?.ok ? (
         <button type="button" onClick={() => setOpen(true)} className="text-xs underline" style={{ color: 'var(--ink-3)' }}>Écarter ce devis</button>
       ) : (
         <form action={exclude} className="grid gap-2" style={{ minWidth: 240 }}>
@@ -84,7 +86,7 @@ export function QuoteExclusion({ requestId, quoteId, excluded }: { requestId: st
           </div>
         </form>
       )}
-      <Feedback state={excludeState} />
+      {excludeState && !excludeState.ok ? <Feedback state={excludeState} /> : feedback}
     </div>
   )
 }
