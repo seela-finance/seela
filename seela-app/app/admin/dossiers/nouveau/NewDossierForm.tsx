@@ -1,5 +1,6 @@
 'use client'
 
+import Spinner from '@/components/admin/Spinner'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -217,7 +218,7 @@ export default function NewDossierForm({ team, me, prefill = null }: { team: { i
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium truncate" style={{ color: 'var(--ink)' }}>{devis.name}</p>
-              {reading.state === 'reading' && <p role="status" className="text-xs mt-0.5" style={{ color: 'var(--ink-3)' }}>Claude lit le document (environ 20 secondes). Vous pouvez remplir le contact en attendant.</p>}
+              {reading.state === 'reading' && <p role="status" aria-busy="true" className="text-xs mt-0.5 flex items-center gap-1.5" style={{ color: 'var(--ink-3)' }}><Spinner />Claude lit le document (environ 20 secondes). Vous pouvez remplir le contact en attendant.</p>}
               {read && (
                 <p className="text-xs mt-0.5" style={{ color: 'var(--ink-3)' }} data-testid="devis-lu">
                   {[read.documentKind === 'facture' ? 'Facture' : 'Devis', read.meta.document_number ? `n° ${read.meta.document_number}` : null, read.meta.document_date ? `du ${frDate(read.meta.document_date)}` : null].filter(Boolean).join(' ')}

@@ -143,16 +143,32 @@ test('dossier assisté : créé par l’équipe, complété par le client, trans
       await expect(client.getByRole('button', { name: 'Donner mon accord' })).toHaveCount(0)
     })
 
+    await test.step('l’équipe dépose les pièces du profil que le client lui a déjà envoyées', async () => {
+      await admin.reload()
+      // Sur la ligne de la pièce : la liasse attendue et la situation demandée pour ce montant
+      await admin.getByLabel(/^Déposer pour le client : .*[Ll]iasse/).first().setInputFiles({ name: 'liasse.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByText(/[Ll]iasse fiscale \d{4} : déposée et validée\./)).toBeVisible({ timeout: 60_000 })
+      await admin.reload()
+      await admin.getByLabel(/^Déposer pour le client : Situation/).setInputFiles({ name: 'situation.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByText('Situation comptable intermédiaire : déposée et validée.')).toBeVisible({ timeout: 60_000 })
+      // Hors des lignes : « Déposer une pièce reçue » (ici le Kbis, qui répond aussi à la demande de l'équipe)
+      await admin.reload()
+      await admin.getByRole('button', { name: '+ Déposer une pièce reçue' }).click()
+      const form = admin.getByTestId('deposer-piece-recue')
+      await form.getByRole('combobox', { name: 'Pièce' }).selectOption('kbis')
+      await shot(admin, '43b-admin-piece-recue')
+      await form.getByLabel('Fichier de la pièce reçue').setInputFiles({ name: 'kbis.pdf', mimeType: 'application/pdf', buffer: PDF })
+      await expect(admin.getByText('Extrait Kbis : déposée et validée.')).toBeVisible({ timeout: 60_000 })
+
+      const { data } = await db.from('company_documents').select('kind, status, period_end, uploaded_by, request_piece_id').eq('company_id', companyId).in('kind', ['liasse', 'situation', 'kbis'])
+      expect((data ?? []).map(d => d.kind).sort()).toEqual(['kbis', 'liasse', 'situation'])
+      for (const d of data ?? []) expect(d).toMatchObject({ status: 'validee', uploaded_by: run.users.admin.id, request_piece_id: null })
+      expect(data!.find(d => d.kind === 'liasse')!.period_end).toBe(`${latestLiasseYear()}-12-31`)
+      const { data: events } = await db.from('admin_events').select('action').eq('request_id', requestId).eq('action', 'Pièce déposée par l’équipe')
+      expect((events ?? []).length).toBeGreaterThanOrEqual(3)
+    })
+
     await test.step('l’équipe valide la dernière pièce : le dossier est complet et transmis', async () => {
-      // Pièces du profil déjà validées (couvertes par le parcours « Mon profil ») : il ne reste que le plan
-      const now = new Date().toISOString()
-      for (const [kind, period] of [['liasse', `${latestLiasseYear()}-12-31`], ['situation', null], ['kbis', null]] as const) {
-        const { error: e } = await db.from('company_documents').insert({
-          company_id: companyId, kind, status: 'validee', path: `companies/${companyId}/pieces/seed-${kind}.pdf`, period_end: period,
-          file_name: `${kind}.pdf`, mime_type: 'application/pdf', size_bytes: 1, uploaded_by: run.users.admin.id, reviewed_by: run.users.admin.id, reviewed_at: now,
-        })
-        if (e) throw new Error(`Pièce ${kind} : ${e.message}`)
-      }
       await admin.reload()
       await expect(admin.getByTestId('progression-dossier')).toHaveText('4 / 5')
       const row = admin.locator('li').filter({ hasText: 'Plan de financement' }).filter({ has: admin.getByRole('button', { name: 'Valider' }) })

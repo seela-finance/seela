@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import {
   isAcceptedPiecePath, isYoungCompany, missingForTransmission, pieceFolder, pieceChecklist, pieceLabels, pieceNotice, pieceProgress, piecesToDo,
-  bonusSlots, latestLiasseYear, pieceValidUntil, requiredPieces, requiredSlots, sensitiveDocsToPurge, type PieceDoc,
+  bonusSlots, latestLiasseYear, pieceValidUntil, requiredPieces, requiredSlots, sensitiveDocsToPurge, teamProfilePiece, TEAM_PROFILE_KINDS, type PieceDoc,
 } from '../../lib/pieces'
 
 const NOV = new Date('2026-11-24T10:00:00Z')
@@ -103,4 +103,22 @@ test('une nouvelle pièce se range sous la société ; les anciens dépôts pers
   expect(isAcceptedPiecePath('u2/pieces/kbis.pdf', owner)).toBe(false)
   expect(isAcceptedPiecePath('companies/c1/pieces/../../c2/pieces/a.pdf', owner)).toBe(false)
   expect(isAcceptedPiecePath(null, owner)).toBe(false)
+})
+
+test('pièce du profil déposée par l’équipe : seulement les pièces du profil, une liasse avec un exercice clos', () => {
+  expect(TEAM_PROFILE_KINDS).toEqual(['kbis', 'liasse', 'situation', 'statuts', 'previsionnel', 'releves'])
+  expect(teamProfilePiece('situation', null, NOV)).toEqual({ kind: 'situation', year: null, periodEnd: null })
+  // L'exercice ne sert qu'à la liasse
+  expect(teamProfilePiece('previsionnel', 2024, NOV)).toEqual({ kind: 'previsionnel', year: null, periodEnd: null })
+  expect(teamProfilePiece('liasse', 2025, NOV)).toEqual({ kind: 'liasse', year: 2025, periodEnd: '2025-12-31' })
+  expect(teamProfilePiece('liasse', '2024', NOV)).toEqual({ kind: 'liasse', year: 2024, periodEnd: '2024-12-31' })
+  // Exercice en cours, absent ou farfelu : refusé
+  expect(teamProfilePiece('liasse', 2026, NOV)).toBeNull()
+  expect(teamProfilePiece('liasse', null, NOV)).toBeNull()
+  expect(teamProfilePiece('liasse', 1890, NOV)).toBeNull()
+  // Pièces du contrat ou propres à un dossier : jamais par ce chemin
+  expect(teamProfilePiece('rib', null, NOV)).toBeNull()
+  expect(teamProfilePiece('identite', null, NOV)).toBeNull()
+  expect(teamProfilePiece('devis', null, NOV)).toBeNull()
+  expect(teamProfilePiece('inconnue', null, NOV)).toBeNull()
 })
