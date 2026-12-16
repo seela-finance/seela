@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { addMemberAction, changeRoleAction, removeMemberAction, type TeamActionState } from '@/app/admin/equipe/actions'
+import { addMemberAction, changeRoleAction, setContactEmailAction, removeMemberAction, type TeamActionState } from '@/app/admin/equipe/actions'
 import { ADMIN_ROLES, ROLE_DESCRIPTION, ROLE_LABEL, type AdminRole } from '@/lib/admin-roles'
 
 function Feedback({ state }: { state: TeamActionState }) {
@@ -65,5 +65,18 @@ export function MemberActions({ userId, name, role }: { userId: string; name: st
       </form>
       <Feedback state={roleState ?? removeState} />
     </div>
+  )
+}
+
+/** Email affiché aux financeurs (lien de partage) et en réponse des emails client. */
+export function ContactEmailForm({ userId, value, loginEmail }: { userId: string; value: string | null; loginEmail: string | null }) {
+  const [state, submit, saving] = useActionState(setContactEmailAction, null)
+  return (
+    <form action={submit} className="flex flex-wrap items-center gap-2 mt-2">
+      <input type="hidden" name="userId" value={userId} />
+      <input name="contactEmail" type="email" defaultValue={value ?? ''} placeholder={loginEmail ?? 'prenom@everlease.fr'} aria-label="Email de contact" className="ev-input" style={{ maxWidth: 260, height: 36 }} />
+      <button type="submit" disabled={saving} aria-busy={saving} className="ev-btn ev-btn--ghost ev-btn--sm">{saving ? 'Enregistrement…' : 'Enregistrer'}</button>
+      <Feedback state={state} />
+    </form>
   )
 }

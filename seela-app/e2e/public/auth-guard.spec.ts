@@ -64,3 +64,43 @@ test('nouveau mot de passe sans session : invite à redemander un lien', async (
   await expect(page.getByRole('alert').filter({ hasText: 'Ce lien n’est plus valable' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Demander un nouveau lien' })).toHaveAttribute('href', '/auth/mot-de-passe-oublie')
 })
+
+test('lien de connexion : email requis, puis envoi simulé et confirmation', async ({ page }) => {
+  // Aucun email pendant les tests : l'appel à Supabase est simulé
+  const otpBodies: string[] = []
+  await page.route('**/auth/v1/otp**', (route) => {
+    otpBodies.push(route.request().postData() ?? '')
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+  })
+  await page.goto('/auth')
+  const sendLink = page.getByRole('button', { name: 'Recevoir un lien de connexion par email' })
+  await sendLink.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'Saisissez votre email' })).toBeVisible()
+  expect(otpBodies).toHaveLength(0)
+
+  await page.locator('input[type="email"]').fill('e2e@example.com')
+  await sendLink.click()
+  await expect(page.getByRole('status').filter({ hasText: 'Un lien de connexion a été envoyé à e2e@example.com' })).toBeVisible()
+  expect(otpBodies).toHaveLength(1)
+  expect(otpBodies[0]).toContain('e2e@example.com')
+})
+
+test('Google : départ vers Supabase avec retour sur /auth/callback', async ({ page }) => {
+  let authorizeUrl = ''
+  await page.route('**/auth/v1/authorize**', (route) => {
+    authorizeUrl = route.request().url()
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<p>Google simulé</p>' })
+  })
+  await page.goto('/auth')
+  await page.getByRole('button', { name: 'Continuer avec Google' }).click()
+  await expect(page.getByText('Google simulé')).toBeVisible()
+  const url = new URL(authorizeUrl)
+  expect(url.searchParams.get('provider')).toBe('google')
+  expect(url.searchParams.get('redirect_to')).toMatch(/\/auth\/callback\?via=google$/)
+})
+
+test('Google annulé : retour sur /auth avec un message clair', async ({ page }) => {
+  await page.goto('/auth/callback?via=google&error=access_denied')
+  await expect(page).toHaveURL(/\/auth\?error=oauth_error$/)
+  await expect(page.getByRole('alert').filter({ hasText: 'Google n’a pas abouti' })).toBeVisible()
+})

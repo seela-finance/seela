@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { can } from '../../lib/admin-roles'
-import { TeamError, addMember, changeRole, removeMember, type Account, type TeamMember, type TeamStore } from '../../lib/admin-team'
+import { TeamError, addMember, changeRole, parseContactEmail, removeMember, type Account, type TeamMember, type TeamStore } from '../../lib/admin-team'
 
 test('droits par rôle : le commercial consulte et note, rien d’autre', () => {
   for (const c of ['view', 'add_notes', 'decide_requests', 'manage_leasers', 'manage_team'] as const) expect(can('admin', c)).toBe(true)
@@ -79,4 +79,12 @@ test('retirer un membre : jamais soi-même, jamais le dernier admin', async () =
   expect(state.map(m => m.userId)).toEqual(['u-louis'])
   const solo = makeStore([LOUIS, lorenzo])
   await expect(removeMember(solo.store, 'u-lorenzo', 'u-louis')).rejects.toThrow(/au moins un admin/)
+})
+
+test('email de contact : vide pour revenir à l’email de connexion, sinon une adresse valide', () => {
+  expect(parseContactEmail('  Louis@Everlease.fr ')).toBe('louis@everlease.fr')
+  expect(parseContactEmail('')).toBeNull()
+  expect(parseContactEmail(null)).toBeNull()
+  expect(parseContactEmail('louis@')).toBeInstanceOf(Error)
+  expect(parseContactEmail('a b@everlease.fr')).toBeInstanceOf(Error)
 })

@@ -2,11 +2,12 @@ import 'server-only'
 // Lot 5 « Transmission » : lecture et écriture en base (service role). Règles : lib/transmission.ts.
 import { createHmac } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { adminContact } from '@/lib/admin-contact'
 import { documentPath } from '@/lib/documents'
 import type { PieceDoc } from '@/lib/pieces'
 import { RS } from '@/lib/status'
 import {
-  LINK_DAYS, readShareToken, shareToken, sharedDocs,
+  LINK_DAYS, leaserSafeReading, readShareToken, shareToken, sharedDocs,
   type ShareEvent, type ShareLinkRow, type SharedDoc, type SharedDocs, type SubmissionRow,
 } from '@/lib/transmission'
 
@@ -170,27 +171,32 @@ export async function loadShareContext(db: SupabaseClient, token: string, now = 
 }
 
 async function loadAnalysis(db: SupabaseClient, requestId: string): Promise<ShareContext['analysis']> {
-  const { data } = await db.from('credit_analyses').select('avis, analysis').eq('request_id', requestId).order('created_at', { ascending: false }).limit(1)
+  const [{ data }, { data: leasers }] = await Promise.all([
+    db.from('credit_analyses').select('avis, analysis').eq('request_id', requestId).order('created_at', { ascending: false }).limit(1),
+    db.from('leasers').select('name'),
+  ])
   const row = (data ?? [])[0] as { avis: string; analysis: { synthese?: string; points_forts?: string[]; points_vigilance?: string[] } } | undefined
   if (!row?.analysis?.synthese) return null
-  // Seulement ces trois champs : jamais le placement (financeur recommandé), les questions ni les pièces à demander
+  // Seulement ces trois champs, sans l'avis : jamais le placement, les questions, les pièces à demander,
+  // ni une phrase qui nomme un financeur, une offre ou un taux
+  const safe = leaserSafeReading({
+    synthese: row.analysis.synthese,
+    points_forts: row.analysis.points_forts ?? [],
+    points_vigilance: row.analysis.points_vigilance ?? [],
+  }, ((leasers ?? []) as { name: string }[]).map(l => l.name))
+  if (!safe.synthese) return null
   return {
     avis: row.avis,
-    synthese: row.analysis.synthese,
-    points_forts: (row.analysis.points_forts ?? []).slice(0, 6),
-    points_vigilance: (row.analysis.points_vigilance ?? []).slice(0, 6),
+    synthese: safe.synthese,
+    points_forts: safe.points_forts.slice(0, 6),
+    points_vigilance: safe.points_vigilance.slice(0, 6),
   }
 }
 
 async function loadContact(db: SupabaseClient, userId: string | null): Promise<ShareContext['contact']> {
   if (!userId) return null
-  const [{ data: admin }, { data: user }] = await Promise.all([
-    db.from('admins').select('name').eq('user_id', userId).maybeSingle(),
-    db.auth.admin.getUserById(userId),
-  ])
-  const name = (admin as { name?: string } | null)?.name
-  if (!name) return null
-  return { name, email: user?.user?.email ?? null }
+  const { name, email } = await adminContact(db, userId)
+  return name ? { name, email } : null
 }
 
 /** Le devis du parcours en ligne (document de la demande) porte cet identifiant. */
