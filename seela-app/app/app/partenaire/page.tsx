@@ -3,10 +3,9 @@ import { redirect } from 'next/navigation'
 import TopActions from '@/components/TopActions'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { loadPartnerContext, loadPartnerRequests } from '@/lib/partner-store'
+import { loadPartnerContext, loadPartnerDrafts, loadPartnerRequests } from '@/lib/partner-store'
 import { partnerLine, type PartnerLine } from '@/lib/partner-workflow'
 import { requestLabel } from '@/lib/request-label'
-import ResendInvitation from './ResendInvitation'
 
 const EUR = (n: number | null) =>
   n == null ? '—' : new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n)
@@ -15,7 +14,7 @@ const DATE = (s: string) => new Date(s).toLocaleDateString('fr-FR', { day: '2-di
 function tagClass(line: PartnerLine) {
   if (line.statusLabel === 'Contrat actif') return 'ev-tag ev-tag--ok'
   if (line.statusLabel === 'Refusé') return 'ev-tag ev-tag--danger'
-  if (line.awaitingClient) return 'ev-tag ev-tag--accent'
+  if (line.stage === 'client' || line.stage === 'offre') return 'ev-tag ev-tag--accent'
   return 'ev-tag'
 }
 
@@ -30,7 +29,8 @@ export default async function PartenairePage({ searchParams }: { searchParams: P
   const partner = await loadPartnerContext(db, user.id)
   if (!partner?.partnerEnabled) redirect('/app/dashboard')
 
-  const lines = (await loadPartnerRequests(db, partner.companyId)).map(partnerLine)
+  const [rows, drafts] = await Promise.all([loadPartnerRequests(db, partner.companyId), loadPartnerDrafts(db, user.id)])
+  const lines = rows.map(partnerLine)
   const { envoye } = await searchParams
   const sent = envoye ? lines.find(l => l.id === envoye) : null
   const active = lines.filter(l => l.statusLabel === 'Contrat actif')
@@ -51,12 +51,15 @@ export default async function PartenairePage({ searchParams }: { searchParams: P
               {lines.length} dossier{lines.length !== 1 ? 's' : ''} · {active.length} contrat{active.length !== 1 ? 's' : ''} actif{active.length !== 1 ? 's' : ''}
             </p>
           </div>
-          <Link href="/app/nouveau" className="ev-btn ev-btn--primary">Nouveau dossier client</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/app/partenaire/demande" className="ev-btn ev-btn--ghost">Demande rapide</Link>
+            <Link href="/app/nouveau" className="ev-btn ev-btn--primary">Déposer un devis</Link>
+          </div>
         </div>
 
         {sent && (
           <div role="status" className="ev-alert ev-alert--ok text-sm mb-6">
-            Dossier envoyé à {sent.clientName} : votre client a reçu un lien par email pour consulter ses offres et choisir la sienne.
+            Dossier de {sent.clientName} transmis à everlease : notre équipe le vérifie, puis invite votre client quand il manque un élément ou qu’une offre est prête. Vous suivez l’avancement ici.
           </div>
         )}
 
@@ -64,14 +67,17 @@ export default async function PartenairePage({ searchParams }: { searchParams: P
           <div className="ev-card ev-card--dashed text-center py-16 px-6">
             <p className="text-sm font-medium mb-1" style={{ color: 'var(--ink)' }}>Aucun dossier pour l’instant</p>
             <p className="text-xs mb-5" style={{ color: 'var(--ink-3)' }}>
-              Déposez le devis d’un client : everlease calcule les loyers et lui envoie son dossier à confirmer.
+              Déposez le devis d’un client, ou faites une demande rapide avec son SIREN et le montant : notre équipe vérifie le dossier puis contacte votre client.
             </p>
-            <Link href="/app/nouveau" className="ev-btn ev-btn--primary">Monter un premier dossier</Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/app/partenaire/demande" className="ev-btn ev-btn--ghost">Demande rapide</Link>
+              <Link href="/app/nouveau" className="ev-btn ev-btn--primary">Déposer un devis</Link>
+            </div>
           </div>
         ) : (
           <div className="ev-card divide-y divide-[var(--line)]">
             {lines.map(line => (
-              <div key={line.id} className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+              <Link key={line.id} href={`/app/partenaire/${line.id}`} className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 transition-colors hover:bg-[var(--raised)]">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate" style={{ color: 'var(--ink)' }}>{line.clientName}</p>
                   <p className="ev-mono text-xs mt-0.5" style={{ color: 'var(--ink-3)' }}>
@@ -97,11 +103,24 @@ export default async function PartenairePage({ searchParams }: { searchParams: P
                 </div>
                 <div className="sm:w-56 flex flex-col items-start gap-1.5">
                   <span className={tagClass(line)}><span className="ev-tag__dot" />{line.statusLabel}</span>
-                  {line.awaitingClient && <ResendInvitation requestId={line.id} />}
                   {line.openRequests && <p className="text-xs" style={{ color: 'var(--ink-3)' }}>Demande du client : {line.openRequests}</p>}
                 </div>
-              </div>
+              </Link>
             ))}
+          </div>
+        )}
+
+        {drafts.length > 0 && (
+          <div className="mt-8">
+            <p className="ev-kicker mb-2">Devis en cours de saisie</p>
+            <div className="ev-card divide-y divide-[var(--line)]">
+              {drafts.map(d => (
+                <Link key={d.id} href={`/app/nouveau?request=${d.id}`} className="px-4 sm:px-5 py-3 flex items-center justify-between gap-4 text-sm transition-colors hover:bg-[var(--raised)]">
+                  <span style={{ color: 'var(--ink)' }}>{d.supplier_name ?? 'Devis déposé'} <span className="ev-mono text-xs" style={{ color: 'var(--ink-3)' }}>· {DATE(d.created_at)}</span></span>
+                  <span className="text-xs font-medium" style={{ color: 'var(--accent)' }}>Reprendre</span>
+                </Link>
+              ))}
+            </div>
           </div>
         )}
 

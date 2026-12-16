@@ -124,14 +124,15 @@ async function isProvisionalCompany(db: SupabaseClient, companyId: string, userI
 }
 
 export const PARTNER_REQUEST_COLUMNS =
-  'id, status, total_amount, duration_months, created_at, client_joined_at, contract_start_date, company_id, companies ( name, creation_year ), offers ( monthly_payment, duration_months, status, selected )'
+  'id, status, total_amount, duration_months, created_at, client_joined_at, contract_start_date, assisted_at, invited_at, company_id, companies ( name, creation_year ), offers ( monthly_payment, duration_months, status, selected )'
 
 /** Dossiers apportés par la société partenaire, du plus récent au plus ancien. */
 export async function loadPartnerRequests(db: SupabaseClient, partnerCompanyId: string): Promise<PartnerRequestRow[]> {
   const { data, error } = await db.from('financing_requests')
     .select(PARTNER_REQUEST_COLUMNS)
     .eq('partner_company_id', partnerCompanyId)
-    .neq('status', 'draft')
+    // Brouillons : seulement ceux envoyés à notre équipe (en préparation), pas les dossiers en cours de saisie
+    .or('status.neq.draft,assisted_at.not.is.null')
     .order('created_at', { ascending: false })
   if (error) throw new Error(`Dossiers partenaire : lecture impossible (${error.message})`)
   const rows = (data ?? []) as unknown as (PartnerRequestRow & { company_id: string | null })[]
@@ -147,4 +148,33 @@ export async function loadPartnerRequests(db: SupabaseClient, partnerCompanyId: 
   const byRequest = await loadContractRequestsFor(db, rows.map(r => r.id))
   for (const r of rows) r.openRequests = partnerSummary(byRequest.get(r.id) ?? [])
   return rows
+}
+
+/** Dossiers que le partenaire a commencé à saisir (devis déposé, pas encore envoyé) : il peut les reprendre. */
+export async function loadPartnerDrafts(db: SupabaseClient, userId: string): Promise<{ id: string; created_at: string; supplier_name: string | null; total_amount: number | string | null }[]> {
+  const { data } = await db.from('financing_requests').select('id, created_at, supplier_name, total_amount')
+    .eq('user_id', userId).eq('status', 'draft').is('assisted_at', null).is('partner_company_id', null)
+    .order('created_at', { ascending: false }).limit(10)
+  return (data ?? []) as { id: string; created_at: string; supplier_name: string | null; total_amount: number | string | null }[]
+}
+
+export type PartnerRequestDetail = PartnerRequestRow & {
+  company_id: string | null
+  duration_months: number | null
+  supplier_name: string | null
+  document_type: string | null
+  notes: string | null
+  companies: { name: string | null; siren: string | null; creation_year?: number | null } | null
+  line_items: { description: string | null; quantity: number | string | null; total_price: number | string | null; selected: boolean | null }[] | null
+  offers: (NonNullable<PartnerRequestRow['offers']>[number] & { public_name: string | null })[] | null
+}
+
+/** Un dossier apporté par la société partenaire (null s'il n'est pas à elle) : avancement, besoin, loyer, pièces. */
+export async function loadPartnerRequest(db: SupabaseClient, partnerCompanyId: string, requestId: string): Promise<PartnerRequestDetail | null> {
+  const { data } = await db.from('financing_requests')
+    .select('id, status, total_amount, duration_months, created_at, client_joined_at, contract_start_date, assisted_at, invited_at, company_id, supplier_name, document_type, notes, companies ( name, siren, creation_year ), line_items ( description, quantity, total_price, selected ), offers ( public_name, monthly_payment, duration_months, status, selected )')
+    .eq('id', requestId).eq('partner_company_id', partnerCompanyId)
+    .or('status.neq.draft,assisted_at.not.is.null')
+    .maybeSingle()
+  return (data as unknown as PartnerRequestDetail | null) ?? null
 }

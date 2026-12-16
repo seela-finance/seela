@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { ClientActionError, confirmOffer, type ClientStore, type SubmitPayload } from '../../lib/client-workflow'
 import {
   acceptInvitation, contractEndDate, hashToken, invitationState, parseClientInput, parseStartDate, partnerLine,
-  resendInvitation, submitAsPartner, type Invitation, type PartnerContext, type PartnerRequestRow, type PartnerStore,
+  checkQuickRequest, parseAmount, parseQuickRequest, partnerStage, partnerTimeline, submitAsPartner, type Invitation, type PartnerContext, type PartnerRequestRow, type PartnerStore,
 } from '../../lib/partner-workflow'
 import { safeNext } from '../../lib/auth-redirect'
 
@@ -62,44 +62,58 @@ test.describe('saisie du client', () => {
 })
 
 test.describe('envoi par le partenaire', () => {
-  test('rattache au client avant le matching et crée une invitation de 30 jours, jeton jamais stocké en clair', async () => {
+  test('rattache le dossier à la société du client, sans aucune invitation : notre équipe vérifie d’abord', async () => {
     const { store, calls } = partnerStore()
-    const result = await submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, CLIENT, NOW)
+    const result = await submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, CLIENT)
     expect(result.status).toBe('submitted')
     if (result.status !== 'submitted') return
     expect(calls.attach[0]).toEqual(['r1', { company_id: 'co-c', partner_company_id: 'co-p', partner_contact_id: 'ct-p' }])
-    const inv = (calls.invite[0] as [Record<string, string>])[0]
-    expect(inv.email).toBe('dg@client.fr')
-    expect(inv.token_hash).toBe(hashToken(result.token))
-    expect(inv.token_hash).not.toBe(result.token)
-    expect(inv.expires_at).toBe('2026-12-18T10:00:00.000Z')
+    expect(result.clientCompanyId).toBe('co-c')
+    expect(calls.invite).toBeUndefined()
+    expect(calls.revoke).toBeUndefined()
   })
 
   test('une société non activée ne peut pas envoyer de dossier client', async () => {
     const { store } = partnerStore({ loadPartner: async () => ({ ...PARTNER, partnerEnabled: false }) })
-    await expect(submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, CLIENT, NOW)).rejects.toMatchObject({ status: 403 })
+    await expect(submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, CLIENT)).rejects.toMatchObject({ status: 403 })
   })
 
   test('le SIREN du partenaire lui-même est refusé', async () => {
     const { store } = partnerStore()
-    await expect(submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, { ...CLIENT, siren: '518981030' }, NOW))
+    await expect(submitAsPartner({ partner: store, client: clientStore() }, 'u-p', 'r1', PAYLOAD, { ...CLIENT, siren: '518981030' }))
       .rejects.toMatchObject({ status: 400 })
   })
 
   test('dossier déjà soumis : ni rattachement ni nouvelle invitation', async () => {
     const { store, calls } = partnerStore()
-    const result = await submitAsPartner({ partner: store, client: clientStore('submitted') }, 'u-p', 'r1', PAYLOAD, CLIENT, NOW)
+    const result = await submitAsPartner({ partner: store, client: clientStore('submitted') }, 'u-p', 'r1', PAYLOAD, CLIENT)
     expect(result.status).toBe('already')
     expect(calls.attach).toBeUndefined()
     expect(calls.invite).toBeUndefined()
   })
 
-  test('renvoi : seulement pour un dossier de sa société que le client n’a pas rejoint ; l’ancien lien est annulé', async () => {
-    const { store, calls } = partnerStore()
-    await resendInvitation(store, 'u-p', { id: 'r1', partner_company_id: 'co-p', client_joined_at: null }, 'new@client.fr', NOW)
-    expect(calls.revoke).toHaveLength(1)
-    await expect(resendInvitation(store, 'u-p', { id: 'r1', partner_company_id: 'co-autre', client_joined_at: null }, 'x@y.fr', NOW)).rejects.toMatchObject({ status: 404 })
-    await expect(resendInvitation(store, 'u-p', { id: 'r1', partner_company_id: 'co-p', client_joined_at: NOW.toISOString() }, 'x@y.fr', NOW)).rejects.toMatchObject({ status: 409 })
+})
+
+test.describe('demande rapide (SIREN et montant)', () => {
+  const RAW = { client: { siren: '123 456 789', email: 'DG@client.fr' }, amount: '25 000,50', durationMonths: 48, assetLabel: ' Four mixte ', notes: '' }
+
+  test('saisie lue et normalisée', () => {
+    expect(parseQuickRequest(RAW)).toMatchObject({ siren: '123456789', email: 'dg@client.fr', amount: 25000.5, durationMonths: 48, assetLabel: 'Four mixte', notes: null })
+  })
+
+  test('montant, durée et matériel contrôlés', () => {
+    expect(() => parseAmount('500')).toThrow(ClientActionError)
+    expect(() => parseAmount('20000000')).toThrow(ClientActionError)
+    expect(parseAmount(12500)).toBe(12500)
+    expect(() => parseQuickRequest({ ...RAW, durationMonths: 30 })).toThrow(ClientActionError)
+    expect(() => parseQuickRequest({ ...RAW, assetLabel: '  ' })).toThrow(ClientActionError)
+  })
+
+  test('partenaire activé seulement, et jamais son propre SIREN', async () => {
+    const input = parseQuickRequest(RAW)
+    await expect(checkQuickRequest(partnerStore().store, 'u-p', input)).resolves.toMatchObject({ companyId: 'co-p' })
+    await expect(checkQuickRequest(partnerStore({ loadPartner: async () => ({ ...PARTNER, partnerEnabled: false }) }).store, 'u-p', input)).rejects.toMatchObject({ status: 403 })
+    await expect(checkQuickRequest(partnerStore().store, 'u-p', { ...input, siren: '518981030' })).rejects.toMatchObject({ status: 400 })
   })
 })
 
@@ -168,6 +182,23 @@ test.describe('suivi du partenaire', () => {
       { monthly_payment: '2990', duration_months: 48, status: 'refused', selected: false },
     ],
     ...over,
+  })
+
+  test('dossier envoyé à notre équipe : « En cours d’analyse », puis « En attente du client » une fois invité', () => {
+    const draft = row({ status: 'draft', assisted_at: '2026-12-16T10:00:00Z', invited_at: null, offers: [] })
+    expect(partnerLine(draft)).toMatchObject({ statusLabel: 'En cours d’analyse', stage: 'analyse', awaitingClient: false, monthly: null })
+    expect(partnerLine({ ...draft, invited_at: '2026-12-16T12:00:00Z' })).toMatchObject({ statusLabel: 'En attente du client', stage: 'client' })
+    // Complet : l'équipe étudie les offres
+    expect(partnerStage({ status: 'submitted', assisted_at: 'x', invited_at: 'x', client_joined_at: 'x' }).label).toBe('En cours d’analyse')
+    expect(partnerStage({ status: 'offers_available', assisted_at: 'x', invited_at: 'x', client_joined_at: 'x' }).label).toBe('Offre à valider par le client')
+    expect(partnerStage({ status: 'seela_validated', client_joined_at: 'x' }).label).toBe('Transmis au financeur')
+  })
+
+  test('frise : étapes faites, en cours et à venir', () => {
+    expect(partnerTimeline('analyse').map(s => s.state)).toEqual(['current', 'todo', 'todo', 'todo', 'todo'])
+    expect(partnerTimeline('offre').map(s => s.state)).toEqual(['done', 'done', 'current', 'todo', 'todo'])
+    expect(partnerTimeline('actif').every(s => s.state === 'done')).toBe(true)
+    expect(partnerTimeline('refuse')[0]).toEqual({ label: 'Dossier refusé', state: 'current' })
   })
 
   test('avant le client : meilleure offre indicative non refusée, « En attente du client »', () => {

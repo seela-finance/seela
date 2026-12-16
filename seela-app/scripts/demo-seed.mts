@@ -91,6 +91,8 @@ async function createRequest(r: {
   supplier: string; asset: string; lines: Line[]; months: number; notes?: string
   partnerCompanyId?: string; partnerContactId?: string; clientJoined?: boolean; contractStart?: string
   invitedEmail?: string; invitedName?: string; offers?: OfferSeed[]
+  /** Dossier distributeur arrivé chez l'équipe, pas encore vérifié : client noté, rien ne lui est parti */
+  preparing?: boolean
 }) {
   const total = r.lines.reduce((s, l) => s + l.quantity * l.unit_price, 0)
   const req = must(await db.from('financing_requests').insert({
@@ -100,7 +102,8 @@ async function createRequest(r: {
     asset_label: r.asset, notes: r.notes ?? null,
     partner_company_id: r.partnerCompanyId ?? null, partner_contact_id: r.partnerContactId ?? null,
     client_joined_at: r.clientJoined ? daysAgo(r.ageDays - 1) : null, contract_start_date: r.contractStart ?? null,
-    invited_email: r.invitedEmail ?? null, invited_name: r.invitedName ?? null, invited_at: r.invitedEmail ? daysAgo(r.ageDays) : null,
+    invited_email: r.invitedEmail ?? null, invited_name: r.invitedName ?? null, invited_at: r.invitedEmail && !r.preparing ? daysAgo(r.ageDays) : null,
+    assisted_at: r.preparing ? daysAgo(r.ageDays) : null, situations: r.preparing ? [] : null,
     created_at: daysAgo(r.ageDays), updated_at: daysAgo(Math.max(0, r.ageDays - 2)),
   }).select('id').single(), `Dossier ${r.asset}`) as { id: string }
 
@@ -116,7 +119,7 @@ async function createRequest(r: {
       recommended: o.recommended ?? false, source: 'manual', created_at: daysAgo(Math.max(0, r.ageDays - 1)),
     }).select('id'), `Offre ${r.asset}`)
   }
-  if (r.invitedEmail) {
+  if (r.invitedEmail && !r.preparing) {
     must(await db.from('request_invitations').insert({
       request_id: req.id, email: r.invitedEmail, created_by: r.createdBy,
       token_hash: createHash('sha256').update(randomBytes(32)).digest('hex'), // lien perdu : « Renvoyer l'invitation » en crée un neuf
@@ -134,7 +137,7 @@ for (const a of Object.values(accounts)) ids[a.role] = await ensureAccount(a)
 const admin = accounts.admin
 must(await db.from('admins').upsert({ user_id: ids.admin.userId, name: admin.adminName, role: admin.adminRole }, { onConflict: 'user_id' }).select('user_id'), 'Accès admin')
 
-// Société du client que le distributeur « apporte » sans compte (invitation en attente)
+// Société du client que le distributeur « apporte » sans compte (dossier en cours d'analyse chez l'équipe)
 const prospect = accounts.distributeur.prospect!
 const prospectCompany = { id: await saveCompany(prospect.siren, {
   name: prospect.name, siren: prospect.siren, creation_year: prospect.creationYear, naf_code: prospect.naf,
@@ -172,7 +175,7 @@ await createRequest({
   lines: [{ description: 'Caisse enregistreuse tactile et imprimante', quantity: 1, unit_price: 2_350, family: 'informatique', type: 'encaissement' }],
 })
 
-// Distributeur : un dossier rejoint par son client (offres), un dossier en attente du client invité
+// Distributeur : un dossier rejoint par son client (offres), un dossier arrivé chez l'équipe, à vérifier puis à inviter
 await createRequest({
   userId: ids.client.userId, companyId: ids.client.companyId!, createdBy: ids.distributeur.contactId, status: 'offers_available', ageDays: 9,
   supplier: accounts.distributeur.company!.name, asset: 'Laminoir et chambre de pousse', months: 60, clientJoined: true, ...partner,
@@ -183,9 +186,9 @@ await createRequest({
   offers: [{ publicName: 'Financeur C · Loueur indépendant', monthly: 468, months: 60, recommended: true }],
 })
 await createRequest({
-  userId: null, companyId: prospectCompany.id, createdBy: ids.distributeur.contactId, status: 'submitted', ageDays: 2,
+  userId: null, companyId: prospectCompany.id, createdBy: ids.distributeur.contactId, status: 'draft', ageDays: 2,
   supplier: accounts.distributeur.company!.name, asset: 'Cuisine centrale', months: 48, ...partner,
-  invitedEmail: prospect.email, invitedName: prospect.contactName,
+  invitedEmail: prospect.email, invitedName: prospect.contactName, preparing: true,
   lines: [
     { description: 'Fourneau 6 feux et four mixte 10 niveaux', quantity: 1, unit_price: 21_400, family: 'chr', type: 'cuisine-pro' },
     { description: 'Cellule de refroidissement rapide', quantity: 1, unit_price: 8_700, family: 'chr', type: 'froid-conservation' },
