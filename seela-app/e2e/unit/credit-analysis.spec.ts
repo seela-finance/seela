@@ -180,3 +180,25 @@ test('récapitulatif : sujet, compteurs par avis, dossiers sans analyse signalé
   expect(html).toContain('https://everlease.fr/admin/dossiers/b')
   expect(html).toContain('1 dossier sans analyse')
 })
+
+test('indicateurs : les comptes déposés priment sur le registre, un CA publié à 0 n’est pas une activité nulle (dossier du 15/12)', () => {
+  const zero = registry({ finances: [{ year: '2024', revenue: 0, netResult: 284 }] })
+  // Sans comptes déposés : le CA à 0 est ignoré et signalé, le résultat publié reste
+  const bare = computeIndicators(dossier({ registry: { status: 'ok', company: zero } }), NOW)
+  expect(bare.revenueSource).toBe('déclaré')
+  expect(bare.flags.map(f => f.code)).toContain('ca_registre_zero')
+  // Avec la liasse 2025 et une situation plus ancienne : la liasse la plus récente sert
+  const ind = computeIndicators(dossier({
+    registry: { status: 'ok', company: zero },
+    financialPieces: [
+      { kind: 'situation', status: 'validee', periodEnd: '2025-06-30', revenue: 200000, netResult: 5000 },
+      { kind: 'liasse', status: 'validee', periodEnd: '2025-12-31', revenue: 420000, netResult: 18000 },
+      { kind: 'liasse', status: 'refusee', periodEnd: '2026-06-30', revenue: 1, netResult: 1 },
+    ],
+  }), NOW)
+  expect(ind.revenue).toBe(420000)
+  expect(ind.revenueSource).toBe('liasse déposée')
+  expect(ind.netResult).toBe(18000)
+  expect(ind.revenueYear).toBe('2025')
+  expect(ind.flags.map(f => f.code)).not.toContain('ca_registre_zero')
+})

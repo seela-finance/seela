@@ -25,6 +25,7 @@ import {
   type CreditAnalysis,
   type CreditDossier,
   type CreditIndicators,
+  type FinancialPiece,
   type Recap,
   type RecapItem,
   type RegistryLookup,
@@ -88,7 +89,7 @@ export async function loadCreditDossier(db: SupabaseClient, requestId: string): 
     offers: CreditDossier['offers']
   }
 
-  const [history, registry, supplierRegistry, leaserVerdicts] = await Promise.all([
+  const [history, registry, supplierRegistry, leaserVerdicts, financialPieces] = await Promise.all([
     r.company_id
       ? db.from('financing_requests').select('id, status, total_amount, created_at').eq('company_id', r.company_id).neq('id', requestId).order('created_at')
       : Promise.resolve({ data: [] as CreditDossier['history'] }),
@@ -96,6 +97,7 @@ export async function loadCreditDossier(db: SupabaseClient, requestId: string): 
     fetchRegistry(sirenOf(r.supplier_siren)),
     // Le diagnostic des financeurs est un confort : sa panne n'empêche pas l'analyse
     diagnoseMatching(db, requestId).catch(err => { console.error('[credit-analyst] diagnostic', err); return [] }),
+    r.company_id ? loadFinancialPieces(db, r.company_id) : Promise.resolve([]),
   ])
 
   return {
@@ -108,7 +110,21 @@ export async function loadCreditDossier(db: SupabaseClient, requestId: string): 
     registry: lookup(r.companies?.siren, registry),
     supplierRegistry: lookup(sirenOf(r.supplier_siren), supplierRegistry),
     leaserVerdicts,
+    financialPieces,
   }
+}
+
+/** Liasses et situations déposées par la société, avec les montants lus par Claude au dépôt (ai_check). Jamais bloquant. */
+async function loadFinancialPieces(db: SupabaseClient, companyId: string): Promise<FinancialPiece[]> {
+  const { data, error } = await db.from('company_documents').select('kind, status, period_end, ai_check')
+    .eq('company_id', companyId).in('kind', ['liasse', 'situation']).is('deleted_at', null)
+  if (error) { console.error('[credit-analyst] pièces', error.message); return [] }
+  return ((data ?? []) as { kind: 'liasse' | 'situation'; status: string; period_end: string | null; ai_check: { revenue?: unknown; net_result?: unknown } | null }[])
+    .map(p => ({
+      kind: p.kind, status: p.status, periodEnd: p.period_end,
+      revenue: typeof p.ai_check?.revenue === 'number' ? p.ai_check.revenue : null,
+      netResult: typeof p.ai_check?.net_result === 'number' ? p.ai_check.net_result : null,
+    }))
 }
 
 /** Appel au modèle ; lève une CreditAnalysisError lisible en cas de refus, de troncature ou de réponse inexploitable. */
