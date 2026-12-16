@@ -100,7 +100,12 @@ export type CreditDossier = {
   supplierRegistry: RegistryLookup
   /** Réponse de chaque leaser actif avec les barèmes actuels (liste vide de raisons = éligible) */
   leaserVerdicts: LeaserVerdict[]
+  /** Liasses et situations déposées (non refusées), avec les montants lus par Claude au dépôt */
+  financialPieces?: FinancialPiece[]
 }
+
+export type FinancialPiece = { kind: 'liasse' | 'situation'; status: string; periodEnd: string | null; revenue: number | null; netResult: number | null }
+type FinanceSource = 'liasse déposée' | 'situation déposée' | 'registre' | 'déclaré'
 
 // ── Indicateurs ──────────────────────────────────────────────────────
 
@@ -116,9 +121,9 @@ export type CreditIndicators = {
   annualRent: number | null
   revenue: number | null
   revenueYear: string | null
-  revenueSource: 'registre' | 'déclaré' | null
+  revenueSource: FinanceSource | null
   netResult: number | null
-  netResultSource: 'registre' | 'déclaré' | null
+  netResultSource: FinanceSource | null
   amountToRevenuePct: number | null
   annualRentToRevenuePct: number | null
   annualRentToResultPct: number | null
@@ -180,13 +185,30 @@ export function computeIndicators(d: CreditDossier, now: Date = new Date()): Cre
   const monthly = num(selected?.monthly_payment) ?? num(cheapest?.monthly_payment)
   const annualRent = monthly == null ? null : Math.round(monthly * (PERIODS_PER_YEAR[periodicite] ?? 12) * 100) / 100
 
-  // Finances : registre (publié) avant déclaré
+  // Finances : comptes déposés par le client (lus au dépôt) avant le registre, puis le déclaré.
+  // Une liasse prime sur une situation du même exercice ; la plus récente l'emporte.
   const registry = d.registry.company
-  const latest = registry?.finances.find(f => f.revenue != null || f.netResult != null) ?? null
-  const revenue = latest?.revenue ?? num(d.company?.revenue_declared)
-  const revenueSource = latest?.revenue != null ? 'registre' : num(d.company?.revenue_declared) != null ? 'déclaré' : null
-  const netResult = latest?.netResult ?? num(d.company?.result_declared)
-  const netResultSource = latest?.netResult != null ? 'registre' : num(d.company?.result_declared) != null ? 'déclaré' : null
+  const pieces = (d.financialPieces ?? [])
+    .filter(p => p.status !== 'refusee' && (p.revenue != null || p.netResult != null))
+    .sort((a, b) => (b.periodEnd ?? '').localeCompare(a.periodEnd ?? '') || Number(b.kind === 'liasse') - Number(a.kind === 'liasse'))
+  const piece = pieces[0] ?? null
+  const pieceSource: FinanceSource | null = piece ? (piece.kind === 'liasse' ? 'liasse déposée' : 'situation déposée') : null
+  // Un CA publié à 0 au registre signale le plus souvent des comptes non détaillés ou confidentiels, pas une activité nulle
+  const published = registry?.finances.find(f => (f.revenue != null && f.revenue > 0) || f.netResult != null) ?? null
+  const publishedRevenue = published?.revenue != null && published.revenue > 0 ? published.revenue : null
+  const pick = (fromPiece: number | null | undefined, fromRegistry: number | null | undefined, declared: number | null) =>
+    fromPiece != null ? { value: fromPiece, source: pieceSource }
+      : fromRegistry != null ? { value: fromRegistry, source: 'registre' as const }
+      : declared != null ? { value: declared, source: 'déclaré' as const }
+      : { value: null, source: null }
+  const rev = pick(piece?.revenue, publishedRevenue, num(d.company?.revenue_declared))
+  const res = pick(piece?.netResult, published?.netResult, num(d.company?.result_declared))
+  const revenue = rev.value
+  const revenueSource = rev.source
+  const netResult = res.value
+  const netResultSource = res.source
+  const latest = piece ? { year: piece.periodEnd?.slice(0, 4) ?? null } : published
+  const zeroPublished = !piece && registry?.finances.some(f => f.revenue === 0)
 
   const companyAgeYears = companyAge(registry?.createdOn ?? null, num(d.company?.creation_year), now)
   const headcount = registry?.headcount ?? d.company?.headcount_bracket ?? null
@@ -219,7 +241,8 @@ export function computeIndicators(d: CreditDossier, now: Date = new Date()): Cre
   else if (companyAgeYears != null && companyAgeYears < 2) flag('societe_moins_2_ans', 'Société de moins de 2 ans')
   else if (companyAgeYears == null) flag('anciennete_inconnue', 'Ancienneté de la société inconnue')
 
-  if (revenue == null) flag('ca_inconnu', 'Chiffre d’affaires inconnu (ni publié au registre, ni déclaré)')
+  if (revenue == null) flag('ca_inconnu', 'Chiffre d’affaires inconnu (ni comptes déposés, ni publié au registre, ni déclaré)')
+  if (zeroPublished) flag('ca_registre_zero', 'CA publié à 0 au registre : comptes non détaillés ou confidentiels, à confirmer par la liasse', 'info')
   const amountToRevenuePct = pct(amount, revenue)
   if (amountToRevenuePct != null && amountToRevenuePct > 50) flag('montant_ca_eleve', `Montant financé = ${frPct(amountToRevenuePct)} du CA`, 'danger')
   else if (amountToRevenuePct != null && amountToRevenuePct > 25) flag('montant_ca_notable', `Montant financé = ${frPct(amountToRevenuePct)} du CA`)
@@ -250,7 +273,7 @@ export function computeIndicators(d: CreditDossier, now: Date = new Date()): Cre
   if (refusedRequests > 0) flag('refus_precedent', `${refusedRequests} dossier${refusedRequests > 1 ? 's' : ''} précédent${refusedRequests > 1 ? 's' : ''} refusé${refusedRequests > 1 ? 's' : ''} chez everlease`)
   if (d.company?.seela_score != null && d.company.seela_score < 35) flag('score_faible', `Score everlease faible (${d.company.seela_score}/100)`)
   if (d.company && !d.company.kyc_completed) flag('kyc_incomplet', 'KYC non complété par le client', 'info')
-  if (d.company && !d.company.financial_docs_uploaded && revenueSource !== 'registre') flag('sans_bilan', 'Aucun document financier déposé', 'info')
+  if (d.company && !d.company.financial_docs_uploaded && !pieces.length && revenueSource !== 'registre') flag('sans_bilan', 'Aucun document financier déposé', 'info')
 
   return {
     amount, duration, financingType, periodicite, monthly, annualRent,
@@ -266,7 +289,7 @@ export function computeIndicators(d: CreditDossier, now: Date = new Date()): Cre
 export const CREDIT_ANALYST_SYSTEM = `Tu es l'analyste crédit senior d'everlease, courtier en financement locatif (leasing, LLD, lease-back) de matériel professionnel en France. Tu étudies chaque dossier entrant comme le ferait l'analyste d'un établissement financier avant d'accepter de le financer, puis tu conseilles l'équipe everlease sur le placement du dossier auprès des financeurs partenaires.
 
 Méthode, dans l'ordre :
-1. L'entreprise : solidité (chiffre d'affaires, résultat, ancienneté, forme juridique, effectif, secteur NAF), situation au registre, cohérence entre le déclaré et le registre.
+1. L'entreprise : solidité (chiffre d'affaires, résultat, ancienneté, forme juridique, effectif, secteur NAF), situation au registre, cohérence entre les comptes déposés, le registre et le déclaré.
 2. L'actif : nature, récupérabilité et valeur de revente, obsolescence, cohérence quantités et prix, part immatérielle ou de services, fournisseur (existence, lien éventuel avec le client).
 3. L'opération : montant rapporté à la taille de l'entreprise, loyer rapporté au chiffre d'affaires et au résultat, durée rapportée à la durée de vie du matériel, particularités du lease-back (facture déjà payée, date de la facture).
 4. Le dossier : remarques du client, historique chez everlease, réponse des financeurs partenaires avec les barèmes actuels.
@@ -274,6 +297,9 @@ Méthode, dans l'ordre :
 Règles :
 - Tu n'inventes rien : tu ne t'appuies que sur les données fournies. Une donnée absente est un point à compléter, jamais une hypothèse.
 - Les indicateurs chiffrés et les alertes sont déjà calculés : cite-les, ne les recalcule pas, ne les contredis pas.
+- Les comptes déposés par le client (liasses, situations, montants lus sur les pièces) priment sur le registre. Un chiffre d'affaires publié à 0 au registre ne prouve pas une activité nulle : ne l'écris jamais comme un fait, et s'il n'y a pas de comptes déposés, présente-le comme un point à confirmer.
+- Objectivité : présente le dossier tel qu'il est, forces et risques avec la même rigueur, sans dramatiser ni enjoliver. Un ratio n'a de sens que rapporté à des chiffres fiables : si le résultat ou le CA retenu est douteux, dis-le plutôt que d'en tirer une conclusion.
+- "synthese", "points_forts" et "points_vigilance" peuvent être montrés tels quels à un financeur partenaire : faits vérifiables seulement, ton neutre, jamais le nom d'un financeur, ni une offre, un loyer d'offre, un taux, l'avis, une recommandation de placement ou une consigne à l'équipe. Ces éléments-là vont dans "questions_client", "pieces_a_demander" et "placement".
 - Français sobre et précis, destiné à l'équipe everlease. Pas de formule de politesse, pas de titre.
 - Les questions au client et les pièces à demander sont concrètes et actionnables (une idée par élément, 3 à 6 éléments par liste, listes vides autorisées).
 - Avis : "favorable" (plaçable en l'état), "favorable_sous_reserve" (plaçable sous conditions ou après des compléments mineurs), "defavorable" (ne pas présenter aux financeurs), "a_completer" (impossible de se prononcer sans des pièces essentielles).
@@ -335,6 +361,10 @@ export function buildUserPrompt(d: CreditDossier, ind: CreditIndicators, now: Da
       resultat_declare: d.company.result_declared,
       kyc_complete: d.company.kyc_completed,
       documents_financiers_deposes: d.company.financial_docs_uploaded,
+      comptes_deposes: (d.financialPieces ?? []).filter(p => p.status !== 'refusee').map(p => ({
+        piece: p.kind === 'liasse' ? 'liasse fiscale' : 'situation comptable', fin_de_periode: p.periodEnd,
+        statut: p.status === 'validee' ? 'validée par l’équipe' : 'en vérification', chiffre_affaires_lu: p.revenue, resultat_net_lu: p.netResult,
+      })),
       score_everlease: d.company.seela_score,
       grade_everlease: d.company.seela_score_grade,
       fonction_du_contact: d.contact?.job_title ?? null,

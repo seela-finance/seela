@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
+  leaserSafeReading,
   leaserMessage, leaserSubject, linkActive, readShareToken, shareToken, sharedDocs, sinceLabel, submissionFollowUp, submissionView,
   type ShareEvent, type ShareLinkRow, type SubmissionRow,
 } from '../../lib/transmission'
@@ -112,4 +113,15 @@ test('message proposé : vouvoiement, prénom du contact, chiffres, lien et date
   expect(msg.trim().endsWith('Louis')).toBe(true)
   expect(leaserMessage({ ...input, contactName: null }).startsWith('Bonjour,')).toBe(true)
   expect(leaserSubject(input)).toBe('Dossier Fournil des Halles : 84 000 € HT sur 60 mois')
+})
+
+test('lecture montrée au financeur : ni nom de financeur, ni offre, ni taux', () => {
+  const r = leaserSafeReading({
+    synthese: 'SARL de 7 ans dans le commerce alimentaire. Le loyer de l’offre Grenke représente 3 % du CA. Matériel cohérent avec l’activité.',
+    points_forts: ['Fournisseur établi', 'Offre indicative Grenke déjà obtenue (657,80 €/mois, 10,68 %)', 'Ancienneté de 7 ans'],
+    points_vigilance: ['Actif peu récupérable', 'Taux élevé chez GREENLEAZE'],
+  }, ['Grenke', 'GreenLeaze'])
+  expect(r.synthese).toBe('SARL de 7 ans dans le commerce alimentaire. Matériel cohérent avec l’activité.')
+  expect(r.points_forts).toEqual(['Fournisseur établi', 'Ancienneté de 7 ans'])
+  expect(r.points_vigilance).toEqual(['Actif peu récupérable'])
 })

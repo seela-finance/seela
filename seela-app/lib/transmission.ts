@@ -285,3 +285,22 @@ export function leaserMessage(input: MessageInput): string {
     input.senderName,
   ].join('\n')
 }
+
+/**
+ * Lecture d'everlease telle que la voit un financeur : rien qui parle d'un financeur, d'une offre ou d'un taux
+ * (la consigne est donnée à l'analyste ; ce filtre rattrape une analyse ancienne ou un écart du modèle).
+ */
+export function leaserSafeReading(
+  r: { synthese: string; points_forts: string[]; points_vigilance: string[] },
+  leaserNames: string[],
+): { synthese: string; points_forts: string[]; points_vigilance: string[] } {
+  const names = leaserNames.map(n => n.trim()).filter(n => n.length >= 3).map(n => n.toLowerCase())
+  const banned = /\b(offres?|taux|barèmes?|financeurs?|leasers?|placement|présent(?:er|é) aux)\b/i
+  const ok = (t: string) => !banned.test(t) && !names.some(n => t.toLowerCase().includes(n))
+  const sentences = r.synthese.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g) ?? [r.synthese]
+  return {
+    synthese: sentences.filter(ok).join('').trim(),
+    points_forts: r.points_forts.filter(ok),
+    points_vigilance: r.points_vigilance.filter(ok),
+  }
+}
