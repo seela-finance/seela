@@ -4,6 +4,8 @@ import './globals.css'
 import Analytics from '@/components/Analytics'
 import { SITE_NAME, SITE_URL } from '@/lib/seo/site'
 import { JsonLd, organizationSchema } from '@/lib/seo/jsonld'
+import DemoBanner from '@/components/DemoBanner'
+import { DEMO_MODE } from '@/lib/demo'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -40,12 +42,14 @@ export const metadata: Metadata = {
     url: SITE_URL,
   },
   twitter: { card: 'summary_large_image' },
+  ...(DEMO_MODE ? { robots: { index: false, follow: false } } : {}),
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" className={`${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable} h-full`}>
       <body className="min-h-full flex flex-col">
+        {DEMO_MODE && <DemoBanner />}
         <JsonLd data={organizationSchema()} />
         {children}
         <Analytics />
