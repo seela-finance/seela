@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { DEMO_MODE } from '@/lib/demo'
 import { ATTRIBUTION_COOKIE, ATTRIBUTION_MAX_AGE, decodeAttribution, encodeAttribution, readAttribution, shouldReplace } from '@/lib/attribution'
 
 export async function proxy(request: NextRequest) {
@@ -10,6 +11,11 @@ export async function proxy(request: NextRequest) {
     const url = new URL(request.url)
     url.pathname = path.replace(/\/+$/, '') || '/'
     return NextResponse.redirect(url, 308)
+  }
+
+  // Démo : aucune tâche planifiée (relances, récapitulatifs, purge, synchronisations)
+  if (DEMO_MODE && path.startsWith('/api/cron/')) {
+    return NextResponse.json({ skipped: 'démo' }, { status: 200 })
   }
 
   let supabaseResponse = NextResponse.next({ request })
