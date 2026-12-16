@@ -8,6 +8,10 @@ export const ADMIN_PAGE_SIZE = 50
 /** Statuts qui attendent une action de l'équipe (une contre-offre acceptée repasse en offer_selected). */
 export const ADMIN_TODO_STATUSES: RequestStatus[] = [RS.submitted, RS.no_match, RS.offer_selected, RS.seela_validated]
 
+/** À traiter : un statut qui attend l'équipe, ou un dossier qu'elle prépare encore (invitation, pièces). */
+export const isAdminTodo = (r: { status: string | null; preparing?: boolean }) =>
+  !!r.preparing || ADMIN_TODO_STATUSES.some(s => s === r.status)
+
 export type AdminTab = 'todo' | 'all'
 
 type OfferRow = {
@@ -29,6 +33,8 @@ export type AdminRequestRow = {
   created_at: string
   updated_at: string | null
   company_id?: string | null
+  /** Dossier préparé par l'équipe (lot 4) : reste en brouillon tant que le client ne l'a pas complété */
+  assisted_at?: string | null
   companies: { name: string | null; siren: string | null } | null
   offers: OfferRow[] | null
 }
@@ -39,6 +45,8 @@ export type AdminRequest = {
   companyId: string | null
   ref: string
   status: string | null
+  /** Dossier préparé par l'équipe, encore en brouillon : affiché « En préparation » et à traiter */
+  preparing: boolean
   companyName: string | null
   siren: string | null
   amount: number | null
@@ -66,6 +74,7 @@ export function toAdminRequest(row: AdminRequestRow): AdminRequest {
     companyId: row.company_id ?? null,
     ref: requestLabel(row),
     status: row.status,
+    preparing: !!row.assisted_at && row.status === RS.draft,
     companyName: row.companies?.name?.trim() || null,
     siren: row.companies?.siren?.trim() || null,
     amount: row.total_amount,
@@ -117,7 +126,7 @@ export function parseAdminListParams(sp: Record<string, string | string[] | unde
  */
 export function listAdminRequests(requests: AdminRequest[], params: AdminListParams) {
   const filtered = requests.filter(r => {
-    if (params.tab === 'todo' && !ADMIN_TODO_STATUSES.some(s => s === r.status)) return false
+    if (params.tab === 'todo' && !isAdminTodo(r)) return false
     if (params.tab === 'all' && params.status && r.status !== params.status) return false
     return matchesSearch(r, params.query)
   })

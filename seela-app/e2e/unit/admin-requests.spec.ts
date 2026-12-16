@@ -53,6 +53,16 @@ test('« À traiter » exclut brouillons, offres disponibles et contrats actifs'
   expect(listAdminRequests(requests, TODO).items.map(r => r.status)).toEqual(['seela_validated'])
 })
 
+test('dossier préparé par l’équipe : listé « En préparation » dans « À traiter », pas un brouillon client', () => {
+  const prepared = toAdminRequest(row('dddddddd-0000', 'draft', { assisted_at: daysAgo(0) }))
+  const clientDraft = toAdminRequest(row('eeeeeeee-0000', 'draft'))
+  const transmitted = toAdminRequest(row('ffffffff-0000', 'offers_available', { assisted_at: daysAgo(3) }))
+  expect(prepared.preparing).toBe(true)
+  expect(clientDraft.preparing).toBe(false)
+  expect(transmitted.preparing).toBe(false)
+  expect(listAdminRequests([prepared, clientDraft, transmitted], TODO).items.map(r => r.id)).toEqual(['dddddddd-0000'])
+})
+
 test('« Tous » : filtre de statut et plus récents en tête', () => {
   const requests = [
     row('aaaaaaaa-0000', 'active', { created_at: daysAgo(5) }),
