@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "test:staging": "E2E_STAGING=1 playwright test --project=flows",
     "check": "npm run typecheck && npm run lint && npm run build",
-    "indexnow": "node scripts/indexnow.mjs"
+    "indexnow": "node scripts/indexnow.mjs",
+    "demo:seed": "node --experimental-strip-types --no-warnings scripts/demo-seed.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.100.1",
