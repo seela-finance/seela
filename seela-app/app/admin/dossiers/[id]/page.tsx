@@ -36,12 +36,16 @@ import { fetchRegistry } from '@/lib/company-registry'
 import { companyAlert } from '@/lib/admin-company'
 import CreditAnalysis from '@/components/admin/CreditAnalysis'
 import AssistedSection from '@/components/admin/AssistedSection'
+import QuotesSection from '@/components/admin/QuotesSection'
+import { quotesEditable } from '@/lib/request-quotes'
+import { loadQuotes, quoteFileUrl } from '@/lib/request-quotes-store'
 import TransmissionSection from '@/components/admin/TransmissionSection'
 import { loadAssistedRequest } from '@/lib/dossier-store'
 import { CreditAnalysisError, latestCreditAnalysis } from '@/lib/credit-analyst'
 
 type LineItem = {
   id: string
+  quote_id: string | null
   description: string | null
   quantity: number | null
   unit_price: number | null
@@ -149,7 +153,12 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
     (a, b) => Number(!!b.selected) - Number(!!a.selected) || (a.monthly_payment ?? 0) - (b.monthly_payment ?? 0),
   )
   const lines = (request.line_items ?? []) as LineItem[]
-  const selectedTotal = lines.filter(l => l.selected).reduce((s, l) => s + (l.total_price ?? 0), 0)
+  // Devis du dossier, avec un lien vers chaque fichier (le premier reprend le document d'origine s'il n'a pas le sien)
+  const quotes = await loadQuotes(db, request.id)
+  const quotesWithFiles = await Promise.all(quotes.map(async (q, i) => ({
+    ...q,
+    fileUrl: (await quoteFileUrl(db, q, { userId: request.user_id, companyId: request.company_id ?? null })) ?? (i === 0 ? resolvedDoc.url : null),
+  })))
   const contact = request.contacts as { first_name: string | null; last_name: string | null; email: string | null; phone: string | null } | null
   const profile = { company_name: company?.name ?? null, siren: company?.siren ?? null, ...contact }
   const contactName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ') || null
@@ -284,36 +293,15 @@ export default async function AdminRequestDetailPage({ params, searchParams }: {
           </Section>
         </div>
 
-        {/* Lignes */}
-        <Section title="Lignes extraites" right={<span className="text-xs" style={{ color: 'var(--ink-3)' }}>Total sélectionné : <span className="ev-mono">{eur(selectedTotal, 2)}</span></span>}>
-          {lines.length === 0 ? (
-            <p className="px-4 py-6 text-sm" style={{ color: 'var(--ink-3)' }}>Aucune ligne extraite.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left">
-                <thead>
-                  <tr style={{ borderBottom: '1px solid var(--line)' }}>
-                    {['Financée', 'Description', 'Catégorie', 'Qté', 'PU HT', 'Total HT'].map(h => (
-                      <th key={h} className="ev-kicker px-4 py-2">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map(l => (
-                    <tr key={l.id} style={{ borderBottom: '1px solid var(--line)', opacity: l.selected ? 1 : 0.5 }}>
-                      <td className="px-4 py-2.5 text-sm" style={{ color: 'var(--ink)' }}>{l.selected ? 'Oui' : 'Non'}</td>
-                      <td className="px-4 py-2.5 text-sm" style={{ color: 'var(--ink)' }}>{l.description ?? '—'}</td>
-                      <td className="px-4 py-2.5 text-sm" style={{ color: 'var(--ink-3)' }}>{l.category ?? '—'}</td>
-                      <td className="ev-mono px-4 py-2.5 text-sm" style={{ color: 'var(--ink)' }}>{l.quantity ?? '—'}</td>
-                      <td className="ev-mono px-4 py-2.5 text-sm whitespace-nowrap" style={{ color: 'var(--ink)' }}>{eur(l.unit_price, 2)}</td>
-                      <td className="ev-mono px-4 py-2.5 text-sm whitespace-nowrap" style={{ color: 'var(--ink)' }}>{eur(l.total_price, 2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Section>
+        {/* Devis et lignes : plusieurs devis par dossier */}
+        <QuotesSection
+          requestId={request.id}
+          quotes={quotesWithFiles}
+          fallback={{ supplier_name: request.supplier_name, document_number: request.document_number, document_date: request.document_date, document_type: request.document_type === 'facture' ? 'facture' : 'devis', fileUrl: docUrl }}
+          lines={lines}
+          canEdit={decide}
+          frozen={!quotesEditable(request.status, offers)}
+        />
 
         {/* Offres */}
         <Section title="Offres">

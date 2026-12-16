@@ -87,7 +87,9 @@ function Dossier({ ctx, token }: { ctx: ShareContext; token: string }) {
             <div className="px-5 sm:px-6 py-4 col-span-2 sm:col-span-1" style={{ background: 'var(--surface)' }}>
               <dt className="ev-kicker">Fournisseur</dt>
               <dd className="mt-1.5 font-medium" style={{ fontSize: 17 }}>
-                {devis
+                {ctx.suppliers.length > 1
+                  ? <a href="#materiel" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{`${ctx.suppliers.join(', ')} : voir les ${docs.materiel.length > 1 ? `${docs.materiel.length} devis` : 'devis'}`}</a>
+                  : devis
                   ? <a href="#materiel" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{request.supplier_name ? `${request.supplier_name}, voir le devis` : 'Voir le devis'}</a>
                   : request.supplier_name ?? '—'}
               </dd>

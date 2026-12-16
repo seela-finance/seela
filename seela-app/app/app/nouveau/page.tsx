@@ -26,6 +26,18 @@ interface LineItem {
   equipment_family?: string | null
   equipment_type?: string | null
   selected?: boolean
+  /** Devis de la ligne (plusieurs devis par dossier) */
+  quote_id?: string | null
+}
+
+/** Devis ajouté au dossier, après le premier (plusieurs devis par dossier). */
+interface QuoteRow {
+  id: string
+  position: number
+  created_at: string
+  supplier_name: string | null
+  document_number: string | null
+  document_date: string | null
 }
 
 interface DocumentMeta {
@@ -149,6 +161,19 @@ function NavButtons({
 }
 
 // ─── Step 1: Upload ───────────────────────────────────────────────────────────
+
+/** Chemin de dépôt d'un fichier du client, sous son dossier. */
+function uploadPath(userId: string, name: string) {
+  return `${userId}/${Date.now()}.${name.split('.').pop()}`
+}
+
+/** Fichier refusé avant l'envoi : format ou taille (mêmes règles qu'à l'étape « Document »). */
+function fileProblem(f: File): string | null {
+  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(f.type)) return 'Format non supporté. Utilisez PDF, JPG ou PNG.'
+  if (f.size > MAX_DOCUMENT_BYTES) return 'Le fichier est trop volumineux (20 Mo maximum).'
+  if (f.type !== 'application/pdf' && f.size > MAX_IMAGE_BYTES) return 'Image trop volumineuse (5 Mo maximum) : envoyez un PDF ou une image plus légère.'
+  return null
+}
 
 function Step1Upload({
   requestId,
@@ -412,6 +437,19 @@ function Step2Lines({
   const [meta, setMeta] = useState<DocumentMeta>(initial?.meta ?? EMPTY_META)
   // Client final lu sur le devis (parcours distributeur), pour pré-remplir l'étape « Votre client »
   const [detectedClient, setDetectedClient] = useState<DetectedClient | null>(initial?.client ?? null)
+  const [quotes, setQuotes] = useState<QuoteRow[]>([])
+  const [quoteBusy, setQuoteBusy] = useState<string | null>(null)
+  const [quoteError, setQuoteError] = useState<string | null>(null)
+  const quoteInput = useRef<HTMLInputElement>(null)
+
+  // Devis du dossier : avant la migration, la table n'existe pas et le dossier n'a qu'un devis
+  const loadQuotes = useCallback(async () => {
+    const { data, error: quotesErr } = await supabase.from('request_quotes')
+      .select('id, position, created_at, supplier_name, document_number, document_date').eq('request_id', requestId)
+    if (!quotesErr) setQuotes((data ?? []) as QuoteRow[])
+  }, [requestId, supabase])
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { loadQuotes() }, [loadQuotes])
 
   const analyze = useCallback(async () => {
     if (analyzed.current) return
@@ -470,6 +508,118 @@ function Step2Lines({
   const total = items
     .filter(i => selected.has(i.id))
     .reduce((s, i) => s + (i.total_price ?? 0), 0)
+
+  // Plusieurs devis : le premier est celui de l'étape « Document », les suivants s'ajoutent ici
+  const sortedQuotes = [...quotes].sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+  const primaryId = sortedQuotes[0]?.id ?? null
+  const extraQuotes = sortedQuotes.slice(1)
+  const extraIds = new Set(extraQuotes.map(q => q.id))
+  const mainItems = items.filter(i => !i.quote_id || !extraIds.has(i.quote_id))
+
+  async function addQuote(file: File) {
+    const problem = fileProblem(file)
+    if (problem) { setQuoteError(problem); return }
+    setQuoteBusy('adding')
+    setQuoteError(null)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Non authentifié')
+      const path = uploadPath(user.id, file.name)
+      const { error: uploadErr } = await supabase.storage.from('documents').upload(path, file)
+      if (uploadErr) throw uploadErr
+      const { data: { publicUrl } } = supabase.storage.from('documents').getPublicUrl(path)
+      const res = await fetch(`/api/requests/${requestId}/quotes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentUrl: publicUrl }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Le devis n’a pas pu être ajouté.')
+      const added: LineItem[] = data.items ?? []
+      await loadQuotes()
+      setItems(prev => [...prev.map(i => (i.quote_id ? i : { ...i, quote_id: primaryId })), ...added])
+      setSelected(prev => new Set([...prev, ...added.filter(i => i.selected).map(i => i.id)]))
+    } catch (err: unknown) {
+      setQuoteError(err instanceof Error ? err.message : 'Le devis n’a pas pu être ajouté.')
+    } finally {
+      setQuoteBusy(null)
+    }
+  }
+
+  async function removeQuote(quoteId: string) {
+    setQuoteBusy(quoteId)
+    setQuoteError(null)
+    try {
+      const res = await fetch(`/api/requests/${requestId}/quotes/${quoteId}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error ?? 'Le devis n’a pas pu être retiré.')
+      const gone = new Set(items.filter(i => i.quote_id === quoteId).map(i => i.id))
+      setItems(prev => prev.filter(i => !gone.has(i.id)))
+      setSelected(prev => new Set([...prev].filter(id => !gone.has(id))))
+      setQuotes(prev => prev.filter(q => q.id !== quoteId))
+    } catch (err: unknown) {
+      setQuoteError(err instanceof Error ? err.message : 'Le devis n’a pas pu être retiré.')
+    } finally {
+      setQuoteBusy(null)
+    }
+  }
+
+  function lineTable(list: LineItem[]) {
+    return (
+      <div className="ev-card overflow-hidden">
+        <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b" style={{ background: 'var(--raised)', borderColor: 'var(--line)' }}>
+              <th className="px-4 py-3 w-10"></th>
+              {/* Sur mobile : description et total, l'essentiel pour choisir */}
+              {[['Description', ''], ['Qté', 'hidden sm:table-cell'], ['Prix unit. HT', 'hidden sm:table-cell'], ['Total HT', 'whitespace-nowrap']].map(([h, cls]) => (
+                <th key={h} className={`px-4 py-3 text-left text-xs font-semibold ${cls}`} style={{ color: 'var(--ink-3)' }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((item, i) => (
+              <tr
+                key={item.id}
+                className="border-b last:border-0 cursor-pointer transition-colors hover:bg-[var(--paper)]"
+                style={{ borderColor: 'var(--line)', background: i % 2 === 0 ? '#fff' : 'var(--paper)' }}
+                onClick={() => toggle(item.id)}
+              >
+                <td className="px-4 py-3.5">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(item.id)}
+                    onChange={() => toggle(item.id)}
+                    className="w-4 h-4 rounded"
+                    style={{ accentColor: 'var(--accent)' }}
+                    onClick={e => e.stopPropagation()}
+                  />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="text-sm" style={{ color: 'var(--ink)' }}>{item.description ?? '—'}</div>
+                  {item.category && (
+                    <span className="ev-tag mt-1">
+                      {item.category}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden sm:table-cell px-4 py-3.5 text-sm ev-mono" style={{ color: 'var(--ink)' }}>{item.quantity ?? '—'}</td>
+                <td className="hidden sm:table-cell px-4 py-3.5 text-sm ev-mono" style={{ color: 'var(--ink)' }}>
+                  {item.unit_price != null ? fmt(item.unit_price) : '—'}
+                </td>
+                <td className="px-4 py-3.5 text-sm font-medium ev-mono whitespace-nowrap" style={{ color: 'var(--ink)' }}>
+                  {item.total_price != null ? fmt(item.total_price) : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    )
+  }
+
 
   return (
     <div>
@@ -553,62 +703,47 @@ function Step2Lines({
               <div className="shrink-0 text-right">
                 <p className="text-xs mb-0.5" style={{ color: 'var(--ink-3)' }}>Montant total</p>
                 <p className="text-sm font-semibold ev-mono" style={{ color: 'var(--ink)' }}>
-                  {fmt(items.reduce((s, i) => s + (i.total_price ?? 0), 0))}
+                  {fmt(mainItems.reduce((s, i) => s + (i.total_price ?? 0), 0))}
                 </p>
               </div>
             </div>
           )}
 
-          <div className="ev-card overflow-hidden">
-            <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b" style={{ background: 'var(--raised)', borderColor: 'var(--line)' }}>
-                  <th className="px-4 py-3 w-10"></th>
-                  {/* Sur mobile : description et total, l'essentiel pour choisir */}
-                  {[['Description', ''], ['Qté', 'hidden sm:table-cell'], ['Prix unit. HT', 'hidden sm:table-cell'], ['Total HT', 'whitespace-nowrap']].map(([h, cls]) => (
-                    <th key={h} className={`px-4 py-3 text-left text-xs font-semibold ${cls}`} style={{ color: 'var(--ink-3)' }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, i) => (
-                  <tr
-                    key={item.id}
-                    className="border-b last:border-0 cursor-pointer transition-colors hover:bg-[var(--paper)]"
-                    style={{ borderColor: 'var(--line)', background: i % 2 === 0 ? '#fff' : 'var(--paper)' }}
-                    onClick={() => toggle(item.id)}
-                  >
-                    <td className="px-4 py-3.5">
-                      <input
-                        type="checkbox"
-                        checked={selected.has(item.id)}
-                        onChange={() => toggle(item.id)}
-                        className="w-4 h-4 rounded"
-                        style={{ accentColor: 'var(--accent)' }}
-                        onClick={e => e.stopPropagation()}
-                      />
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="text-sm" style={{ color: 'var(--ink)' }}>{item.description ?? '—'}</div>
-                      {item.category && (
-                        <span className="ev-tag mt-1">
-                          {item.category}
-                        </span>
-                      )}
-                    </td>
-                    <td className="hidden sm:table-cell px-4 py-3.5 text-sm ev-mono" style={{ color: 'var(--ink)' }}>{item.quantity ?? '—'}</td>
-                    <td className="hidden sm:table-cell px-4 py-3.5 text-sm ev-mono" style={{ color: 'var(--ink)' }}>
-                      {item.unit_price != null ? fmt(item.unit_price) : '—'}
-                    </td>
-                    <td className="px-4 py-3.5 text-sm font-medium ev-mono whitespace-nowrap" style={{ color: 'var(--ink)' }}>
-                      {item.total_price != null ? fmt(item.total_price) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
+          {lineTable(mainItems)}
+
+          {extraQuotes.map((q, i) => (
+            <section key={q.id} className="mt-8" aria-label={`Devis ${i + 2}`}>
+              <div className="flex items-start justify-between gap-3 mb-3">
+                <div className="min-w-0">
+                  <p className="ev-kicker mb-1">Devis {i + 2}</p>
+                  <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>{q.supplier_name ?? 'Fournisseur non lu'}</p>
+                  <p className="text-xs ev-mono" style={{ color: 'var(--ink-3)' }}>
+                    {[q.document_number && `N° ${q.document_number}`, q.document_date].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <button type="button" onClick={() => removeQuote(q.id)} disabled={!!quoteBusy} className="text-xs underline shrink-0" style={{ color: 'var(--ink-3)' }}>
+                  {quoteBusy === q.id ? 'Retrait…' : 'Retirer ce devis'}
+                </button>
+              </div>
+              {lineTable(items.filter(it => it.quote_id === q.id))}
+            </section>
+          ))}
+
+          <div className="mt-6">
+            <input ref={quoteInput} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" aria-label="Fichier du devis à ajouter" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) addQuote(f) }} />
+            {quoteBusy === 'adding' ? (
+              <p role="status" aria-busy="true" className="text-sm flex items-center gap-2" style={{ color: 'var(--ink-3)' }}>
+                <span className="ev-spinner" aria-hidden="true" />Claude lit le devis (environ 20 secondes)…
+              </p>
+            ) : (
+              <button type="button" onClick={() => quoteInput.current?.click()} disabled={!!quoteBusy} className="ev-btn ev-btn--ghost ev-btn--sm">
+                + Ajouter un autre devis
+              </button>
+            )}
+            <p className="text-xs mt-2" style={{ color: 'var(--ink-3)' }}>
+              Plusieurs fournisseurs pour le même projet ? Ajoutez leurs devis : un seul dossier part au financeur.
+            </p>
+            {quoteError && <div role="alert" className="ev-alert ev-alert--danger mt-3">{quoteError}</div>}
           </div>
 
           {selected.size > 0 && (
@@ -861,6 +996,7 @@ function Step4Confirmation({
             category: i.category ?? null,
             equipment_family: i.equipment_family ?? null,
             equipment_type: i.equipment_type ?? null,
+            quote_id: i.quote_id ?? null,
           })),
           durationMonths: duration,
           periodicite,
