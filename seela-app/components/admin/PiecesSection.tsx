@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import PiecesCard, { type PieceView } from '@/components/admin/PiecesCard'
+import { OtherProfilePieceUpload } from '@/components/admin/TeamPieceUpload'
 import { loadCompanyPieces, piecePreviewUrl } from '@/lib/pieces-store'
 import { pieceChecklist, type PieceCompany, type PiecePhase } from '@/lib/pieces'
 
@@ -25,6 +26,7 @@ export default async function PiecesSection({ db, companyId, company, withContra
   return (
     <div className="divide-y divide-[var(--line)]">
       <PiecesCard companyId={companyId} rows={dossier} canEdit={canEdit} title="Avant transmission au financeur" />
+      {canEdit && <OtherProfilePieceUpload companyId={companyId} />}
       {contrat.length > 0 && <PiecesCard companyId={companyId} rows={contrat} canEdit={canEdit} title="Mise en place du contrat" />}
     </div>
   )

@@ -2,6 +2,7 @@ import { Resend } from 'resend'
 import { SENSITIVE_RETENTION_DAYS } from '@/lib/pieces'
 import { esc, renderEmail, withSignature } from '@/lib/email-layout'
 import { financeurKind } from '@/lib/offers'
+import { DEMO_EMAIL, DEMO_MODE, demoRouting } from '@/lib/demo'
 
 export { esc }
 
@@ -65,9 +66,16 @@ async function logEmail(row: {
   }
 }
 
-export async function sendEmail({ to, subject, html, cc, alwaysSend = false, template, requestId, companyId, replyTo }: SendEmailParams) {
-  const live = alwaysSend || EMAIL_MODE === 'production'
-  const recipient = live ? to : FOUNDER_EMAIL
+export async function sendEmail({ to, subject: rawSubject, html, cc, alwaysSend = false, template, requestId, companyId, replyTo }: SendEmailParams) {
+  // Démo : tout part vers la boîte démo, même les emails de l'équipe ; sans boîte, rien ne part
+  const demo = DEMO_MODE ? demoRouting(to, rawSubject, DEMO_EMAIL) : null
+  if (demo && !demo.to) {
+    console.log(`[DEMO] Email non envoyé (DEMO_EMAIL absent) : ${demo.subject}`)
+    return { success: true, dev: true }
+  }
+  const subject = demo?.subject ?? rawSubject
+  const live = !demo && (alwaysSend || EMAIL_MODE === 'production')
+  const recipient = demo?.to ?? (live ? to : FOUNDER_EMAIL)
 
   // Emails client : les réponses vont au responsable du dossier, qui signe l'email
   const owner = template && requestId ? await requestOwner(requestId) : null
@@ -75,7 +83,7 @@ export async function sendEmail({ to, subject, html, cc, alwaysSend = false, tem
   const body = withSignature(html, owner?.name)
 
   if (!live) {
-    console.log(`[DEV] Email redirigé vers ${FOUNDER_EMAIL} (destinataire réel : ${to})`)
+    console.log(`[${demo ? 'DEMO' : 'DEV'}] Email redirigé vers ${recipient} (destinataire réel : ${to})`)
   }
 
   const journal = (status: 'sent' | 'failed' | 'redirected', providerId: string | null, error: string | null) => template

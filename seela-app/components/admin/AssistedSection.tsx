@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import PiecesCard, { type PieceView } from '@/components/admin/PiecesCard'
 import { AddPieceForm, InviteButton, RemindersToggle } from '@/components/admin/AssistedTools'
+import { OtherProfilePieceUpload } from '@/components/admin/TeamPieceUpload'
 import { Section, eur, fmtDate, fmtDateTime } from '@/components/admin/ui'
 import { dossierToDo, nextReminder, SITUATION_INFO } from '@/lib/dossier'
 import { lastClientActivity, loadDossierState, type AssistedRequest } from '@/lib/dossier-store'
@@ -48,7 +49,12 @@ export default async function AssistedSection({ db, request, canEdit }: { db: Su
           <PiecesCard companyId={request.company_id!} rows={required} canEdit={canEdit} title="Pièces demandées" requestId={request.id} />
           {bonus.length > 0 && <PiecesCard companyId={request.company_id!} rows={bonus} canEdit={canEdit} title="Pour renforcer le dossier (facultatif)" requestId={request.id} />}
         </div>
-        {canEdit && preparing && <div className="border-t" style={{ borderColor: 'var(--line)' }}><AddPieceForm requestId={request.id} /></div>}
+        {canEdit && preparing && (
+          <div className="border-t flex flex-wrap" style={{ borderColor: 'var(--line)' }}>
+            <AddPieceForm requestId={request.id} />
+            <OtherProfilePieceUpload companyId={request.company_id!} requestId={request.id} />
+          </div>
+        )}
       </Section>
 
       <Section title="Invitation et relances" right={request.reminders_paused_at ? <span className="ev-tag">En pause</span> : null}>
