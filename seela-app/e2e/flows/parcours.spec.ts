@@ -646,7 +646,10 @@ test('onglet Leasers : liste, simulateur comparatif, et fiche éditable (barème
     expect(data?.client_fee_rules).toEqual({ tiers: [{ up_to: null, rate: 0.015 }], min: null, max: null })
     expect(data?.is_active).toBe(true)
     const { data: events } = await db.from('admin_events').select('action').eq('leaser_id', run.leaser.id)
-    expect(events?.map(e => e.action).sort()).toEqual(['Barème du leaser modifié', 'Leaser modifié', 'Éligibilité du leaser modifiée'])
+    // Le leaser du run sert aussi aux liens financeur d'autres parcours (dossier assisté, devis multiples) :
+    // on vérifie les trois modifications faites ici, chacune une seule fois
+    const actions = (events ?? []).map(e => e.action)
+    for (const a of ['Barème du leaser modifié', 'Leaser modifié', 'Éligibilité du leaser modifiée']) expect(actions.filter(x => x === a)).toHaveLength(1)
     await shot(admin, '22-admin-fiche-leaser')
   })
 
