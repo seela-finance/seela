@@ -75,6 +75,17 @@ export function supabaseDraftStore(db: SupabaseClient): DraftStore {
       return !!data?.length
     },
 
+    async quotePaths(requestId) {
+      const { data, error } = await db.from('request_quotes').select('document_path').eq('request_id', requestId)
+      if (error) return []
+      return ((data ?? []) as { document_path: string | null }[]).map(q => q.document_path).filter((p): p is string => !!p)
+    },
+
+    async clearQuotes(requestId) {
+      const { error } = await db.from('request_quotes').delete().eq('request_id', requestId)
+      if (error) console.error('[draft] devis non retirés', error.message)
+    },
+
     async removeFile(path) {
       const { error } = await db.storage.from('documents').remove([path])
       if (error) throw new Error(error.message)

@@ -4,6 +4,8 @@
 // planifié (app/api/cron/credit-recap). La logique pure (indicateurs, prompt, lecture) est dans
 // lib/credit-analysis.ts.
 import 'server-only'
+import { quoteTotal } from '@/lib/request-quotes'
+import { loadQuoteLines, loadQuotes } from '@/lib/request-quotes-store'
 import Anthropic from '@anthropic-ai/sdk'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchRegistry, isSiren, type RegistryResult } from '@/lib/company-registry'
@@ -89,6 +91,13 @@ export async function loadCreditDossier(db: SupabaseClient, requestId: string): 
     offers: CreditDossier['offers']
   }
 
+  // Plusieurs devis : chacun avec son fournisseur et son montant retenu (le fournisseur du dossier est celui du premier)
+  const [quotes, quoteLines] = await Promise.all([loadQuotes(db, requestId), loadQuoteLines(db, requestId).catch(() => [])])
+  const quoteSummary = quotes.map(q => ({
+    fournisseur: q.supplier_name, siren: q.supplier_siren, numero: q.document_number,
+    montant_retenu: quoteTotal(q, quoteLines), ecarte: q.excluded_at ? (q.excluded_reason ?? 'oui') : null,
+  }))
+
   const [history, registry, supplierRegistry, leaserVerdicts, financialPieces] = await Promise.all([
     r.company_id
       ? db.from('financing_requests').select('id, status, total_amount, created_at').eq('company_id', r.company_id).neq('id', requestId).order('created_at')
@@ -105,6 +114,7 @@ export async function loadCreditDossier(db: SupabaseClient, requestId: string): 
     company: r.companies ?? null,
     contact: r.contacts ?? null,
     lines: r.line_items ?? [],
+    quotes: quoteSummary,
     offers: r.offers ?? [],
     history: (history.data ?? []) as CreditDossier['history'],
     registry: lookup(r.companies?.siren, registry),

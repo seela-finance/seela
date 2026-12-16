@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import { dispensePieceAction, reviewPieceAction, type PieceReviewState } from '@/app/admin/pieces-actions'
 import { PIECE_STATUS_LABEL, type ChecklistRow, type PieceCheck } from '@/lib/pieces'
 import { RequestPieceTools } from '@/components/admin/AssistedTools'
+import { ProfilePieceUpload } from '@/components/admin/TeamPieceUpload'
 
 export type PieceView = ChecklistRow & { previewUrl: string | null; uploadedAt: string | null }
 
@@ -135,6 +136,7 @@ export default function PiecesCard({ companyId, rows, canEdit, title, requestId 
             {canEdit && row.doc && row.status !== 'dispensee' && <ReviewForm row={row} companyId={companyId} requestId={requestId} />}
             {canEdit && row.status === 'a_deposer' && row.tier === 'requis' && !row.requestPieceId && <DispenseForm row={row} companyId={companyId} />}
             {canEdit && requestId && row.requestPieceId && <RequestPieceTools requestId={requestId} row={row} />}
+            {canEdit && <ProfilePieceUpload companyId={companyId} row={row} requestId={requestId} />}
           </li>
         ))}
       </ul>

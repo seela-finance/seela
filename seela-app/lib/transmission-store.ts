@@ -1,4 +1,6 @@
 import 'server-only'
+import { keptQuotes, quoteLabel, quotePathAllowed, suppliersOf, type RequestQuote } from '@/lib/request-quotes'
+import { loadQuotes } from '@/lib/request-quotes-store'
 // Lot 5 « Transmission » : lecture et écriture en base (service role). Règles : lib/transmission.ts.
 import { createHmac } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -133,6 +135,8 @@ export type ShareContext = {
   analysis: { avis: string; synthese: string; points_forts: string[]; points_vigilance: string[] } | null
   docs: SharedDocs
   contact: { name: string; email: string | null } | null
+  /** Fournisseurs des devis retenus (plusieurs devis par dossier) ; vide avant la migration. */
+  suppliers: string[]
 }
 
 /** Tout ce que montre le lien, ou null s'il est faux, révoqué ou expiré (même réponse dans les trois cas). */
@@ -155,18 +159,19 @@ export async function loadShareContext(db: SupabaseClient, token: string, now = 
   // Un dossier préparé par l'équipe se transmet avant d'être complet ; le brouillon d'un client, jamais
   if (!request || (request.status === RS.draft && !request.assisted_at) || request.status === RS.refused) return null
 
+  const quotes = await loadQuotes(db, request.id)
   const [company, docs, analysis, contact] = await Promise.all([
     request.company_id
       ? db.from('companies').select('name, siren, legal_form, naf_code, creation_year, address, sector').eq('id', request.company_id).maybeSingle().then(r => r.data as ShareContext['company'])
       : Promise.resolve(null),
-    loadSharedDocs(db, request),
+    loadSharedDocs(db, request, quotes),
     submission.share_analysis ? loadAnalysis(db, request.id) : Promise.resolve(null),
     loadContact(db, submission.sent_by ?? submission.created_by),
   ])
 
   return {
     linkId: l.id, expiresAt: l.expires_at, submission, leaserName: submission.leasers?.name ?? 'Financeur', leaserContact: submission.leasers?.referent_name ?? null,
-    request, company, director: null, analysis, docs, contact,
+    request, company, director: null, analysis, docs, contact, suppliers: suppliersOf(quotes),
   }
 }
 
@@ -202,7 +207,7 @@ async function loadContact(db: SupabaseClient, userId: string | null): Promise<S
 /** Le devis du parcours en ligne (document de la demande) porte cet identifiant. */
 export const REQUEST_DOCUMENT_ID = 'devis'
 
-async function loadSharedDocs(db: SupabaseClient, request: ShareContext['request']): Promise<SharedDocs> {
+async function loadSharedDocs(db: SupabaseClient, request: ShareContext['request'], quotes: RequestQuote[] = []): Promise<SharedDocs> {
   const empty: SharedDocs = { materiel: [], societe: [] }
   const [docsRes, piecesRes] = await Promise.all([
     request.company_id
@@ -214,10 +219,14 @@ async function loadSharedDocs(db: SupabaseClient, request: ShareContext['request
   const labels = new Map(pieces.filter(p => p.label).map(p => [p.id, p.label!]))
   const out = request.company_id ? sharedDocs((docsRes.data ?? []) as PieceDoc[], new Set(pieces.map(p => p.id)), labels) : empty
 
+  // Un devis écarté par l'équipe n'est jamais montré au financeur
+  const excluded = new Set(quotes.filter(q => q.excluded_at && q.document_path).map(q => q.document_path!))
+  const firstKept = keptQuotes(quotes)[0] ?? null
+
   // Devis déposé dans le parcours en ligne, s'il n'y a pas déjà un devis validé
   if (request.document_url && request.user_id && !out.materiel.some(d => d.label.startsWith('Devis'))) {
     const path = documentPath(request.document_url, request.user_id)
-    if (path) {
+    if (path && !excluded.has(path) && !(quotes.length && !firstKept)) {
       const label = request.document_type === 'facture' ? 'Facture' : 'Devis'
       const doc: SharedDoc = {
         id: REQUEST_DOCUMENT_ID,
@@ -227,6 +236,20 @@ async function loadSharedDocs(db: SupabaseClient, request: ShareContext['request
       }
       out.materiel.unshift(doc)
     }
+  }
+
+  // Les autres devis retenus du dossier, chacun avec son fichier
+  const shown = new Set(out.materiel.map(d => d.path))
+  for (const q of keptQuotes(quotes)) {
+    if (!q.document_path || shown.has(q.document_path)) continue
+    if (!quotePathAllowed(q.document_path, { userId: request.user_id, companyId: request.company_id, requestId: request.id })) continue
+    out.materiel.push({
+      id: `devis-${q.id}`,
+      label: quoteLabel(q),
+      detail: q.document_date ? `Daté du ${new Date(q.document_date).toLocaleDateString('fr-FR')}` : 'Joint au dossier',
+      path: q.document_path, fileName: q.document_path.split('/').pop() ?? null,
+    })
+    shown.add(q.document_path)
   }
   return out
 }

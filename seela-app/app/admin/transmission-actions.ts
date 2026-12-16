@@ -85,7 +85,8 @@ async function buildMessage(db: SupabaseClient, linkId: string, senderName: stri
     city: share.company?.address?.match(/\d{5}\s+([^,]+)$/)?.[1]?.trim() ?? null,
     legalForm: share.company?.legal_form ?? null,
     assetLabel: asset || 'équipement',
-    supplierName: share.request.supplier_name,
+    // Plusieurs devis : tous les fournisseurs retenus ; sinon celui du dossier
+    supplierName: share.suppliers.length > 1 ? share.suppliers.join(", ") : share.request.supplier_name,
     amount: share.request.total_amount != null ? Number(share.request.total_amount) : null,
     durationMonths: share.request.duration_months,
     pieces: [...share.docs.materiel, ...share.docs.societe].map(d => d.label.split(' · ')[0]).slice(0, 8),

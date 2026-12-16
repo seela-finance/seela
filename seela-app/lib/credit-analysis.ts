@@ -58,6 +58,8 @@ export type LeaserVerdict = { name: string; reasons: string[] }
 export type RegistryLookup = { status: 'ok' | 'not_found' | 'error' | 'no_siren'; company: RegistryCompany | null }
 
 export type CreditDossier = {
+  /** Devis du dossier quand il en a plusieurs (fournisseur, montant retenu, écarté ou non). */
+  quotes?: { fournisseur: string | null; siren: string | null; numero: string | null; montant_retenu: number; ecarte: string | null }[]
   request: {
     id: string
     status: string | null
@@ -347,6 +349,7 @@ export function buildUserPrompt(d: CreditDossier, ind: CreditIndicators, now: Da
       remarques_client: d.request.notes,
       document: { type: d.request.document_type, numero: d.request.document_number, date: d.request.document_date, age_jours: ind.documentAgeDays },
       fournisseur: { nom: d.request.supplier_name, siren: d.request.supplier_siren, adresse: d.request.supplier_address, registre: registryForPrompt(d.supplierRegistry) },
+      ...(d.quotes && d.quotes.length > 1 ? { devis: d.quotes } : {}),
       cree_le: d.request.created_at.slice(0, 10),
     },
     entreprise: d.company && {
