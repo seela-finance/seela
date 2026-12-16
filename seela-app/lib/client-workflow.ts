@@ -20,6 +20,8 @@ export type SubmitLine = {
   /** Matériel de la ligne (identifiants de lib/equipment.ts) : le matching s'en sert pour le barème et l'éligibilité. */
   equipment_family: string | null
   equipment_type: string | null
+  /** Devis de la ligne (plusieurs devis par dossier) ; contrôlé côté serveur contre les devis du dossier. */
+  quote_id?: string | null
 }
 
 export type SubmitPayload = {
@@ -47,6 +49,7 @@ export class ClientActionError extends Error {
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const text = (v: unknown, max = 500) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
@@ -67,6 +70,7 @@ export function parseSubmitPayload(body: unknown): SubmitPayload {
       category: text(l.category, 50),
       equipment_family: family,
       equipment_type: typed?.type.slug ?? null,
+      ...(typeof l.quote_id === 'string' && UUID.test(l.quote_id) ? { quote_id: l.quote_id } : {}),
     }
   })
   if (lines.length === 0) throw new ClientActionError('Sélectionnez au moins une ligne à financer.', 400)

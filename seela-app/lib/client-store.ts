@@ -20,7 +20,15 @@ export function supabaseClientStore(db: SupabaseClient): ClientStore {
     async replaceLines(requestId, lines) {
       const { error: delErr } = await db.from('line_items').delete().eq('request_id', requestId)
       if (delErr) throw new Error(`Lignes : suppression impossible (${delErr.message})`)
-      const { error } = await db.from('line_items').insert(lines.map(l => ({ ...l, request_id: requestId, selected: true })))
+      // Chaque ligne garde son devis ; un devis inconnu du dossier (ou une ligne sans devis) va au premier devis
+      const { data: quotes } = await db.from('request_quotes').select('id, position, created_at').eq('request_id', requestId)
+      const sorted = ((quotes ?? []) as { id: string; position: number; created_at: string }[])
+        .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+      const ids = new Set(sorted.map(q => q.id))
+      const first = sorted[0]?.id ?? null
+      const { error } = await db.from('line_items').insert(lines.map(({ quote_id, ...l }) => ({
+        ...l, request_id: requestId, selected: true, ...(first ? { quote_id: quote_id && ids.has(quote_id) ? quote_id : first } : {}),
+      })))
       if (error) throw new Error(`Lignes : écriture impossible (${error.message})`)
     },
 

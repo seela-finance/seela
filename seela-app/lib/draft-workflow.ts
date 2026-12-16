@@ -37,6 +37,10 @@ export interface DraftStore {
   /** false si le dossier n'est plus un brouillon. */
   deleteDraft(requestId: string): Promise<boolean>
   removeFile(path: string): Promise<void>
+  /** Fichiers des devis du dossier (plusieurs devis par dossier) ; absent avant la migration. */
+  quotePaths?(requestId: string): Promise<string[]>
+  /** Retire les devis du dossier (le document est remplacé : on repart de lui seul). */
+  clearQuotes?(requestId: string): Promise<void>
 }
 
 const text = (v: unknown, max = 500) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
@@ -90,7 +94,7 @@ export function parseAnalysis(raw: unknown): { lines: DraftLine[]; meta: DraftMe
   }
 }
 
-async function ownedDraft(store: DraftStore, userId: string, requestId: string): Promise<Draft> {
+export async function ownedDraft(store: DraftStore, userId: string, requestId: string): Promise<Draft> {
   const draft = await store.loadDraft(requestId)
   if (!draft || draft.user_id !== userId) throw new ClientActionError('Dossier introuvable.', 404)
   if (draft.status !== RS.draft) throw new ClientActionError('Ce dossier a déjà été transmis.', 409)
@@ -134,17 +138,35 @@ export async function replaceDocument(store: DraftStore, userId: string, request
   if (!documentPath(documentUrl, userId)) throw new ClientActionError('Document invalide.', 400)
 
   const draft = await ownedDraft(store, userId, requestId)
+  const extra = (await store.quotePaths?.(requestId)) ?? []
   if (!(await store.swapDocument(requestId, documentUrl as string, type))) {
     throw new ClientActionError('Ce dossier a déjà été transmis.', 409)
   }
+  // Nouveau document : le dossier repart de lui seul, les devis ajoutés partent avec l'ancien
+  await store.clearQuotes?.(requestId)
   if (draft.document_url !== documentUrl) await removeFileQuietly(store, draft.document_url, userId)
+  const kept = documentPath(documentUrl, userId)
+  for (const path of extra) if (path !== kept) await removePathQuietly(store, path, userId)
 }
 
 /** Supprime le brouillon, ses lignes (cascade) et son fichier. */
 export async function removeDraft(store: DraftStore, userId: string, requestId: string) {
   const draft = await ownedDraft(store, userId, requestId)
+  const extra = (await store.quotePaths?.(requestId)) ?? []
   if (!(await store.deleteDraft(requestId))) throw new ClientActionError('Ce dossier a déjà été transmis.', 409)
   await removeFileQuietly(store, draft.document_url, userId)
+  const main = documentPath(draft.document_url, userId)
+  for (const path of extra) if (path !== main) await removePathQuietly(store, path, userId)
+}
+
+/** Fichier d'un devis ajouté : supprimé seulement s'il est rangé chez le client. */
+export async function removePathQuietly(store: Pick<DraftStore, 'removeFile'>, path: string | null, userId: string) {
+  if (!path || !path.startsWith(`${userId}/`) || path.includes('..')) return
+  try {
+    await store.removeFile(path)
+  } catch (err) {
+    console.error('[draft] fichier non supprimé', path, err)
+  }
 }
 
 // Un fichier resté en stockage ne doit pas faire échouer l'action du client : le dossier, lui, est à jour.

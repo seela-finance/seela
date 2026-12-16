@@ -1,4 +1,6 @@
 import 'server-only'
+import { suppliersOf } from '@/lib/request-quotes'
+import { loadQuotes } from '@/lib/request-quotes-store'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { invalidOptionProperties, syncSubmission, type HubSpotClient, type Props, type SubmissionData } from '@/lib/hubspot'
 import { applyDealStage, dealPrefill, IMPORTABLE_STAGES, STAGE, type DealClient, type DealPrefill, type HubspotRecord } from '@/lib/hubspot-deals'
@@ -86,6 +88,8 @@ export async function loadSubmissionData(
     partnerClient ? Promise.resolve({ data: null }) : db.from('contacts').select('*').eq('user_id', request.user_id).maybeSingle(),
   ])
 
+  const suppliers = suppliersOf(await loadQuotes(db, requestId))
+
   // La société CRM fait foi ; le profil (rempli à l'onboarding) complète ce qui manque.
   // Dossier partenaire : le profil est celui du partenaire, on ne le mélange pas à la société du client.
   const p = (partnerClient ? {} : profile ?? {}) as Record<string, unknown>
@@ -108,7 +112,8 @@ export async function loadSubmissionData(
       duration_months: request.duration_months,
       periodicite: request.periodicite,
       document_type: request.document_type,
-      supplier_name: request.supplier_name,
+      // Plusieurs devis par dossier : tous les fournisseurs retenus dans la note
+      supplier_name: suppliers.length > 1 ? suppliers.join(', ') : request.supplier_name,
       document_number: request.document_number,
       document_date: request.document_date,
       notes: request.notes,
