@@ -18,7 +18,10 @@ export function afterConfirmPath(onboardingCompleted: boolean | null | undefined
 export const AUTH_ERROR_MESSAGES: Record<string, string> = {
   // Lien expiré, déjà utilisé, ou ouvert dans un autre navigateur que celui de l'inscription
   auth_callback_error:
-    'Ce lien de confirmation a expiré ou a été ouvert dans un autre navigateur. Si votre email est déjà confirmé, connectez-vous ci-dessous ; sinon, inscrivez-vous de nouveau pour recevoir un autre lien.',
+    'Ce lien a expiré ou a été ouvert dans un autre navigateur. Si votre email est déjà confirmé, connectez-vous ci-dessous ou demandez un nouveau lien de connexion ; sinon, inscrivez-vous de nouveau.',
+  // Connexion Google annulée ou refusée
+  oauth_error:
+    'La connexion avec Google n’a pas abouti. Réessayez, ou connectez-vous avec votre email.',
 }
 
 export function authErrorMessage(code: string | null | undefined): string | null {
@@ -36,11 +39,46 @@ export function safeNext(next: string | null | undefined): string | null {
   return next
 }
 
-/** Lien de confirmation d'email qui ramène ensuite à `next` (sinon : onboarding ou tableau de bord). */
-export function authCallbackUrlWithNext(origin: string, next: string | null): string {
-  const base = authCallbackUrl(origin)
+/** Par où l'on revient sur /auth/callback, quand ce n'est pas un email de confirmation d'inscription. */
+export type AuthVia = 'lien' | 'google'
+
+/**
+ * Retour sur /auth/callback (confirmation d'inscription, lien de connexion, Google), puis `next`
+ * (sinon : onboarding ou tableau de bord).
+ */
+export function authCallbackUrlWithNext(origin: string, next: string | null, via?: AuthVia): string {
+  const params = new URLSearchParams()
+  if (via) params.set('via', via)
   const safe = safeNext(next)
-  return safe ? `${base}?next=${encodeURIComponent(safe)}` : base
+  if (safe) params.set('next', safe)
+  const query = params.toString()
+  return query ? `${authCallbackUrl(origin)}?${query}` : authCallbackUrl(origin)
+}
+
+/**
+ * Lien reçu par email avec `token_hash` (modèle d'email Supabase réglé sur
+ * `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=magiclink`) : il s'ouvre dans n'importe quel
+ * navigateur, contrairement au lien par défaut (`code`), lié au navigateur de la demande.
+ */
+const EMAIL_OTP_TYPES = ['email', 'magiclink', 'signup', 'invite', 'recovery', 'email_change'] as const
+export type EmailLinkType = (typeof EMAIL_OTP_TYPES)[number]
+
+export function emailLinkType(type: string | null | undefined): EmailLinkType | null {
+  return (EMAIL_OTP_TYPES as readonly string[]).includes(type ?? '') ? (type as EmailLinkType) : null
+}
+
+/** Erreurs de Supabase Auth traduites pour le client ; le reste passe tel quel. */
+export function authErrorText(message: string): string {
+  const m = message.toLowerCase()
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider'))
+    return 'La connexion avec Google n’est pas encore disponible. Connectez-vous avec votre email.'
+  if (m.includes('rate limit') || m.includes('only request this after'))
+    return 'Un lien vient déjà d’être envoyé. Patientez une minute avant d’en demander un autre.'
+  if (m.includes('invalid login credentials'))
+    return 'Email ou mot de passe incorrect. Vous pouvez aussi recevoir un lien de connexion par email.'
+  if (m.includes('email not confirmed'))
+    return 'Votre email n’est pas encore confirmé. Ouvrez le lien reçu à l’inscription, ou demandez un lien de connexion.'
+  return message
 }
 
 // Mot de passe oublié : l'email de Supabase ouvre la session via /auth/callback, puis la page de nouveau mot de passe.
@@ -57,9 +95,9 @@ export function passwordResetRedirectUrl(origin: string): string {
 export const RESET_LINK_ERROR_MESSAGE =
   'Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur que celui de la demande. Demandez un nouveau lien ci-dessous, puis ouvrez-le dans ce navigateur.'
 
-/** Où renvoyer un lien de callback qui n'a pas pu ouvrir de session. */
-export function callbackErrorPath(next: string | null): string {
-  return next === NEW_PASSWORD_PATH
-    ? `${FORGOT_PASSWORD_PATH}?error=${RESET_LINK_ERROR}`
-    : '/auth?error=auth_callback_error'
+/** Où renvoyer un retour sur /auth/callback qui n'a pas pu ouvrir de session. */
+export function callbackErrorPath(next: string | null, via?: string | null): string {
+  if (next === NEW_PASSWORD_PATH) return `${FORGOT_PASSWORD_PATH}?error=${RESET_LINK_ERROR}`
+  if (via === 'google') return '/auth?error=oauth_error'
+  return '/auth?error=auth_callback_error'
 }

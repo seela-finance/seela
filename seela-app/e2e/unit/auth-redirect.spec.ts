@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { afterConfirmPath, authCallbackUrl, authErrorMessage, callbackErrorPath, NEW_PASSWORD_PATH, passwordResetRedirectUrl, safeNext } from '../../lib/auth-redirect'
+import { afterConfirmPath, authCallbackUrl, authCallbackUrlWithNext, authErrorMessage, authErrorText, callbackErrorPath, emailLinkType, NEW_PASSWORD_PATH, passwordResetRedirectUrl, safeNext } from '../../lib/auth-redirect'
 
 test('le lien de confirmation revient sur le site d’inscription', () => {
   expect(authCallbackUrl('https://www.everlease.fr')).toBe('https://www.everlease.fr/auth/callback')
@@ -29,4 +29,33 @@ test('lien échoué : mot de passe oublié → nouvelle demande ; sinon message 
   expect(callbackErrorPath(NEW_PASSWORD_PATH)).toBe('/auth/mot-de-passe-oublie?error=reset_link_error')
   expect(callbackErrorPath(null)).toBe('/auth?error=auth_callback_error')
   expect(callbackErrorPath('/app/dashboard')).toBe('/auth?error=auth_callback_error')
+})
+
+test('lien de connexion et Google : retour sur /auth/callback avec la source, puis le lien d’invitation', () => {
+  expect(authCallbackUrlWithNext('https://www.everlease.fr', null)).toBe('https://www.everlease.fr/auth/callback')
+  expect(authCallbackUrlWithNext('https://www.everlease.fr', null, 'lien')).toBe('https://www.everlease.fr/auth/callback?via=lien')
+  expect(authCallbackUrlWithNext('https://www.everlease.fr', '/invitation/abc', 'google')).toBe('https://www.everlease.fr/auth/callback?via=google&next=%2Finvitation%2Fabc')
+  expect(authCallbackUrlWithNext('https://www.everlease.fr', 'https://pirate.example', 'lien')).toBe('https://www.everlease.fr/auth/callback?via=lien')
+})
+
+test('Google annulé : message dédié ; lien par email expiré : message habituel', () => {
+  expect(callbackErrorPath(null, 'google')).toBe('/auth?error=oauth_error')
+  expect(callbackErrorPath(null, 'lien')).toBe('/auth?error=auth_callback_error')
+  expect(callbackErrorPath(NEW_PASSWORD_PATH, 'google')).toBe('/auth/mot-de-passe-oublie?error=reset_link_error')
+  expect(authErrorMessage('oauth_error')).toMatch(/Google n’a pas abouti/)
+})
+
+test('type de lien token_hash : seulement les types connus', () => {
+  expect(emailLinkType('magiclink')).toBe('magiclink')
+  expect(emailLinkType('email')).toBe('email')
+  expect(emailLinkType('autre')).toBeNull()
+  expect(emailLinkType(null)).toBeNull()
+})
+
+test('erreurs Supabase traduites', () => {
+  expect(authErrorText('Unsupported provider: provider is not enabled')).toMatch(/Google n’est pas encore disponible/)
+  expect(authErrorText('email rate limit exceeded')).toMatch(/Patientez une minute/)
+  expect(authErrorText('For security purposes, you can only request this after 42 seconds.')).toMatch(/Patientez une minute/)
+  expect(authErrorText('Invalid login credentials')).toMatch(/Email ou mot de passe incorrect/)
+  expect(authErrorText('Autre chose')).toBe('Autre chose')
 })
