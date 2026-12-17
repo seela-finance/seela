@@ -27,6 +27,8 @@ export interface HubSpotClient {
   create(type: Writable | 'notes', properties: Props, associations?: { id: string; typeId: number }[]): Promise<string>
   update(type: Writable, id: string, properties: Props): Promise<void>
   associate(contactId: string, companyId: string): Promise<void>
+  /** Valeurs actuelles de quelques propriétés d'un objet (lecture avant une mise à jour conditionnelle). */
+  read?(type: Writable, id: string, properties: string[]): Promise<Props>
 }
 
 /** Tout ce que le dossier dit du client, lu en base au moment de la soumission. */

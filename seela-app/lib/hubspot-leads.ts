@@ -8,6 +8,10 @@ import { compact, type HubSpotClient, type Props } from '@/lib/hubspot'
 const NOTE_TO_CONTACT = 202
 const NOTE_TO_COMPANY = 190
 
+/** Statut d'une société qui vient de laisser une demande ; un RDV déjà planifié n'est pas défait. */
+export const LEAD_STATUS = 'À contacter'
+const KEEP_STATUS = new Set(['RDV planifié'])
+
 /** Valeurs de la propriété `formulaire_origine` (lib/hubspot-properties.ts). */
 export const LEAD_FORMS = ['Parler à un expert', 'Simulateur', 'Fournisseurs et distributeurs', 'Financeurs'] as const
 export type LeadForm = (typeof LEAD_FORMS)[number]
@@ -54,7 +58,7 @@ export function leadCompanyProperties(lead: FormLead): Props {
 
 /**
  * Posé seulement à la création : une société déjà dans HubSpot (outbound, dossier, recommandation) garde sa source,
- * son statut, son type et son canal d'acquisition.
+ * son type et son canal d'acquisition. Son statut repasse à « À contacter » (syncFormLead), sauf RDV planifié.
  */
 export function leadCompanyCreateProperties(lead: FormLead): Props {
   const form = leadForm(lead.origine)
@@ -62,7 +66,7 @@ export function leadCompanyCreateProperties(lead: FormLead): Props {
     name: lead.entreprise.trim().slice(0, 200),
     domain: leadDomain(lead.email),
     source_prospection: 'inbound',
-    statut: 'À contacter',
+    statut: LEAD_STATUS,
     type: isProspect(form) ? 'Client final' : form === 'Fournisseurs et distributeurs' ? 'Distributeur' : null,
     type__client_final: isProspect(form) ? 'Direct' : null,
     canal_acquisition: lead.channel,
@@ -109,8 +113,11 @@ export async function syncFormLead(hs: HubSpotClient, lead: FormLead, now = new 
   let companyId: string | null = null
   if (create.domain) companyId = await hs.findOne('companies', 'domain', create.domain)
   if (!companyId && create.name) companyId = await hs.findOne('companies', 'name', create.name)
-  if (companyId) await hs.update('companies', companyId, props)
-  else companyId = await hs.create('companies', { ...create, ...props, name: create.name ?? create.domain ?? lead.email })
+  if (companyId) {
+    // Une nouvelle demande est un lead à rappeler, quelle que soit l'histoire de la société ; sauf si un RDV est déjà posé
+    const current = hs.read ? await hs.read('companies', companyId, ['statut']) : {}
+    await hs.update('companies', companyId, KEEP_STATUS.has(current.statut ?? '') ? props : { ...props, statut: LEAD_STATUS })
+  } else companyId = await hs.create('companies', { ...create, ...props, name: create.name ?? create.domain ?? lead.email })
 
   const contactProps = leadContactProperties(lead)
   let contactId = await hs.findOne('contacts', 'email', contactProps.email)

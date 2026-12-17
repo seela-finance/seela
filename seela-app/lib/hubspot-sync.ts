@@ -60,6 +60,10 @@ export const hubspotHttpClient: HubSpotClient = {
   async associate(contactId, companyId) {
     await call('PUT', `/crm/v4/objects/contacts/${contactId}/associations/default/companies/${companyId}`)
   },
+  async read(type, id, properties) {
+    const r = await call<{ properties: Record<string, string | null> }>('GET', `/crm/v3/objects/${type}/${id}?properties=${properties.map(encodeURIComponent).join(',')}`)
+    return Object.fromEntries(Object.entries(r.properties).filter(([, v]) => v !== null)) as Props
+  },
 }
 
 /**

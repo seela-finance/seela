@@ -9,7 +9,7 @@ const lead = (patch: Partial<FormLead> = {}): FormLead => ({
   ...patch,
 })
 
-function fakeHubspot(existing: { type: string; property: string; value: string; id: string }[] = []) {
+function fakeHubspot(existing: { type: string; property: string; value: string; id: string }[] = [], statut: Record<string, string> = {}) {
   const calls: unknown[][] = []
   let n = 0
   const client: HubSpotClient = {
@@ -20,6 +20,7 @@ function fakeHubspot(existing: { type: string; property: string; value: string; 
     async create(type, properties, associations) { calls.push(['create', type, properties, associations]); return `${type}-${++n}` },
     async update(type, id, properties) { calls.push(['update', type, id, properties]) },
     async associate(contactId, companyId) { calls.push(['associate', contactId, companyId]) },
+    async read(_type, id): Promise<Record<string, string>> { return statut[id] ? { statut: statut[id] } : {} },
   }
   return { client, calls }
 }
@@ -83,14 +84,23 @@ test('nouveau lead : entreprise et contact créés, associés, note sur les deux
   expect(note[3]).toEqual([{ id: 'contacts-2', typeId: 202 }, { id: 'companies-1', typeId: 190 }])
 })
 
-test('entreprise déjà dans HubSpot : sa source et son statut ne sont pas touchés', async () => {
-  const { client, calls } = fakeHubspot([
-    { type: 'companies', property: 'domain', value: 'le-midi.fr', id: 'C9' },
-    { type: 'contacts', property: 'email', value: 'anna@le-midi.fr', id: 'P9' },
-  ])
+const known = [
+  { type: 'companies', property: 'domain', value: 'le-midi.fr', id: 'C9' },
+  { type: 'contacts', property: 'email', value: 'anna@le-midi.fr', id: 'P9' },
+]
+
+test('entreprise déjà dans HubSpot (outbound, « Créé ») : repasse à « À contacter », garde sa source', async () => {
+  const { client, calls } = fakeHubspot(known, { C9: 'Créé' })
   await syncFormLead(client, lead())
   const update = calls.find(c => c[0] === 'update' && c[1] === 'companies')!
-  expect(update).toEqual(['update', 'companies', 'C9', { formulaire_origine: 'Simulateur', page_formulaire: lead().origine }])
+  expect(update).toEqual(['update', 'companies', 'C9', { formulaire_origine: 'Simulateur', page_formulaire: lead().origine, statut: 'À contacter' }])
   expect(calls.some(c => c[0] === 'create' && (c[1] === 'companies' || c[1] === 'contacts'))).toBe(false)
   expect(calls).toContainEqual(['associate', 'P9', 'C9'])
+})
+
+test('entreprise avec un RDV planifié : le statut n’est pas défait', async () => {
+  const { client, calls } = fakeHubspot(known, { C9: 'RDV planifié' })
+  await syncFormLead(client, lead())
+  const update = calls.find(c => c[0] === 'update' && c[1] === 'companies')!
+  expect(update[3]).not.toHaveProperty('statut')
 })
