@@ -3,7 +3,7 @@ import { suppliersOf } from '@/lib/request-quotes'
 import { loadQuotes } from '@/lib/request-quotes-store'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { invalidOptionProperties, syncSubmission, type HubSpotClient, type Props, type SubmissionData } from '@/lib/hubspot'
-import { applyDealStage, dealPrefill, IMPORTABLE_STAGES, STAGE, type DealClient, type DealPrefill, type HubspotRecord } from '@/lib/hubspot-deals'
+import { applyDealStage, dealPrefill, FINANCEURS_PROPERTY, IMPORTABLE_STAGES, STAGE, type DealClient, type DealPrefill, type HubspotRecord } from '@/lib/hubspot-deals'
 
 const API = 'https://api.hubapi.com'
 
@@ -183,15 +183,15 @@ export async function pushSubmissionToHubspot(
 const dealClient: DealClient = {
   async getDeal(id) {
     try {
-      const r = await call<HubspotRecord>('GET', `/crm/v3/objects/deals/${id}?properties=dealstage,pipeline`)
-      return { stage: r.properties.dealstage ?? null, pipeline: r.properties.pipeline ?? null }
+      const r = await call<HubspotRecord>('GET', `/crm/v3/objects/deals/${id}?properties=dealstage,pipeline,${FINANCEURS_PROPERTY}`)
+      return { stage: r.properties.dealstage ?? null, pipeline: r.properties.pipeline ?? null, financeurs: r.properties[FINANCEURS_PROPERTY] ?? null }
     } catch (e) {
       if (e instanceof HubSpotError && e.status === 404) return null
       throw e
     }
   },
-  async setStage(id, stage) {
-    await call('PATCH', `/crm/v3/objects/deals/${id}`, { properties: { dealstage: stage } })
+  async update(id, properties) {
+    await call('PATCH', `/crm/v3/objects/deals/${id}`, { properties })
   },
 }
 
@@ -205,12 +205,14 @@ export async function syncDealStage(db: SupabaseClient, requestId: string) {
     const { data: req } = await db.from('financing_requests').select('status, hubspot_deal_id').eq('id', requestId).maybeSingle()
     const r = req as { status: string; hubspot_deal_id: string | null } | null
     if (!r?.hubspot_deal_id) return
-    const { data: subs } = await db.from('request_submissions').select('status, sent_at').eq('request_id', requestId)
-    const rows = (subs ?? []) as { status: string; sent_at: string | null }[]
+    const { data: subs } = await db.from('request_submissions').select('status, sent_at, leasers(name)').eq('request_id', requestId)
+    const rows = (subs ?? []) as unknown as { status: string; sent_at: string | null; leasers: { name: string } | null }[]
+    const out = rows.filter(x => x.sent_at || x.status !== 'pending')
     const posed = await applyDealStage(dealClient, r.hubspot_deal_id, {
       status: r.status,
-      sent: rows.some(x => x.sent_at || x.status !== 'pending'),
+      sent: out.length > 0,
       accepted: rows.some(x => x.status === 'accepted'),
+      leasers: out.map(x => x.leasers?.name).filter((n): n is string => Boolean(n)),
     })
     if (posed) await db.from('financing_requests').update({ hubspot_stage: STAGE[posed] }).eq('id', requestId)
   } catch (err) {
