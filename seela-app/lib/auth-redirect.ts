@@ -32,8 +32,11 @@ export function authErrorMessage(code: string | null | undefined): string | null
  * Retour après connexion (lien d'invitation d'un partenaire) : seulement un chemin interne connu,
  * jamais une adresse externe (`//site`, `/\site`, `https://…`) qui ferait de /auth une redirection ouverte.
  */
+/** Consentement du connecteur Claude (OAuth du serveur MCP) : on y revient après connexion. */
+export const CLAUDE_CONNECTOR_PATH = '/admin/connecteur-claude'
+
 export function safeNext(next: string | null | undefined): string | null {
-  if (next === NEW_PASSWORD_PATH) return next
+  if (next === NEW_PASSWORD_PATH || next === CLAUDE_CONNECTOR_PATH) return next
   if (!next || next.length > 300) return null
   if (!/^\/(invitation|app)\/[A-Za-z0-9_\-/]+$/.test(next) || next.includes('//')) return null
   return next
