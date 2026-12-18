@@ -107,3 +107,23 @@ export function matchLeaser<T extends { id: string; name: string }>(input: strin
   return leasers.find(l => l.id === input.trim()) ?? leasers.find(l => norm(l.name) === q)
     ?? (leasers.filter(l => norm(l.name).startsWith(q)).length === 1 ? leasers.find(l => norm(l.name).startsWith(q))! : null)
 }
+
+// ── Jetons par personne ────────────────────────────────────────────────
+
+/**
+ * `EVERLEASE_MCP_KEYS` : « <user_id>:<sha256 hex du jeton> » séparés par des virgules, un par membre de l'équipe.
+ * Vercel ne garde que l'empreinte ; chacun garde son jeton. Renvoie le membre dont le jeton correspond, sinon null.
+ */
+export function memberForBearer(header: string | null, keys: string | undefined, sha256Hex: (s: string) => string,
+  equal: (a: string, b: string) => boolean): string | null {
+  const m = header?.match(/^Bearer (\S{24,})$/)
+  if (!m || !keys) return null
+  const digest = sha256Hex(m[1])
+  let found: string | null = null
+  // Toutes les entrées sont comparées, à temps constant, pour ne rien laisser deviner par la durée
+  for (const entry of keys.split(',')) {
+    const [userId, hash] = entry.trim().split(':')
+    if (userId && hash && hash.length === digest.length && equal(hash.toLowerCase(), digest) && !found) found = userId
+  }
+  return found
+}

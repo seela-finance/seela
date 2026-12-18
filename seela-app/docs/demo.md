@@ -30,7 +30,7 @@ Sert à présenter l'app à un prospect (client ou distributeur) et à tester un
    | `RESEND_API_KEY` | la clé Resend, pour que la boîte démo reçoive vraiment les emails |
    | `ANTHROPIC_API_KEY` | la clé Anthropic |
 
-   **À ne pas poser** : `HUBSPOT_ACCESS_TOKEN`, `HUBSPOT_PORTAL_ID`, `SLACK_WEBHOOK_URL`, `LEMLIST_API_KEY`, `FULLENRICH_API_KEY`, `PAPPERS_API_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `CRM_EXPORT_TOKEN`, `EVERLEASE_MCP_TOKEN`, `EVERLEASE_MCP_ADMIN_USER_ID`, `EMAIL_ENCRYPTION_KEY`, ni aucune variable IMAP.
+   **À ne pas poser** : `HUBSPOT_ACCESS_TOKEN`, `HUBSPOT_PORTAL_ID`, `SLACK_WEBHOOK_URL`, `LEMLIST_API_KEY`, `FULLENRICH_API_KEY`, `PAPPERS_API_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_POSTHOG_KEY`, `CRM_EXPORT_TOKEN`, `EVERLEASE_MCP_KEYS`, `EMAIL_ENCRYPTION_KEY`, ni aucune variable IMAP.
 4. **Supabase staging** : dans Authentication › URL Configuration, ajouter `https://demo.everlease.fr/**` aux Redirect URLs. Sans cela, la connexion Google et les liens email renvoient vers le staging.
 5. **Mot de passe des comptes démo** : ajouter `DEMO_PASSWORD=…` (12 caractères ou plus) dans `seela-app/.env.staging.local`. Il se transmet par le gestionnaire de mots de passe, jamais par chat.
 6. **Créer les trois jeux de comptes** (voir ci-dessous).

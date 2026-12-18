@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { ArgError, dossierRange, handleRpc, matchLeaser, str, type Tool } from '../../lib/mcp/protocol'
+import { ArgError, dossierRange, handleRpc, matchLeaser, memberForBearer, str, type Tool } from '../../lib/mcp/protocol'
 
 const SERVER = { name: 'everlease', version: '1.0.0', instructions: 'consignes' }
 const calls: Record<string, unknown>[] = []
@@ -70,4 +70,19 @@ test('arguments : texte requis, coupé, typé', () => {
   expect(str({}, 'a')).toBe('')
   expect(() => str({}, 'a', { required: true })).toThrow(ArgError)
   expect(() => str({ a: 3 }, 'a')).toThrow(ArgError)
+})
+
+test('jetons par personne : le bon membre, rien sans jeton, sans entrée ou avec un jeton trop court', async () => {
+  const { createHash } = await import('node:crypto')
+  const sha = (s: string) => createHash('sha256').update(s).digest('hex')
+  const eq = (a: string, b: string) => a === b
+  const louis = 'jeton-de-louis-assez-long-123456', sumer = 'jeton-de-sumer-assez-long-654321'
+  const keys = `u-louis:${sha(louis)}, u-sumer:${sha(sumer).toUpperCase()}`
+  expect(memberForBearer(`Bearer ${louis}`, keys, sha, eq)).toBe('u-louis')
+  expect(memberForBearer(`Bearer ${sumer}`, keys, sha, eq)).toBe('u-sumer')
+  expect(memberForBearer('Bearer jeton-inconnu-mais-assez-long-0000', keys, sha, eq)).toBeNull()
+  expect(memberForBearer(`bearer ${louis}`, keys, sha, eq)).toBeNull()
+  expect(memberForBearer('Bearer court', `u:${sha('court')}`, sha, eq)).toBeNull()
+  expect(memberForBearer(`Bearer ${louis}`, undefined, sha, eq)).toBeNull()
+  expect(memberForBearer(null, keys, sha, eq)).toBeNull()
 })

@@ -9,19 +9,26 @@ Gmail), la personne l'envoie, puis Claude appelle `marquer_envoye`.
 ## Adresse et accès
 
 - `POST https://www.everlease.fr/api/mcp` (transport HTTP MCP, réponses JSON, sans session).
-- `Authorization: Bearer <EVERLEASE_MCP_TOKEN>`.
-- Les actions sont faites et journalisées au nom du membre `EVERLEASE_MCP_ADMIN_USER_ID` (uuid de `auth.users`),
-  qui doit avoir le droit « décider des dossiers » (rôle admin). Sans l'une des deux variables, la route répond 503 ou 403.
-- Le jeton donne les droits d'un admin sur la transmission : il ne se colle jamais dans une conversation, un fichier
-  versionné ou un ticket. Le changer dans Vercel suffit à couper l'accès.
+- **Un jeton par membre de l'équipe** : `Authorization: Bearer <jeton>`. Les actions sont faites et journalisées au nom
+  de ce membre, qui doit avoir le droit « décider des dossiers » (rôle admin) ; sinon 403.
+- Vercel ne garde que l'empreinte de chaque jeton : `EVERLEASE_MCP_KEYS` = entrées `<user_id>:<sha256 hex du jeton>`
+  séparées par des virgules. Sans la variable, la route répond 503 ; jeton inconnu, 401.
+- Couper l'accès d'une personne : retirer son entrée de `EVERLEASE_MCP_KEYS` et redéployer.
+- Un jeton donne les droits d'un admin sur la transmission : il se transmet par le gestionnaire de mots de passe,
+  jamais dans une conversation, un email, un fichier versionné ou un ticket.
 
 ## Mise en place
 
-1. Générer un jeton : `openssl rand -base64 32`.
-2. Vercel (projet de prod) : poser `EVERLEASE_MCP_TOKEN` et `EVERLEASE_MCP_ADMIN_USER_ID`, en Production
-   (et en Preview pour tester sur le staging, avec l'uuid du membre sur le staging), puis redéployer.
-3. Claude Code : `claude mcp add --transport http everlease https://www.everlease.fr/api/mcp --header "Authorization: Bearer $EVERLEASE_MCP_TOKEN"`
-   (le jeton lu depuis une variable du shell, pas tapé en clair).
+Pour chaque membre :
+
+1. `node scripts/mcp-key.mjs <user_id>` (le `user_id` de la table `admins`, sur la base concernée) : affiche le jeton
+   et l'entrée à ajouter.
+2. Vercel : ajouter l'entrée à `EVERLEASE_MCP_KEYS` (Production ; Preview pour le staging, avec l'id du staging),
+   puis redéployer.
+3. Remettre le jeton à la personne. Elle le range dans une variable de son shell (par exemple dans `~/.zshrc` :
+   `export EVERLEASE_MCP_TOKEN=…`), puis branche le serveur dans Claude Code :
+   `claude mcp add --transport http --scope user everlease https://www.everlease.fr/api/mcp --header "Authorization: Bearer $EVERLEASE_MCP_TOKEN"`
+4. Vérifier : dans Claude, `/mcp` doit montrer « everlease » connecté ; « liste les dossiers en cours » appelle `dossiers`.
 
 ## Outils
 
