@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { DEMO_MODE } from '@/lib/demo'
+import { CLAUDE_CONNECTOR_PATH } from '@/lib/auth-redirect'
 import { ATTRIBUTION_COOKIE, ATTRIBUTION_MAX_AGE, decodeAttribution, encodeAttribution, readAttribution, shouldReplace } from '@/lib/attribution'
 
 export async function proxy(request: NextRequest) {
@@ -47,6 +48,8 @@ export async function proxy(request: NextRequest) {
   if (isProtected && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/auth'
+    // Connecteur Claude : revenir au consentement après connexion
+    if (pathname === CLAUDE_CONNECTOR_PATH) url.search = `?next=${encodeURIComponent(pathname)}`
     return NextResponse.redirect(url)
   }
 
