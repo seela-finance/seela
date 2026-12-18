@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Note crédit {{PRENEUR}} · {{FINANCEUR}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Note crédit everlease, A4 portrait, design system v2&nbsp;: papier, filets, pas d'ombre, cobalt réservé à l'action. */
+:root{
+  --ink:#141517;--ink-2:#45484d;--ink-3:#6b6f76;
+  --paper:#f2f3f4;--surface:#ffffff;--raised:#e9ebed;--line:#dcdee1;--line-strong:#c3c6cb;
+  --accent:#1f3bff;--accent-soft:#e9ecff;--accent-ink:#1226b0;
+  --ok:#0e7c5b;--ok-soft:#e3f3ec;--warning:#8a4b00;--warning-soft:#fff4e5;--danger:#b42318;
+  --font-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;
+  --font-sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+@page{size:A4;margin:16mm 16mm 16mm 16mm}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--surface);color:var(--ink)}
+body{font-family:var(--font-sans);font-size:9.75pt;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-wrap:pretty}
+.page{max-width:178mm;margin:0 auto;padding:0}
+@media screen{body{background:var(--paper)}.page{background:var(--surface);padding:32px 36px;margin:24px auto;border:1px solid var(--line);border-radius:16px}}
+h1,h2{font-family:var(--font-display);font-weight:600;letter-spacing:-0.025em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:23pt}
+p{margin:0 0 10px}
+p:last-child{margin-bottom:0}
+.kicker{font-family:var(--font-mono);font-size:7.5pt;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-3)}
+.mono,.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--ink-2)}
+.small{font-size:8.25pt;line-height:1.5;color:var(--ink-3)}
+.nw{white-space:nowrap}
+.tag{display:inline-block;font-family:var(--font-mono);font-size:6.75pt;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:var(--raised);color:var(--ink-2);white-space:nowrap;margin-top:5px}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warning{background:var(--warning-soft);color:var(--warning)}
+/* En-tête */
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:baseline;gap:6px;color:var(--ink)}
+.logo svg{width:32px;height:16px;display:block;align-self:flex-end}
+.logo span{font-weight:600;font-size:16pt;letter-spacing:-0.03em;line-height:1}
+.head .meta{text-align:right;display:grid;gap:3px}
+.title{padding:26px 0 22px;border-bottom:1px solid var(--line)}
+.title h1{margin:10px 0 14px}
+.title p{max-width:150mm;font-size:10.5pt;line-height:1.6}
+/* Synthèse */
+.facts{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+.facts>div{padding:16px 14px 16px 0}
+.facts>div+div{padding-left:14px;border-left:1px solid var(--line)}
+.facts .v{font-family:var(--font-mono);font-weight:600;font-size:14pt;letter-spacing:-0.02em;margin-top:8px;font-variant-numeric:tabular-nums}
+.facts .s{font-size:8pt;line-height:1.4;color:var(--ink-2);margin-top:4px}
+section{padding:24px 0 22px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+section>.kicker{margin-bottom:14px}
+.keep{break-inside:avoid}
+.pb{break-before:page;padding-top:0}
+tr,.rows>div,.node,.facts,.org,.grid2>div{break-inside:avoid}
+.kicker{break-after:avoid}
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:9pt;line-height:1.45}
+th{font-family:var(--font-mono);font-size:6.75pt;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:0 8px 8px 0;border-bottom:1px solid var(--line-strong);vertical-align:bottom;line-height:1.4}
+td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;padding-right:0;padding-left:16px;white-space:nowrap}
+tr.total td{font-weight:600;border-bottom:0;border-top:1px solid var(--line-strong);padding-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.fin{grid-template-columns:11fr 9fr}
+.fin td:first-child{white-space:nowrap}
+.note{margin-top:12px}
+.spaced{margin-top:0}
+.cap{margin-top:26px}
+.rows{break-before:avoid}
+/* Organigramme */
+.org{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px}
+.org .top{grid-column:1/-1;justify-self:center;text-align:center;min-width:62%}
+.node{border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;font-size:8.25pt;line-height:1.45}
+.node b{display:block;font-size:9.5pt;margin-bottom:2px}
+.node.lead{border-color:var(--ink)}
+.mont{margin-top:20px}
+.mont td:first-child{width:24mm;color:var(--ink-2)}
+/* Points d'attention */
+.rows{border-top:1px solid var(--line)}
+.rows>div{display:grid;grid-template-columns:46mm 1fr;gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rows>div:last-child{border-bottom:0}
+.rows h3{font-size:9.75pt;font-weight:600;margin:0;line-height:1.35}
+.rows h3 .tag{display:table}
+.rows p{margin:0;color:var(--ink-2);font-size:9.25pt;line-height:1.55}
+ol.ask{margin:0;padding-left:20px}
+ol.ask li{margin:0 0 8px;padding-left:4px}
+.foot{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:24px}
+.annex{margin-top:10px}
+</style>
+</head>
+<body>
+<!--
+  GABARIT · Note de présentation everlease pour un financeur (A4 portrait, design system v2).
+  Mode d'emploi : voir ../SKILL.md. Remplacer chaque {{…}}, supprimer les blocs marqués OPTIONNEL
+  qui ne servent pas, et effacer tous les commentaires avant de générer le PDF.
+  Une note = un financeur. Ne jamais citer un autre financeur ni un refus obtenu ailleurs.
+  Chiffres : espaces fines insécables (&nbsp;) entre nombre et unité, virgule décimale, signe moins « − ».
+-->
+<div class="page">
+<header class="head"><div class="logo" aria-label="everlease"><svg viewBox="16 56 88 44" aria-hidden="true"><path fill="currentColor" d="M16 100 A44 44 0 0 1 104 100 L67.86 100 L78.29 86.72 Q82 82 77.15 78.47 L64.85 69.53 Q60 66 55.15 69.53 L42.85 78.47 Q38 82 41.71 86.72 L52.14 100 Z"/></svg><span>everlease</span></div>
+<div class="meta"><div class="kicker">Note de présentation · Confidentiel</div><div class="small">Transmise à {{FINANCEUR, raison sociale courte : « Grenke Location », « Corhofi »}} · {{mois année}}</div></div></header>
+
+<div class="title"><div class="kicker">{{Montage : Location financière | Crédit-bail | Lease-back}} · {{Vente directe | Apport fournisseur}} · {{Secteur}}</div>
+<h1>{{PRENEUR}}, {{ce qui est financé, en quelques mots}}</h1>
+<!-- 3 à 4 phrases : quoi, pour qui, les 2 chiffres qui rassurent (fonds propres, CA, EBE), le poids du financement, puis la demande. -->
+<p class="muted">{{Matériel}} pour {{qui : activité, effectif, ancienneté}}. {{Trajectoire chiffrée : CA, fonds propres, dividendes}}. Le financement demandé en représente {{x}}&nbsp;%. Nous sollicitons {{GRENKE : un <b>pré-accord de principe</b> | AUTRES : votre <b>cotation</b> et un <b>pré-accord de principe</b>}}.</p></div>
+
+<!-- Quatre chiffres clés. Le 2e dépend du financeur : loyer au barème si on a son barème, sinon la durée. -->
+<div class="facts">
+<div><div class="kicker">Montant HT</div><div class="v">{{montant}}&nbsp;€</div><div class="s">{{x&nbsp;% des fonds propres | dont x&nbsp;% de prestations}}</div></div>
+<div><div class="kicker">{{Loyer 36 mois | Durée}}</div><div class="v">{{loyer&nbsp;€ | 36 / 60}}</div><div class="s">{{HT / mois, coef. x,xx&nbsp;% | mois, location financière}}</div></div>
+<div><div class="kicker">{{Fonds propres | EBE de la caution}}</div><div class="v">{{valeur}}</div><div class="s">{{x&nbsp;% du bilan, au JJ/MM/AAAA}}</div></div>
+<div><div class="kicker">{{Dettes / fonds propres | Couverture}}</div><div class="v">{{x,xx&nbsp;x}}</div><div class="s">{{précision}}</div></div>
+</div>
+
+<section><div class="kicker">01 · {{Le preneur | Le groupe}} et le montage proposé</div><div class="grid2"><div>
+<p><b>{{FORME RAISON SOCIALE}}</b>, créée en {{mois année}} et présidée par <b>{{dirigeant}}</b>{{ depuis …}}, {{activité, clients principaux s'ils sont publiés}}.</p>
+<p>{{Trajectoire : CA, effectif, dividendes, investissements.}}</p>
+<p>{{Origine de la demande et besoin : qui demande, quelle durée, pourquoi maintenant.}}</p></div><div>
+<!-- OPTIONNEL · organigramme, seulement si une holding, une caution ou une société sœur entre dans le montage.
+<div class="org">
+<div class="node top lead"><b>{{HOLDING}}</b>Holding · <span class="nw">{{SIREN}}</span> · {{ville}}</div>
+<div class="node"><b>{{SOCIÉTÉ CAUTION}}</b>{{activité}} · <span class="nw">{{SIREN}}</span><br>Caution proposée</div>
+<div class="node lead"><b>{{PRENEUR}}</b>{{activité}} · <span class="nw">{{SIREN}}</span><br>Preneur · capital <span class="nw">{{capital}}&nbsp;€</span></div>
+</div>
+-->
+<table class="mont spaced">
+<tr><td>Preneur</td><td>{{FORME RAISON SOCIALE}} · {{SIREN}}<br>{{CP ville}} · capital {{capital}}&nbsp;€</td></tr>
+<!-- OPTIONNEL --><tr><td>Caution</td><td>{{société, nature de la caution}}</td></tr>
+<tr><td>{{Fournisseur | Fournisseurs}}</td><td>{{Nom (département), montant HT}}</td></tr>
+<tr><td>Durée</td><td>{{durées, celle privilégiée en premier}}</td></tr></table></div></div></section>
+
+<!-- Section analyse : partir des COMPTES CLOS déposés (ce que les financeurs regardent d'abord),
+     fonds propres et endettement en tête. Une situation intermédiaire est présentée comme provisoire, jamais comme la base. -->
+<section><div class="kicker">02 · Analyse du preneur, comptes clos</div><div class="keep">
+<table><thead><tr><th>En euros, exercices de {{12}} mois</th><th class="num">{{N-2}}</th><th class="num">{{N-1}}</th><th class="num">{{N}}</th></tr></thead><tbody>
+<tr><td><b>Capitaux propres</b></td><td class="num"></td><td class="num"></td><td class="num"><b></b></td></tr>
+<tr><td>Capitaux propres / total bilan</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Dettes totales</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td><b>Dettes totales / capitaux propres</b></td><td class="num"></td><td class="num"></td><td class="num"><b></b></td></tr>
+<tr><td>Dettes bancaires</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Dettes financières diverses (dont associés)</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Trésorerie</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Dettes financières nettes / capitaux propres</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Chiffre d’affaires</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Résultat d’exploitation + dotations</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Résultat d’exploitation</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Résultat courant avant impôt</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Résultat net</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Créances clients</td><td class="num"></td><td class="num"></td><td class="num"></td></tr>
+</tbody></table>
+<p class="small note">Sources : {{bilans déposés au greffe, liasses fournies par le client, rapports de gestion (dates d'AGO)}}. {{Ce qui manque ou a été retraité, et comment.}}</p></div>
+
+<!-- 3 ou 4 constats, chacun ouvert par une phrase en gras qui tient seule. Les points faibles sont dits, avec leur explication. -->
+<div class="grid2 cap keep"><div>
+<p><b>{{Constat 1 en une phrase.}}</b> {{Les chiffres qui le montrent.}}</p>
+<p><b>{{Constat 2.}}</b> {{…}}</p></div><div>
+<p><b>{{Constat 3, le point faible expliqué.}}</b> {{…}}</p>
+<p>{{Poste clients (jours), clients douteux, concours courants.}}</p></div></div>
+
+<div class="keep cap"><table class="spaced"><thead><tr><th>Capacité de remboursement sur les comptes {{N}}</th><th class="num">{{36}} mois</th><th class="num">{{60}} mois</th></tr></thead><tbody>
+<tr><td>Résultat courant avant impôt + dotations ({{RCAI}} + {{dotations}}), intérêts déjà déduits</td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Emprunts bancaires à plus d’un an à l’origine, part à moins d’un an au {{date}}</td><td class="num"></td><td class="num"></td></tr>
+<tr><td>Loyers du contrat par an, HT</td><td class="num"></td><td class="num"></td></tr>
+<tr class="total"><td>Couverture avant impôt</td><td class="num">{{x,xx&nbsp;x}}</td><td class="num">{{x,xx&nbsp;x}}</td></tr></tbody></table>
+<!-- GRENKE : « Loyers au barème everlease du 16/11/2026, tranche … : … € à 36 mois (x,xx %), … € à 60 mois (x,xx %), hors Grenke Protect et loyer intermédiaire. »
+     AUTRES : « Loyers estimés sur des coefficients de marché (x,xx % à 36 mois, x,xx % à 60 mois), hors commission et assurance, à remplacer par votre cotation. » -->
+<p class="small note">{{Phrase sur les loyers selon le financeur.}} Calcul hors exceptionnel, {{exclusions : renouvellement des investissements, concours courants, compte courant d'associés}}. Le contrat représente {{x}}&nbsp;% de cette capacité à {{36}} mois.</p></div></section>
+
+<section class="keep"><div class="kicker">03 · Le matériel</div><table><thead><tr><th>Famille</th><th>Détail</th><th class="num">Montant HT</th><th class="num">Part</th></tr></thead><tbody>
+<!-- Regrouper les lignes du devis par famille, fournisseur en tête du détail, références exactes. Séparer prestations et matériel d'occasion. -->
+<tr><td>{{Famille}}</td><td>{{Fournisseur : quantités et références}}</td><td class="num">{{0,00}}</td><td class="num">{{x,x&nbsp;%}}</td></tr>
+<tr class="total"><td colspan="2">Total HT (TTC {{…}}&nbsp;€)</td><td class="num">{{total}}</td><td class="num">100&nbsp;%</td></tr></tbody></table>
+<p class="small note">{{Usage du matériel dans le métier du preneur, revente, homologations ; ce qui peut être retiré si le financeur le demande.}}</p></section>
+
+<!-- Tags : .warning pour ce qui reste à lever (En cours, À clarifier, À réémettre, À commenter) ; .ok pour ce qui rassure (Sans acompte, Sans procédure). -->
+<section><div class="kicker">04 · Points d'attention et conditions de réalisation</div><div class="rows">
+<div><h3>{{Point}} <span class="tag warning">{{À clarifier}}</span></h3><p>{{Le fait, sa conséquence, la solution proposée.}}</p></div>
+<div><h3>Conditions fournisseurs <span class="tag {{ok|warning}}">{{Sans acompte | Acompte x&nbsp;%}}</span></h3><p>{{Paiement, délais de livraison.}}</p></div>
+<div><h3>Antécédents <span class="tag ok">Sans procédure</span></h3><p>Aucune procédure collective publiée.</p></div>
+<div><h3>Pièces à suivre</h3><p>{{Ce qui manque encore, ce qui est en cours.}}</p></div>
+</div></section>
+
+<section class="keep"><div class="kicker">05 · Ce que nous vous demandons</div><ol class="ask">
+<li>{{GRENKE : Un <b>pré-accord de principe</b> sur … mois pour …, sous les conditions ci-dessus. | AUTRES : Votre <b>cotation indicative</b> (coefficient) et un <b>pré-accord de principe</b> sur … mois, sous les conditions ci-dessus.}}</li>
+<li>{{Une question par point d'attention à trancher par le financeur.}}</li>
+<!-- AUTRES que Grenke : --><li>Le <b>montant de relocation</b> en fin de contrat sur ce dossier.</li>
+<li>La <b>durée de validité</b> du pré-accord et les pièces attendues pour l’accord ferme.</li></ol></section>
+
+<!-- GRENKE : « Dossier apporté par everlease dans le cadre du partenariat d’apport avec Grenke Location. »  AUTRES : « Dossier apporté par everlease à {{financeur}}. » -->
+<div class="foot"><div class="small">{{Phrase d'apport selon le financeur.}} Les informations de cette note et de ses annexes sont confidentielles et communiquées pour la seule étude de ce dossier.</div><div class="small" style="text-align:right;white-space:nowrap">Louis Broutin · everlease<br>everlease.fr</div></div>
+<p class="small annex">Annexes : {{liste exacte des pièces jointes au mail, dans l'ordre}}.</p>
+</div></body></html>
