@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { sendEmail } from '@/lib/email'
 import { recordInboundLead } from '@/lib/crm-inbound'
 import { visitorAttribution } from '@/lib/attribution-store'
+import { channelLabel } from '@/lib/attribution'
+import { pushFormLeadToHubspot } from '@/lib/hubspot-leads-sync'
 import { createAdminClient, isServiceRoleConfigured } from '@/lib/supabase/admin'
 
 // Où arrivent les demandes "Parler à un expert".
@@ -96,6 +98,12 @@ export async function POST(req: Request) {
   const crm = isServiceRoleConfigured()
     ? recordInboundLead(createAdminClient(), { entreprise: String(entreprise), prenom: String(prenom), nom: String(nom), role: String(role), email: String(email), telephone: String(telephone), devis: devisLabel, origine, attribution }).catch(err => console.error('[contact-expert] CRM', err))
     : Promise.resolve()
+  // Et dans HubSpot : entreprise + contact, source Inbound, formulaire, page et canal d'acquisition
+  const hubspot = pushFormLeadToHubspot({
+    entreprise: String(entreprise).trim(), prenom: String(prenom).trim(), nom: String(nom).trim(), role: String(role).trim(),
+    email: String(email).trim(), telephone: String(telephone).trim(), devis: devisLabel, origine: origine ?? null,
+    channel: attribution ? channelLabel(attribution) : null,
+  })
 
   // On tente les deux canaux indépendamment ; un lead n'est perdu que si les deux échouent.
   const [emailRes, slackRes] = await Promise.allSettled([
@@ -109,7 +117,7 @@ export async function POST(req: Request) {
       : Promise.resolve(null),
   ])
 
-  await crm
+  await Promise.all([crm, hubspot])
   const emailOk = emailRes.status === 'fulfilled' && emailRes.value?.success !== false
   const slackOk = !slackUrl || (slackRes.status === 'fulfilled' && (slackRes.value === null || (slackRes.value as Response).ok))
 
