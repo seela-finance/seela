@@ -119,7 +119,8 @@ export async function attachTeamPiece(ctx: OpsCtx, input: { requestId: string; r
     await logAdminEvent(ctx.admin, { requestId: request.id, action: 'Pièce déposée par l’équipe', after: { piece: piece.kind } })
     await completeIfReady(ctx.db, request.id)
     refreshDossier(request.id)
-    return { ok: true, message: `${PIECE_INFO[piece.kind].label} : déposée et validée.` }
+    const { data: named } = await ctx.db.from('request_pieces').select('label').eq('id', piece.id).maybeSingle()
+    return { ok: true, message: `${(named as { label: string | null } | null)?.label?.trim() || PIECE_INFO[piece.kind].label} : déposée et validée.` }
   } catch (err) {
     console.error('[dossier] dépôt équipe', err)
     return { ok: false, message: 'Enregistrement impossible, réessayez.' }
