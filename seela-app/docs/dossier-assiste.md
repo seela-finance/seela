@@ -30,6 +30,7 @@ Maquette validée par Louis le 15/12/2026 (`docs/maquettes/nouveau-dossier-devis
 - Relance 1 à J+2 ouvrés, relance 2 à J+5 ouvrés, à 9 h (cron `/api/cron/relances-dossiers`, 8 h UTC du lundi au vendredi). Chaque action du client (ouverture de l'espace, dépôt) repousse la suivante. Deux au plus.
 - Seulement pour un dossier assisté invité, en préparation, avec quelque chose à déposer, sans pause (`reminders_paused_at`). Les anciennes demandes n'ont ni `assisted_at` ni `invited_at` : aucune relance ne peut partir sur elles, et la migration ne remplit rien.
 - La relance 2 propose de répondre à l'email avec ses disponibilités (pas de lien d'agenda).
+- **Pièce demandée** (depuis le 21/12/2026) : quand l'équipe demande une pièce sur un dossier dont le client est déjà invité (bouton « Demander une pièce » ou outil MCP `demander_piece`), un email « une pièce de plus pour votre dossier » part tout de suite (modèle `piece_demandee`, lien personnel vers le dossier). Avant l'invitation, rien ne part : l'invitation liste la pièce. Une pièce du profil déjà attendue (la dernière liasse) n'est pas ajoutée deux fois : l'email sert de relance.
 
 ## Hors périmètre
 
