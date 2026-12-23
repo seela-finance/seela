@@ -5,7 +5,7 @@ import { autoSituations, dossierToDo, initialPieces, parseAssistedInput, Dossier
 import { loadAssistedRequest, loadDossierState } from '@/lib/dossier-store'
 import { companyContext, createDossier, inviteClient, isImportPath, quoteUploadUrl, readQuote, removeImports } from '@/lib/dossier-ops'
 import { parseDealId } from '@/lib/hubspot-deals'
-import { loadDealPrefill } from '@/lib/hubspot-sync'
+import { isHubspotConfigured, loadDealPrefill } from '@/lib/hubspot-sync'
 import { PIECE_INFO, pieceFolder } from '@/lib/pieces'
 import { attachTeamPiece } from '@/lib/pieces-ops'
 import type { QuotePrefill } from '@/lib/quote-prefill'
@@ -105,7 +105,8 @@ export const DOSSIER_TOOLS: Tool<OpsCtx>[] = [
       const [registry, context] = draft.siren
         ? await Promise.all([fetchRegistry(draft.siren), companyContext(ctx.db, draft.siren)])
         : [null, null]
-      if (registry?.status === 'not_found') return error(`SIREN ${draft.siren} introuvable au registre : vérifiez-le avec la personne.`)
+      // Le registre répond aussi une fiche vide pour un numéro jamais attribué
+      if (registry?.status === 'not_found' || (registry?.status === 'ok' && !registry.company.name && !registry.company.createdOn)) return error(`SIREN ${draft.siren} introuvable au registre : vérifiez-le avec la personne.`)
       const company = registry?.status === 'ok' ? registry.company : null
 
       // 3. Affaire HubSpot : rattacher, créer, ou demander
@@ -114,7 +115,8 @@ export const DOSSIER_TOOLS: Tool<OpsCtx>[] = [
       const dealId = dealArg && !newDeal ? parseDealId(dealArg) : null
       if (dealArg && !newDeal && !dealId) return error('affaire_hubspot : un id, un lien d\'affaire HubSpot, ou « nouvelle ».')
       let dealLine: string
-      if (dealId) {
+      if (!isHubspotConfigured()) dealLine = 'HubSpot : non connecté sur cet environnement, aucune affaire ne sera créée'
+      else if (dealId) {
         const known = context?.deal?.id === dealId ? { name: context.deal.name, siren: draft.siren } : await loadDealPrefill(dealId).then(d => (d ? { name: d.dealName, siren: d.siren } : null)).catch(() => null)
         if (!known) return error(`Affaire HubSpot ${dealId} introuvable.`)
         if (known.siren && draft.siren && known.siren.replace(/\s+/g, '') !== draft.siren) return error(`L'affaire « ${known.name} » est rattachée à une autre société (SIREN ${known.siren}).`)
@@ -123,6 +125,7 @@ export const DOSSIER_TOOLS: Tool<OpsCtx>[] = [
       } else if (newDeal) dealLine = 'HubSpot : une nouvelle affaire sera créée'
       else if (context?.deal) dealLine = `HubSpot : une affaire ouverte existe déjà, « ${context.deal.name} »${context.deal.stageLabel ? ` (${context.deal.stageLabel})` : ''}. À décider : affaire_hubspot = ${context.deal.id} pour la rattacher, ou « nouvelle »`
       else if (context?.hubspotUnavailable) dealLine = 'HubSpot ne répond pas : impossible de savoir si une affaire existe. À décider : affaire_hubspot = son id, ou « nouvelle »'
+      else if (!context) dealLine = 'HubSpot : à vérifier une fois le SIREN connu'
       else dealLine = 'HubSpot : aucune affaire ouverte trouvée, une nouvelle sera créée'
       const dealToDecide = !dealArg && !!(context?.deal || context?.hubspotUnavailable)
 
@@ -148,7 +151,7 @@ export const DOSSIER_TOOLS: Tool<OpsCtx>[] = [
           `Contact : ${draft.contact ?? 'sans nom'} · ${draft.email ?? 'email ?'}`,
           `Matériel : ${draft.assetLabel ?? '?'}`,
           `Montant : ${eur(draft.amount)} · Durée : ${draft.durationMonths ?? '?'} mois`,
-          ...(path ? [reading?.message ? `Devis : ${reading.message} Il sera joint au dossier.` : `Devis lu (${reading?.prefill?.documentKind ?? 'nature incertaine'}) :`] : []),
+          ...(path ? [reading?.message ? 'Devis : aucune ligne n\'a pu être lue. Donnez materiel et montant_ht d\'après le document (vérifiez-les avec la personne) ; le fichier sera joint au dossier.' : `Devis lu (${reading?.prefill?.documentKind ?? 'nature incertaine'}) :`] : []),
           ...draft.lines.map((l, i) => `  ${i + 1}. [${l.selected ? 'x' : ' '}] ${l.description ?? 'Sans description'} · ${l.quantity ?? '?'} · ${eur(l.total_price)}`),
           `Situations : ${situations.map(s => SITUATION_INFO[s].label).join(' ; ') || 'aucune'}`,
           `Pièces demandées au client, en plus de sa dernière liasse ou de son prévisionnel : ${pieces.join(', ') || 'aucune'}`,
