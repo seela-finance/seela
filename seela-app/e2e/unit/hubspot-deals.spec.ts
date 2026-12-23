@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { applyDealStage, dealPrefill, dealUrl, nextStage, parseDealId, STAGE, targetStage, type DealClient } from '../../lib/hubspot-deals'
+import { applyDealStage, dealPrefill, dealUrl, mergeFinanceurs, nextStage, parseDealId, STAGE, targetStage, type DealClient } from '../../lib/hubspot-deals'
 import { DossierInputError, parseAssistedInput } from '../../lib/dossier'
 
 test('id d’une affaire : nombre, lien d’enregistrement, lien court ; rien d’autre', () => {
@@ -43,13 +43,17 @@ test('l’affaire avance, ne recule jamais, et une affaire close n’est plus to
   expect(nextStage('etape-inconnue', 'envoye')).toBe('envoye')
 })
 
-function fakeDeal(stage: string | null, pipeline = 'default') {
+function fakeDeal(stage: string | null, pipeline = 'default', financeurs: string | null = null) {
   const writes: { id: string; stage: string }[] = []
+  const updates: { id: string; properties: Record<string, string> }[] = []
   const hs: DealClient = {
-    getDeal: async id => (id === 'gone' ? null : { stage, pipeline }),
-    setStage: async (id, s) => { writes.push({ id, stage: s }) },
+    getDeal: async id => (id === 'gone' ? null : { stage, pipeline, financeurs }),
+    update: async (id, properties) => {
+      updates.push({ id, properties })
+      if (properties.dealstage) writes.push({ id, stage: properties.dealstage })
+    },
   }
-  return { hs, writes }
+  return { hs, writes, updates }
 }
 
 test('pose de l’étape : seulement si elle avance, seulement dans le pipeline clients finaux', async () => {
@@ -68,6 +72,31 @@ test('pose de l’étape : seulement si elle avance, seulement dans le pipeline 
 
   const gone = fakeDeal(STAGE.a_monter)
   expect(await applyDealStage(gone.hs, 'gone', sent)).toBeNull()
+})
+
+test('« Financeurs sollicités » : complétée sans doublon, posée avec « Dossier envoyé » (exigée par HubSpot)', async () => {
+  expect(mergeFinanceurs(null, ['Leasecom'])).toBe('Leasecom')
+  expect(mergeFinanceurs('Corhofi', ['Leasecom', 'corhofi'])).toBe('Corhofi, Leasecom')
+  expect(mergeFinanceurs('Leasecom; Grenke', ['grenke', 'Leasecom'])).toBeNull()
+  expect(mergeFinanceurs('', [])).toBeNull()
+
+  const sent = { status: 'draft', sent: true, accepted: false, leasers: ['Leasecom'] }
+  const a = fakeDeal(STAGE.a_monter)
+  expect(await applyDealStage(a.hs, 'd1', sent)).toBe('envoye')
+  expect(a.updates).toEqual([{ id: 'd1', properties: { financeurs_sollicites: 'Leasecom', dealstage: STAGE.envoye } }])
+
+  // Deuxième financeur, l'étape ne bouge plus : la liste est complétée, la saisie manuelle gardée
+  const b = fakeDeal(STAGE.envoye, 'default', 'Corhofi (mail)')
+  expect(await applyDealStage(b.hs, 'd1', { ...sent, leasers: ['Leasecom', 'Grenke'] })).toBeNull()
+  expect(b.updates).toEqual([{ id: 'd1', properties: { financeurs_sollicites: 'Corhofi (mail), Leasecom, Grenke' } }])
+
+  // Rien de neuf : aucune écriture ; affaire close : jamais touchée
+  const c = fakeDeal(STAGE.envoye, 'default', 'Leasecom')
+  expect(await applyDealStage(c.hs, 'd1', sent)).toBeNull()
+  expect(c.updates).toHaveLength(0)
+  const closed = fakeDeal(STAGE.perdu)
+  expect(await applyDealStage(closed.hs, 'd1', sent)).toBeNull()
+  expect(closed.updates).toHaveLength(0)
 })
 
 test('pré-remplissage : société, contact, montant, durée, matériel tiré du nom', () => {

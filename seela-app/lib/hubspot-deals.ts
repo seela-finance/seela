@@ -60,6 +60,8 @@ export type DealState = {
   sent: boolean
   /** Un financeur a donné son accord. */
   accepted: boolean
+  /** Financeurs à qui le dossier est parti (lien envoyé, portail, réponse). */
+  leasers?: string[]
 }
 
 /**
@@ -133,20 +135,39 @@ export function dealPrefill(deal: HubspotRecord, company: HubspotRecord | null, 
 
 // ── Avancement de l'affaire ──────────────────────────────────────────
 
+/** Propriété texte de l'affaire, exigée par le portail à partir de « Dossier envoyé ». */
+export const FINANCEURS_PROPERTY = 'financeurs_sollicites'
+
+/**
+ * « Financeurs sollicités » : la valeur actuelle (saisie à la main ou par l'app) complétée des financeurs du dossier,
+ * sans doublon ni casse différente. Renvoie la nouvelle valeur, ou null si rien ne change.
+ */
+export function mergeFinanceurs(current: string | null | undefined, leasers: string[]): string | null {
+  const names = (current ?? '').split(/[,;\n]/).map(s => s.trim()).filter(Boolean)
+  const seen = new Set(names.map(n => n.toLowerCase()))
+  const added = leasers.map(s => s.trim()).filter(n => n && !seen.has(n.toLowerCase()) && (seen.add(n.toLowerCase()), true))
+  return added.length ? [...names, ...added].join(', ') : null
+}
+
 export interface DealClient {
-  getDeal(id: string): Promise<{ stage: string | null; pipeline: string | null } | null>
-  setStage(id: string, stage: string): Promise<void>
+  getDeal(id: string): Promise<{ stage: string | null; pipeline: string | null; financeurs?: string | null } | null>
+  update(id: string, properties: Record<string, string>): Promise<void>
 }
 
 /**
- * Pose l'étape visée sur l'affaire si elle avance. Seulement dans le pipeline « Clients finaux » :
- * une affaire déplacée ailleurs (partenaires) n'est pas touchée. Renvoie l'étape posée, ou null.
+ * Pose l'étape visée sur l'affaire si elle avance, et complète « Financeurs sollicités » (sans quoi HubSpot refuse
+ * « Dossier envoyé »), en une seule écriture. Seulement dans le pipeline « Clients finaux » et sur une affaire ouverte :
+ * une affaire déplacée ailleurs (partenaires) ou close n'est pas touchée. Renvoie l'étape posée, ou null.
  */
 export async function applyDealStage(hs: DealClient, dealId: string, state: DealState): Promise<StageKey | null> {
   const deal = await hs.getDeal(dealId)
-  if (!deal || deal.pipeline !== 'default') return null
+  if (!deal || deal.pipeline !== 'default' || (deal.stage && CLOSED.includes(deal.stage))) return null
   const next = nextStage(deal.stage, targetStage(state))
-  if (!next) return null
-  await hs.setStage(dealId, STAGE[next])
+  const financeurs = mergeFinanceurs(deal.financeurs, state.leasers ?? [])
+  const properties: Record<string, string> = {
+    ...(financeurs ? { [FINANCEURS_PROPERTY]: financeurs } : {}),
+    ...(next ? { dealstage: STAGE[next] } : {}),
+  }
+  if (Object.keys(properties).length) await hs.update(dealId, properties)
   return next
 }
