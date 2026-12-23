@@ -514,6 +514,24 @@ export function emailClientDossierReminder({ to, n, assetLabel, received, missin
   }
 }
 
+/** L'équipe demande une pièce de plus pour un dossier en préparation : le client la dépose depuis son dossier. */
+export function emailClientPieceRequested({ to, pieceLabel, hint, reason, assetLabel, link }: {
+  to: string; pieceLabel: string; hint?: string | null; reason?: string | null; assetLabel: string; link: string
+}) {
+  return {
+    to,
+    template: 'piece_demandee',
+    subject: `Une pièce de plus pour votre dossier : ${oneLine(pieceLabel)}`,
+    html: renderEmail({
+      title: `${pieceLabel} : une pièce de plus pour votre dossier`,
+      text: `Pour présenter votre dossier pour ${assetLabel} aux financeurs, notre équipe a besoin d’une pièce de plus :`,
+      steps: [{ label: pieceLabel, ...(hint ? { hint } : {}) }],
+      ...(reason ? { quote: { label: 'Pourquoi', text: reason } } : {}),
+      cta: { label: 'Déposer la pièce', href: link },
+    }),
+  }
+}
+
 /** Toutes les pièces nécessaires sont validées : notre équipe prend la main. */
 export function emailClientDossierComplete({ to, assetLabel, link }: { to: string; assetLabel: string; link: string }) {
   return {

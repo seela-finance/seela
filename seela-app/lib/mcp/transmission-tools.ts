@@ -13,7 +13,7 @@ import { ArgError, dossierRange, matchLeaser, str, type Tool, type ToolResult } 
 // « J'ai envoyé », réponse), piloté depuis Claude. Aucun email ne part : Claude prépare, la personne envoie.
 
 type Leaser = { id: string; name: string }
-type Dossier = {
+export type Dossier = {
   id: string; status: string; assisted_at: string | null; total_amount: number | null; duration_months: number | null
   supplier_name: string | null; asset_label: string | null; company_id: string | null; invited_name: string | null
 }
@@ -37,7 +37,7 @@ async function resolveLeaser(db: SupabaseClient, input: string): Promise<Leaser>
   return l
 }
 
-async function resolveDossier(db: SupabaseClient, input: string): Promise<Dossier> {
+export async function resolveDossier(db: SupabaseClient, input: string): Promise<Dossier> {
   const range = dossierRange(input)
   if (!range) throw new ArgError(`« ${input} » n'est pas une référence de dossier (ex. C-01AA-D4D4). Utilisez l'outil dossiers pour la trouver.`)
   const { data } = await db.from('financing_requests').select(DOSSIER_COLUMNS).gte('id', range.from).lte('id', range.to).limit(3)
@@ -86,7 +86,7 @@ function linkText(r: LinkMessage, reused: boolean): ToolResult {
   ].join('\n'))
 }
 
-const DOSSIER = { type: 'string', description: 'Référence du dossier : C-01AA-D4D4 (ou 01AA-D4D4, ou l\'uuid).' }
+export const DOSSIER = { type: 'string', description: 'Référence du dossier : C-01AA-D4D4 (ou 01AA-D4D4, ou l\'uuid).' }
 const FINANCEUR = { type: 'string', description: 'Nom du financeur tel que dans l\'admin (ex. Corhofi, Grenke, Leasecom).' }
 
 export const TRANSMISSION_TOOLS: Tool<OpsCtx>[] = [
@@ -225,7 +225,8 @@ export const TRANSMISSION_TOOLS: Tool<OpsCtx>[] = [
 ]
 
 export const MCP_INSTRUCTIONS = [
-  'Serveur everlease : transmission des dossiers aux financeurs, comme depuis la fiche dossier de l\'admin.',
-  'Aucun email ne part d\'ici : préparez les messages, la personne les envoie, puis appelez marquer_envoye.',
+  'Serveur everlease : transmission des dossiers aux financeurs et pièces des dossiers, comme depuis la fiche dossier de l\'admin.',
+  'Aucun email ne part vers un financeur : préparez les messages, la personne les envoie, puis appelez marquer_envoye.',
+  'Seul demander_piece écrit au client (email de la plateforme, si le client est invité) : confirmez avec la personne avant de l\'appeler.',
   'Ne jamais montrer à un client le nom d\'un financeur ni un lien de partage : ils sont réservés au financeur concerné.',
 ].join(' ')

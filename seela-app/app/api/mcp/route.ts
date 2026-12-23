@@ -6,18 +6,20 @@ import { handleRpc, memberForBearer, type RpcResponse } from '@/lib/mcp/protocol
 import { accessUser } from '@/lib/mcp/oauth'
 import { nowS, oauthSecret, originOf, preflight } from '@/lib/mcp/oauth-server'
 import { MCP_INSTRUCTIONS, TRANSMISSION_TOOLS } from '@/lib/mcp/transmission-tools'
+import { PIECES_TOOLS } from '@/lib/mcp/pieces-tools'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import type { OpsCtx } from '@/lib/transmission-ops'
 
 // Serveur MCP everlease (transport HTTP, réponses JSON, sans session) : transmission des dossiers aux financeurs
-// depuis Claude. Deux accès, au nom d'un membre de l'équipe qui a le droit « décider des dossiers » (actions faites et
+// et pièces des dossiers depuis Claude. Deux accès, au nom d'un membre de l'équipe qui a le droit « décider des dossiers » (actions faites et
 // journalisées à son nom) : connexion OAuth (connecteur Claude Desktop / claude.ai, lib/mcp/oauth.ts) ou jeton
 // personnel (Claude Code, EVERLEASE_MCP_KEYS : user_id et empreinte du jeton).
 // Voir docs/mcp-transmission.md.
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
-const SERVER = { name: 'everlease', version: '1.0.0', instructions: MCP_INSTRUCTIONS }
+const TOOLS = [...TRANSMISSION_TOOLS, ...PIECES_TOOLS]
+const SERVER = { name: 'everlease', version: '1.1.0', instructions: MCP_INSTRUCTIONS }
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status })
 
 const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex')
@@ -56,7 +58,7 @@ export async function POST(req: Request) {
   }
   const ctx: OpsCtx = { db, admin }
   const messages = Array.isArray(body) ? body : [body]
-  const replies = (await Promise.all(messages.map(m => handleRpc(m, TRANSMISSION_TOOLS, ctx, SERVER)))).filter((r): r is RpcResponse => r !== null)
+  const replies = (await Promise.all(messages.map(m => handleRpc(m, TOOLS, ctx, SERVER)))).filter((r): r is RpcResponse => r !== null)
   // Notifications seules (ex. notifications/initialized) : accusé sans corps
   if (replies.length === 0) return new Response(null, { status: 202 })
   return json(Array.isArray(body) ? replies : replies[0])

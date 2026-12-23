@@ -14,9 +14,9 @@ import { quotePrefill, type QuotePrefill } from '@/lib/quote-prefill'
 import { STAGE_LABEL, stageKey } from '@/lib/hubspot-deals'
 import { autoSituations, DossierInputError, parseAssistedInput, type Situation } from '@/lib/dossier'
 import {
-  addRequestPiece, completeIfReady, createAssistedDossier, inviteAssistedClient, loadActiveRequestPiece, loadAssistedRequest, removeRequestPiece,
+  completeIfReady, createAssistedDossier, inviteAssistedClient, loadAssistedRequest, removeRequestPiece,
 } from '@/lib/dossier-store'
-import { isPieceKind, PIECE_INFO, pieceFolder } from '@/lib/pieces'
+import { attachTeamPiece, requestPiece, teamPieceUploadUrl } from '@/lib/pieces-ops'
 import { RS } from '@/lib/status'
 
 // Lot 4 « Dossier assisté » (docs/dossier-assiste.md) : l'équipe crée le dossier après l'appel, invite le client,
@@ -177,44 +177,15 @@ export async function createDossierAction(form: FormData): Promise<CreateResult>
 export async function teamUploadUrlAction(input: { requestId: string; requestPieceId: string; fileName: string; mimeType: string; size: number }): Promise<{ ok: true; path: string; token: string } | { ok: false; message: string }> {
   const ctx = await editor()
   if (ctx.error !== null) return { ok: false, message: ctx.error }
-  if (!isUuid(input.requestId) || !isUuid(input.requestPieceId)) return { ok: false, message: 'Pièce introuvable.' }
-  if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(input.mimeType)) return { ok: false, message: 'Format non supporté (PDF, JPG ou PNG).' }
-  if (!(input.size > 0 && input.size <= MAX_DOCUMENT_BYTES)) return { ok: false, message: 'Fichier trop volumineux (20 Mo max).' }
-  const piece = await loadActiveRequestPiece(ctx.db, input.requestPieceId)
-  const request = await loadAssistedRequest(ctx.db, input.requestId)
-  if (!piece || piece.request_id !== input.requestId || !request?.company_id) return { ok: false, message: 'Pièce introuvable.' }
-  const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80)
-  const path = `${pieceFolder(request.company_id)}${piece.kind}-${Date.now()}-${safeName}`
-  const { data, error } = await ctx.db.storage.from('documents').createSignedUploadUrl(path)
-  if (error || !data) return { ok: false, message: 'Envoi impossible, réessayez.' }
-  return { ok: true, path, token: data.token }
+  const r = await teamPieceUploadUrl(ctx, input)
+  return r.ok ? { ok: true, path: r.path, token: r.token } : r
 }
 
 /** Fichier déposé par l'équipe (reçu par email) : rattaché à la pièce demandée, validé d'office. */
 export async function attachTeamPieceAction(input: { requestId: string; requestPieceId: string; path: string; fileName: string; mimeType: string; size: number }): Promise<DossierActionState> {
   const ctx = await editor()
   if (ctx.error !== null) return { ok: false, message: ctx.error }
-  const { admin, db } = ctx
-  try {
-    const piece = await loadActiveRequestPiece(db, input.requestPieceId)
-    const request = await loadAssistedRequest(db, input.requestId)
-    if (!piece || piece.request_id !== input.requestId || !request?.company_id || !isPieceKind(piece.kind)) return { ok: false, message: 'Pièce introuvable.' }
-    if (!input.path.startsWith(pieceFolder(request.company_id)) || input.path.includes('..')) return { ok: false, message: 'Fichier invalide.' }
-    const now = new Date().toISOString()
-    const { error } = await db.from('company_documents').insert({
-      company_id: request.company_id, request_id: request.id, request_piece_id: piece.id, kind: piece.kind, status: 'validee',
-      path: input.path, file_name: input.fileName.slice(0, 200), mime_type: input.mimeType, size_bytes: Math.round(input.size),
-      uploaded_by: admin.userId, reviewed_by: admin.userId, reviewed_at: now,
-    })
-    if (error) throw new Error(error.message)
-    await logAdminEvent(admin, { requestId: request.id, action: 'Pièce déposée par l’équipe', after: { piece: piece.kind } })
-    await completeIfReady(db, request.id)
-    refresh(request.id)
-    return { ok: true, message: `${PIECE_INFO[piece.kind].label} : déposée et validée.` }
-  } catch (err) {
-    console.error('[dossier] dépôt équipe', err)
-    return { ok: false, message: 'Enregistrement impossible, réessayez.' }
-  }
+  return attachTeamPiece(ctx, input)
 }
 
 /** Envoie (ou renvoie) l'invitation : nouveau lien, email « Votre dossier est prêt ». */
@@ -238,26 +209,12 @@ export async function inviteClientAction(_: DossierActionState, form: FormData):
   }
 }
 
-/** Demande une pièce de plus (motif facultatif, montré au client). */
+/** Demande une pièce de plus (motif facultatif, montré au client) ; email immédiat si le client est déjà invité. */
 export async function addRequestPieceAction(_: DossierActionState, form: FormData): Promise<DossierActionState> {
   const ctx = await editor()
   if (ctx.error !== null) return { ok: false, message: ctx.error }
-  const { admin, db } = ctx
-  const requestId = field(form, 'requestId'), kind = field(form, 'kind')
-  const label = field(form, 'label').slice(0, 120) || null, reason = field(form, 'reason').slice(0, 300) || null
-  if (!isUuid(requestId) || !isPieceKind(kind)) return { ok: false, message: 'Pièce inconnue.' }
-  if (kind === 'autre' && !label) return { ok: false, message: 'Donnez un nom à la pièce.' }
-  const request = await loadAssistedRequest(db, requestId)
-  if (!request || request.status !== RS.draft) return { ok: false, message: 'Ce dossier n’est plus en préparation.' }
-  try {
-    await addRequestPiece(db, requestId, admin.userId, { kind, label: kind === 'autre' ? label : null, reason })
-    await logAdminEvent(admin, { requestId, action: 'Pièce demandée', after: { piece: kind, label }, note: reason })
-    refresh(requestId)
-    return { ok: true, message: `${kind === 'autre' ? label : PIECE_INFO[kind].label} : demandée au client.` }
-  } catch (err) {
-    console.error('[dossier] pièce demandée', err)
-    return { ok: false, message: 'Enregistrement impossible, réessayez.' }
-  }
+  const r = await requestPiece(ctx, field(form, 'requestId'), { kind: field(form, 'kind'), label: field(form, 'label'), reason: field(form, 'reason') })
+  return { ok: r.ok, message: r.message }
 }
 
 /** Retire une pièce demandée : elle ne compte plus pour ce dossier. */
