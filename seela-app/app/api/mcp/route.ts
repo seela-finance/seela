@@ -6,6 +6,7 @@ import { handleRpc, memberForBearer, type RpcResponse } from '@/lib/mcp/protocol
 import { accessUser } from '@/lib/mcp/oauth'
 import { nowS, oauthSecret, originOf, preflight } from '@/lib/mcp/oauth-server'
 import { MCP_INSTRUCTIONS, TRANSMISSION_TOOLS } from '@/lib/mcp/transmission-tools'
+import { DOSSIER_TOOLS } from '@/lib/mcp/dossier-tools'
 import { PIECES_TOOLS } from '@/lib/mcp/pieces-tools'
 import { createAdminClient, isServiceRoleConfigured, SERVICE_ROLE_MISSING_MESSAGE } from '@/lib/supabase/admin'
 import type { OpsCtx } from '@/lib/transmission-ops'
@@ -16,10 +17,11 @@ import type { OpsCtx } from '@/lib/transmission-ops'
 // personnel (Claude Code, EVERLEASE_MCP_KEYS : user_id et empreinte du jeton).
 // Voir docs/mcp-transmission.md.
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+// Lecture d'un devis par Claude (creer_dossier) : plus longue que les autres outils
+export const maxDuration = 120
 
-const TOOLS = [...TRANSMISSION_TOOLS, ...PIECES_TOOLS]
-const SERVER = { name: 'everlease', version: '1.1.0', instructions: MCP_INSTRUCTIONS }
+const TOOLS = [...TRANSMISSION_TOOLS, ...PIECES_TOOLS, ...DOSSIER_TOOLS]
+const SERVER = { name: 'everlease', version: '1.2.0', instructions: MCP_INSTRUCTIONS }
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status })
 
 const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex')

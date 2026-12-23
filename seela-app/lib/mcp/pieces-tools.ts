@@ -71,7 +71,7 @@ function uploadText(r: UploadUrl, fileName: string, mime: string, args: Record<s
 }
 
 /** Le fichier est bien arrivé dans le stockage : sa taille réelle, sinon null. */
-async function storedSize(ctx: OpsCtx, path: string): Promise<number | null> {
+export async function storedSize(ctx: OpsCtx, path: string): Promise<number | null> {
   const dir = path.slice(0, path.lastIndexOf('/')), name = path.slice(path.lastIndexOf('/') + 1)
   const { data } = await ctx.db.storage.from('documents').list(dir, { search: name })
   const file = (data ?? []).find(f => f.name === name)
