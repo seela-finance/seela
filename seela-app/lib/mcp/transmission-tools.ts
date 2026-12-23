@@ -225,8 +225,9 @@ export const TRANSMISSION_TOOLS: Tool<OpsCtx>[] = [
 ]
 
 export const MCP_INSTRUCTIONS = [
-  'Serveur everlease : transmission des dossiers aux financeurs et pièces des dossiers, comme depuis la fiche dossier de l\'admin.',
+  'Serveur everlease : création des dossiers, pièces et transmission aux financeurs, comme depuis la fiche dossier de l\'admin.',
   'Aucun email ne part vers un financeur : préparez les messages, la personne les envoie, puis appelez marquer_envoye.',
-  'Seul demander_piece écrit au client (email de la plateforme, si le client est invité) : confirmez avec la personne avant de l\'appeler.',
+  'Seuls demander_piece (si le client est invité) et inviter_client écrivent au client : confirmez avec la personne avant de les appeler.',
+  'creer_dossier : appelez d\'abord sans confirmer, montrez le récapitulatif à la personne, puis rappelez avec confirmer = true après son accord.',
   'Ne jamais montrer à un client le nom d\'un financeur ni un lien de partage : ils sont réservés au financeur concerné.',
 ].join(' ')
