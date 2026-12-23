@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { DEFAULT_SIGNATURE, EMAIL_DISCLAIMER, renderEmail, withSignature } from '../../lib/email-layout'
 import {
   emailClientContractPieces, emailClientCounterOffer, emailClientEverleaseValidated, emailClientLeaserConfirmed,
-  emailClientLeaserRefused, emailClientNewOffer, emailClientPartnerInvitation, emailClientPieceRefused, emailClientRequestRefused,
+  emailClientLeaserRefused, emailClientNewOffer, emailClientPartnerInvitation, emailClientPieceRefused, emailClientPieceRequested, emailClientRequestRefused,
 } from '../../lib/email'
 
 const base = { title: 'Titre', text: 'Texte principal' }
@@ -49,6 +49,7 @@ test.describe('Emails de la plateforme au client', () => {
     emailClientPartnerInvitation({ clientEmail: 'c@x.fr', partnerName: 'Distrib', clientCompanyName: 'Boulangerie', totalAmount: 15000, monthlyFrom: 380, durationMonths: 48, link: 'https://www.everlease.fr/invitation/t', requestRef: ref }),
     emailClientPieceRefused({ userEmail: 'c@x.fr', pieceLabel: 'Liasse fiscale', note: 'Annexes manquantes' }),
     emailClientContractPieces({ userEmail: 'c@x.fr', requestRef: ref }),
+    emailClientPieceRequested({ to: 'c@x.fr', pieceLabel: 'Liasse fiscale 2025', hint: 'Exercice 2025', reason: 'Le financeur veut vos derniers comptes.', assetLabel: 'un four', link: 'https://www.everlease.fr/invitation/t' }),
   ]
 
   test('objet sans préfixe, un modèle nommé pour le journal, un seul bouton', () => {

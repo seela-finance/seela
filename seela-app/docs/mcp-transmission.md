@@ -6,6 +6,10 @@ Mêmes règles que les boutons de l'admin (le code est partagé : `lib/transmiss
 (`admin_events`), même synchro HubSpot. **Aucun email ne part** : Claude prépare le message (par exemple en brouillon
 Gmail), la personne l'envoie, puis Claude appelle `marquer_envoye`.
 
+Depuis le 21/12/2026, il pilote aussi les **pièces d'un dossier** (`lib/pieces-ops.ts`, partagé avec l'admin) : les
+voir, en demander une au client, déposer à sa place un fichier reçu par email. Seul `demander_piece` écrit au client
+(email de la plateforme, voir plus bas).
+
 ## Adresse et accès
 
 `https://www.everlease.fr/api/mcp` (transport HTTP MCP, réponses JSON, sans session). Deux façons d'y accéder, toujours
@@ -56,6 +60,9 @@ Mise en place d'un jeton :
 | `creer_lien` | oui | Lien actif (ou nouveau avec `nouveau: true`) + objet et message proposés. |
 | `marquer_envoye` | oui | Équivaut à « J'ai envoyé le lien ». Seulement après l'envoi réel. |
 | `noter_reponse` | oui | Accord, pièce demandée ou refus (motif obligatoire, ferme le lien). |
+| `pieces` | non | Pièces du dossier et leur état ; dit si le client est déjà invité. |
+| `demander_piece` | oui | Demande une pièce (nommée en clair : « liasse », « Kbis », « relevés »…, ou `autre` + libellé) sur un dossier préparé par l'équipe, en préparation. Client invité : email « une pièce de plus » tout de suite. Pièce déjà attendue (la dernière liasse) : pas de doublon, l'email sert de relance. |
+| `deposer_piece` | oui | Dépose un fichier reçu par email, validé d'office. Deux appels : adresse de dépôt + `curl`, puis rattachement avec `chemin`. Pièce du profil (liasse, Kbis…) : rangée dans le profil de la société (liasse : `annee`, par défaut l'exercice attendu). Pièce du dossier (devis…) : doit avoir été demandée. |
 
 Les dossiers se désignent par leur référence `C-XXXX-XXXX` (comme dans l'admin), les financeurs par leur nom.
 
@@ -63,4 +70,9 @@ Les dossiers se désignent par leur référence `C-XXXX-XXXX` (comme dans l'admi
 
 - Le nom d'un financeur et ses liens ne vont qu'à ce financeur : ne jamais les montrer à un client.
 - Une note de crédit copiée d'un financeur à l'autre ne doit pas nommer le premier : la relire avant `copier_note`.
-- Pas d'envoi automatique : décision du lot 5 (`docs/transmission.md`).
+- Pas d'envoi automatique aux financeurs : décision du lot 5 (`docs/transmission.md`).
+- Email au client : seulement `demander_piece`, comme le bouton « Demander une pièce » de l'admin (même code, décision
+  de Louis du 21/12/2026 : le client est prévenu tout de suite, plus seulement par les relances). Modèle
+  `piece_demandee`, lien personnel vers le dossier, rien sur les financeurs. Pas d'email avant l'invitation du client.
+  Hors production, l'email est redirigé vers la boîte du fondateur (`EMAIL_MODE`).
+- Ni pièce d'identité ni RIB par le MCP : ce sont des pièces du contrat, déposées par le client.
